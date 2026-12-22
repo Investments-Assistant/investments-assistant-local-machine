@@ -282,9 +282,7 @@ async def fetch_guardian(days_back: int = 1, *, sections=None) -> list[dict[str,
 
     Set GUARDIAN_API_KEY in .env — obtain at https://open-platform.theguardian.com/
     """
-    if not settings.guardian_api_key or not bool(
-        getattr(settings, "news_api_adapters_enabled", False)
-    ):
+    if not settings.guardian_api_key or not bool(getattr(settings, "news_api_adapters_enabled", False)):
         return []
 
     since = (datetime.now(UTC) - timedelta(days=days_back)).strftime("%Y-%m-%d")
@@ -302,9 +300,7 @@ async def fetch_guardian(days_back: int = 1, *, sections=None) -> list[dict[str,
         try:
             from urllib.parse import urlencode
 
-            resp = await source_work.arun(
-                fetch_public, _GUARDIAN_BASE + "?" + urlencode(params), timeout=25
-            )
+            resp = await source_work.arun(fetch_public, _GUARDIAN_BASE + "?" + urlencode(params), timeout=25)
             for item in resp.json().get("response", {}).get("results", []):
                 fields = item.get("fields", {})
                 body = fields.get("bodyText", "")
@@ -359,9 +355,7 @@ async def fetch_scraped(max_per_site: int = 10, *, targets=None) -> list[dict[st
     articles = ArticleBatch()
     headers = {"User-Agent": "InvestmentAssistantBot/1.0 (research; non-commercial)"}
 
-    for source, url, item_sel, title_sel, summary_sel in (
-        _SCRAPE_TARGETS if targets is None else targets
-    ):
+    for source, url, item_sel, title_sel, summary_sel in _SCRAPE_TARGETS if targets is None else targets:
         try:
             resp = await source_work.arun(fetch_public, url, headers=headers, timeout=25)
             soup = BeautifulSoup(resp.text, "lxml")
@@ -420,8 +414,6 @@ async def fetch_all(days_back: int = 1) -> list[dict[str, Any]]:
             deduped.append(a)
     batch = ArticleBatch(deduped)
     batch.failures = [
-        failure
-        for source_batch in (rss, guardian, scraped)
-        for failure in getattr(source_batch, "failures", [])
+        failure for source_batch in (rss, guardian, scraped) for failure in getattr(source_batch, "failures", [])
     ]
     return batch

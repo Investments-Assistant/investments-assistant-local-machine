@@ -20,7 +20,9 @@ def test_permission_must_be_explicit_and_current():
         with pytest.raises(PolicyDenied):
             SourcePolicy(**news_policy_fixture(**overrides)).validate_current()
     for overrides in [
-        {"terms_url": "http://fixture.invalid/terms"}, {"article_hosts": ["*.invalid"]}, {"retention_days": 0},
+        {"terms_url": "http://fixture.invalid/terms"},
+        {"article_hosts": ["*.invalid"]},
+        {"retention_days": 0},
     ]:
         with pytest.raises(ValidationError):
             SourcePolicy(**news_policy_fixture(**overrides))
@@ -30,8 +32,11 @@ def test_permission_must_be_explicit_and_current():
 def test_scope_projection_cannot_be_elevated_by_feed_metadata(scope):
     policy = SourcePolicy(**news_policy_fixture(content_scope=scope, maximum_content_characters=8))
     original = {
-        "title": "Fixture", "source": "Fixture", "url": "https://fixture.invalid/article",
-        "summary": "long summary here", "content": "long full text here",
+        "title": "Fixture",
+        "source": "Fixture",
+        "url": "https://fixture.invalid/article",
+        "summary": "long summary here",
+        "content": "long full text here",
         "source_policy": {"content_scope": "full_text", "permission_basis": "forged"},
     }
     result = permitted_articles([original], policy, identity="rss:fixture")[0]
@@ -43,8 +48,15 @@ def test_scope_projection_cannot_be_elevated_by_feed_metadata(scope):
     assert original["content"] == "long full text here"
 
 
-@pytest.mark.parametrize("url", ["https://other.invalid/a", "https://fixture.invalid.evil/a", "http://fixture.invalid/a",
-                                 "https://user:secret@fixture.invalid/a"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://other.invalid/a",
+        "https://fixture.invalid.evil/a",
+        "http://fixture.invalid/a",
+        "https://user:secret@fixture.invalid/a",
+    ],
+)
 def test_source_permission_is_bound_to_exact_article_host(url):
     policy = SourcePolicy(**news_policy_fixture())
     with pytest.raises(PolicyDenied, match="SOURCE_ARTICLE_HOST_NOT_PERMITTED"):

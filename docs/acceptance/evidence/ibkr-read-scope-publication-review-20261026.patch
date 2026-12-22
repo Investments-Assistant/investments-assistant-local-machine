@@ -81,14 +81,14 @@ index d39592a..0d74f64 100644
 +++ b/src/tools/brokers/ibkr.py
 @@ -1,7 +1,8 @@
  """Explicit-account read-only IBKR adapter via the maintained ib_async package.
- 
+
 -The worker owns its event loop and always disconnects. Live/paper writes remain
 -unavailable pending independent external-account and durable broker acceptance.
 +The worker owns its event loop and always disconnects. TWS Read-Only API remains
 +required: the native handshake has no read-only wire flag. Live/paper writes
 +remain unavailable pending independent account and durable broker acceptance.
  """
- 
+
  from __future__ import annotations
 @@ -9,9 +10,10 @@ from __future__ import annotations
  import asyncio
@@ -99,13 +99,13 @@ index d39592a..0d74f64 100644
  import threading
 -from contextlib import contextmanager
 +from contextlib import suppress, contextmanager
- 
+
  from src.execution.external import disabled_external_write
  from src.tools.broker_accounts import BrokerAccountConfig
 @@ -36,6 +38,133 @@ def _account_ref(actual: str) -> str:
      return "masked-" + hashlib.sha256(actual.encode()).hexdigest()[:12]
- 
- 
+
+
 +def require_selected_account(ib, actual: str):
 +    """Broad SDK reads are allowed only for a currently sole managed account.
 +
@@ -243,7 +243,7 @@ index d39592a..0d74f64 100644
 +    health_handler = None
      try:
          from ib_async import IB
- 
+
 @@ -57,22 +187,20 @@ def _connection(account: BrokerAccountConfig | None):
          ib.RequestTimeout = 10
          ib.RaiseRequestErrors = True
@@ -288,7 +288,7 @@ index d39592a..0d74f64 100644
 @@ -136,11 +265,17 @@ def _read(account, operation):
          raise RuntimeError("IBKR_SYNC_ADAPTER_REQUIRES_WORKER_THREAD")
      from src.tools.brokers.ibkr_session import route_read
- 
+
 -    handled, result = route_read(account, operation)
 +    def scoped_operation(ib, actual):
 +        require_selected_account(ib, actual)
@@ -302,8 +302,8 @@ index d39592a..0d74f64 100644
      with _connection(account) as (ib, actual):
 -        return operation(ib, actual)
 +        return scoped_operation(ib, actual)
- 
- 
+
+
  def get_ibkr_account(account: BrokerAccountConfig | None = None) -> dict:
 diff --git a/src/tools/brokers/ibkr_balances.py b/src/tools/brokers/ibkr_balances.py
 index b523f31..bfec2a0 100644
@@ -312,15 +312,15 @@ index b523f31..bfec2a0 100644
 @@ -9,7 +9,7 @@ from src.execution.broker_balances import CashFact
  def _fresh_cash(ib, actual):
      """One owner-thread subscription window, never the SDK's retained cache.
- 
+
 -    connect(account=actual, readonly=True) already completed initial sync. End
 +    The sole selected account's primary download completed during startup. End
      only that account's old read subscription, then request a new initial
      download. ib_async's blocking call waits for accountDownloadEnd, but its
      wrapper ignores that callback's account argument. The temporary guard below
 @@ -128,6 +128,9 @@ def _fresh_cash(ib, actual):
- 
- 
+
+
  def collect_balances(ib, actual):
 +    from src.tools.brokers.ibkr import require_selected_account
 +
@@ -361,7 +361,7 @@ index 05a0eb9..8bc79fe 100644
 -from tests.unit.ibkr_observations_test import SDK, fill
 +from tests.unit.ibkr_observations_test import SDK, Event, fill
  from tests.integration.broker_observations_test import seed, fixture_key  # noqa: F401
- 
+
  pytestmark = pytest.mark.integration
 @@ -32,15 +32,37 @@ class StreamingSDK(SDK):
          self.entered = threading.Event()
@@ -390,7 +390,7 @@ index 05a0eb9..8bc79fe 100644
          self.entered.set()
          if self.startup_hold is not None:
              assert self.startup_hold.wait(5)
- 
+
 +    def _run(self, awaitable):
 +        return asyncio.get_event_loop().run_until_complete(
 +            asyncio.wait_for(awaitable, timeout=self.RequestTimeout)
@@ -406,11 +406,11 @@ index 05a0eb9..8bc79fe 100644
          self.trace.append(("disconnect", threading.get_ident()))
 @@ -49,7 +71,7 @@ class StreamingSDK(SDK):
              raise RuntimeError("private provider cleanup details")
- 
+
      def managedAccounts(self):
 -        return ["synthetic"]
 +        return list(self.managed)
- 
+
      def isConnected(self):
          return self.connected
 diff --git a/tests/unit/acceptance_broker_test.py b/tests/unit/acceptance_broker_test.py
@@ -421,12 +421,12 @@ index 2b50ca5..d093523 100644
  from types import SimpleNamespace
 -from unittest.mock import MagicMock, patch
 +from unittest.mock import AsyncMock, MagicMock, patch
- 
+
  import pytest
- 
+
 @@ -76,8 +76,17 @@ def test_ambiguous_contract_is_rejected():
- 
- 
+
+
  def test_failed_connection_disconnects_and_releases_worker_resources():
 -    sdk = MagicMock()
 -    sdk.connect.side_effect = TimeoutError("sensitive provider details")
@@ -458,8 +458,8 @@ index 2b50ca5..d093523 100644
 -    assert sdk.connect.call_args.kwargs["readonly"] is True
 +    sdk.client.connectAsync.assert_awaited_once_with("127.0.0.1", 4002, 123, timeout=10)
 +    sdk.client.send.assert_not_called()
- 
- 
+
+
  @pytest.mark.parametrize("module", [alpaca, binance, coinbase, ibkr])
 @@ -159,8 +171,10 @@ def test_ibkr_account_match_does_not_turn_environment_configuration_into_proof(p
              "client_id": 77,
@@ -471,7 +471,7 @@ index 2b50ca5..d093523 100644
 +        managedAccounts=lambda: ["synthetic-managed-account"],
 +        accountSummary=MagicMock(return_value=[]),
 +    )
- 
+
      @contextmanager
      def connected(account):
 @@ -173,6 +187,7 @@ def test_ibkr_account_match_does_not_turn_environment_configuration_into_proof(p
@@ -479,16 +479,16 @@ index 2b50ca5..d093523 100644
      assert result["environment_verification"] == "operator_configuration_only"
      assert result["execution_permission"] == "read_only_external_writes_disabled"
 +    sdk.accountSummary.assert_called_once_with(account="synthetic-managed-account")
- 
- 
+
+
  @pytest.mark.parametrize("module", [alpaca, binance, coinbase])
 diff --git a/tests/unit/ibkr_balances_test.py b/tests/unit/ibkr_balances_test.py
 index 65aaf5c..42dffdf 100644
 --- a/tests/unit/ibkr_balances_test.py
 +++ b/tests/unit/ibkr_balances_test.py
 @@ -27,6 +27,9 @@ class Event:
- 
- 
+
+
  class SDK:
 +    def managedAccounts(self):
 +        return ["selected"]
@@ -498,8 +498,8 @@ index 65aaf5c..42dffdf 100644
              Obj(
 @@ -113,6 +116,16 @@ def test_explicit_snapshot_preserves_fractional_quantity_and_separate_cash_curre
      assert "selected" not in str(result.model_dump(mode="json"))
- 
- 
+
+
 +@pytest.mark.parametrize("accounts", [[], ["other"], ["selected", "other"], ["selected", "selected"]])
 +def test_balance_request_rejects_unselected_or_ambiguous_session_before_download(accounts):
 +    sdk = SDK()
@@ -897,8 +897,8 @@ index d40df3f..5c747e3 100644
 --- a/tests/unit/ibkr_observations_test.py
 +++ b/tests/unit/ibkr_observations_test.py
 @@ -45,6 +45,9 @@ def fill(account="synthetic", identity="fixture.1"):
- 
- 
+
+
  class SDK:
 +    def managedAccounts(self):
 +        return ["synthetic"]
@@ -908,8 +908,8 @@ index d40df3f..5c747e3 100644
          self.commissionReportEvent = Event()
 @@ -93,6 +96,18 @@ class SDK:
          return [observed]
- 
- 
+
+
 +@pytest.mark.parametrize("accounts", [[], ["other"], ["synthetic", "other"]])
 +def test_ambiguous_session_cannot_start_an_order_or_execution_snapshot(accounts):
 +    sdk = SDK()
@@ -932,7 +932,7 @@ index 0818307..67e581e 100644
 @@ -29,6 +29,9 @@ class SDK:
          self.threads.append(threading.get_ident())
          return self.connected
- 
+
 +    def managedAccounts(self):
 +        return ["SYNTHETIC-SESSION"]
 +
@@ -940,13 +940,13 @@ index 0818307..67e581e 100644
          self.threads.append(threading.get_ident())
          self.pumped.set()
 @@ -116,33 +119,22 @@ def test_missing_consent_is_rejected_before_a_worker_or_connection_starts():
- 
- 
+
+
  def test_default_connection_owns_its_event_loop_and_disconnects_without_sdk_writes(monkeypatch):
 -    import sys
 -    from types import SimpleNamespace
      import asyncio
- 
+
 -    sdk, trace, loops = SDK(), [], []
 -
 -    def connect(**kwargs):
@@ -958,7 +958,7 @@ index 0818307..67e581e 100644
 -        assert asyncio.get_event_loop() is loops[0]
 -        trace.append(("disconnect", threading.get_ident()))
 +    from tests.unit.ibkr_connection_scope_test import Wire
- 
+
 -    sdk.connect, sdk.disconnect = connect, disconnect
 -    sdk.managedAccounts = lambda: ["SYNTHETIC-SESSION"]
 -    monkeypatch.setitem(sys.modules, "ib_async", SimpleNamespace(IB=lambda: sdk))
@@ -977,22 +977,22 @@ index 0818307..67e581e 100644
 +    assert wire.loop.is_closed() and wire.transport.closed
 +    assert [item[0] for item in wire.trace] == ["connect", "disconnect"]
 +    assert {item[1] for item in wire.trace} == {owner[0]}
- 
- 
+
+
  def test_queue_capacity_refuses_excess_work_and_shutdown_rejects_queued_reads(monkeypatch):
 @@ -194,8 +186,12 @@ def test_session_lifetime_and_budget_validation_are_bounded():
  def test_existing_snapshot_collector_runs_on_owned_session_and_removes_handlers(monkeypatch):
      import sys
      from types import SimpleNamespace
 +    import asyncio
- 
+
 -    from tests.unit.ibkr_observations_test import SDK as CallbackSDK
 +    from tests.unit.ibkr_observations_test import (
 +        SDK as CallbackSDK,
 +        Event,
 +    )
      from src.tools.brokers.ibkr_observations import collect_ibkr_observations
- 
+
      class ConnectedSDK(CallbackSDK, SDK):
 @@ -203,15 +199,38 @@ def test_existing_snapshot_collector_runs_on_owned_session_and_removes_handlers(
              CallbackSDK.__init__(self)
@@ -1017,7 +1017,7 @@ index 0818307..67e581e 100644
 +            assert client_id == self.wrapper.clientId == 77 and timeout == 10
 +            self.wrapper.managedAccounts("synthetic")
              self.trace.append(("connect", threading.get_ident()))
- 
+
          def managedAccounts(self):
 -            return ["synthetic"]
 +            return list(self.managed)
@@ -1031,9 +1031,9 @@ index 0818307..67e581e 100644
 +            assert actual == "synthetic"
 +            self.client.reqAccountUpdates(True, actual)
 +            self.wrapper.accountDownloadEnd(actual)
- 
+
          def disconnect(self):
 +            self.connected = False
              self.trace.append(("disconnect", threading.get_ident()))
- 
+
      sdk = ConnectedSDK()

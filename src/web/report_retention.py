@@ -55,7 +55,8 @@ async def preview(body: PreviewInput, request: Request):
         async with asyncio.timeout(10), async_session.begin() as session:
             await limits(session)
             plan, _ = await report_plan(
-                session, user_id=user_id,
+                session,
+                user_id=user_id,
                 policy=ReportRetentionPolicy(retain_days=body.retain_days, as_of=datetime.now(UTC)),
             )
             return plan
@@ -72,7 +73,10 @@ async def apply_retention(body: ApplyInput, request: Request):
         async with asyncio.timeout(10), async_session.begin() as session:
             await limits(session)
             report_ids = await prepare_retention(
-                session, user_id=user_id, policy=body.policy, expected_plan=body.plan_sha256,
+                session,
+                user_id=user_id,
+                policy=body.policy,
+                expected_plan=body.plan_sha256,
             )
         # Commit tombstones before unlinking anything. Cancellation or failure
         # leaves durable pending rows, recoverable by a fresh owned preview.
@@ -83,18 +87,24 @@ async def apply_retention(body: ApplyInput, request: Request):
                     async with async_session.begin() as session:
                         await limits(session)
                         result = await finish_retention(
-                            session, user_id=user_id, report_id=report_id, root=settings.reports_dir,
+                            session,
+                            user_id=user_id,
+                            report_id=report_id,
+                            root=settings.reports_dir,
                         )
                     results.append(result)
         except Exception as exc:
-            results.append({
-                "status": "pending",
-                "reason_code": exc.code if isinstance(exc, PolicyDenied) else "PDF_CLEANUP_INTERRUPTED",
-            })
+            results.append(
+                {
+                    "status": "pending",
+                    "reason_code": exc.code if isinstance(exc, PolicyDenied) else "PDF_CLEANUP_INTERRUPTED",
+                }
+            )
         completed = sum(result["status"] == "complete" for result in results)
         return {
             "status": "complete" if completed == len(report_ids) else "partial_failure",
-            "content_removed": len(report_ids), "pdf_cleanup_complete": completed,
+            "content_removed": len(report_ids),
+            "pdf_cleanup_complete": completed,
             "pending": len(report_ids) - completed,
             "reason_codes": sorted({r["reason_code"] for r in results if "reason_code" in r}),
             "retained": "ID, owner, dates and digest tombstones; source ledgers and existing chat copies",

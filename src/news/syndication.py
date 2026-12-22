@@ -36,10 +36,7 @@ def group_evidence(articles: list[dict]) -> list[dict]:
         item = dict(article)
         identity = item.pop("_syndication", None) or fingerprint(item)
         key = (identity["method"], identity["group_id"])
-        copy = {
-            field: item.get(field)
-            for field in ("url", "source", "available_at", "content_hash", "revision_id")
-        }
+        copy = {field: item.get(field) for field in ("url", "source", "available_at", "content_hash", "revision_id")}
         if key not in grouped:
             item["syndication"] = {
                 **identity,

@@ -165,9 +165,7 @@ class InvestmentsAssistantOrchestrator:
                 self.history.append(
                     {
                         "role": "assistant",
-                        "content": historical_content(
-                            text, envelope("complete", evidence, omitted), turn_id
-                        ),
+                        "content": historical_content(text, envelope("complete", evidence, omitted), turn_id),
                     }
                 )
                 yield {
@@ -201,9 +199,7 @@ class InvestmentsAssistantOrchestrator:
                                 omitted_events=omitted,
                             )
                     except Exception as exc:
-                        logger.warning(
-                            "Chat interruption checkpoint unavailable (%s)", type(exc).__name__
-                        )
+                        logger.warning("Chat interruption checkpoint unavailable (%s)", type(exc).__name__)
 
     async def load_history_from_db(self) -> bool:
         """Replace cached history from the owned store; never reuse it on read failure."""
@@ -231,10 +227,7 @@ class InvestmentsAssistantOrchestrator:
                     }
                     for m in reversed(messages)
                     if m.role in ("user", "assistant")
-                    and not (
-                        isinstance(m.tool_calls, dict)
-                        and m.tool_calls.get("state") in {"in_progress", "retired"}
-                    )
+                    and not (isinstance(m.tool_calls, dict) and m.tool_calls.get("state") in {"in_progress", "retired"})
                 ]
             return True
         except Exception as exc:
@@ -279,9 +272,7 @@ _sessions: dict[tuple[str | None, str], InvestmentsAssistantOrchestrator] = {}
 _MAX_SESSIONS = 128
 
 
-def get_or_create_session(
-    session_id: str, user_id: str | None = None
-) -> InvestmentsAssistantOrchestrator:
+def get_or_create_session(session_id: str, user_id: str | None = None) -> InvestmentsAssistantOrchestrator:
     """Return a session isolated by both authenticated user and conversation ID."""
     key = (user_id, session_id)
     if key not in _sessions:

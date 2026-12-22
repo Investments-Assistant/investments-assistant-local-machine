@@ -103,6 +103,7 @@ def _scope_owned_reads(ib, actual):
         def request(*args, **kwargs):
             require_selected_account(ib, actual)
             return original(*args, **kwargs)
+
         return request
 
     for name in ("reqPositions", "reqAllOpenOrders", "reqAccountSummary", "reqExecutions"):
@@ -126,7 +127,10 @@ async def _connect_selected(ib, config, actual):
     client_id = int(config["client_id"])
     ib.wrapper.clientId = client_id
     await ib.client.connectAsync(
-        config.get("host", "127.0.0.1"), int(config.get("port", 4002)), client_id, timeout=10,
+        config.get("host", "127.0.0.1"),
+        int(config.get("port", 4002)),
+        client_id,
+        timeout=10,
     )
     if ib.client.getAccounts() != [actual]:
         ib._ia_account_scope_invalid = True
@@ -139,7 +143,9 @@ async def _connect_selected(ib, config, actual):
         if account != actual:
             ib._ia_account_scope_invalid = True
             wrapper._endReq(
-                "accountValues", ValueError("IBKR_SOLE_MANAGED_ACCOUNT_REQUIRED"), success=False,
+                "accountValues",
+                ValueError("IBKR_SOLE_MANAGED_ACCOUNT_REQUIRED"),
+                success=False,
             )
             return
         try:
@@ -147,7 +153,9 @@ async def _connect_selected(ib, config, actual):
         except Exception:
             ib._ia_account_scope_invalid = True
             wrapper._endReq(
-                "accountValues", ValueError("IBKR_SOLE_MANAGED_ACCOUNT_REQUIRED"), success=False,
+                "accountValues",
+                ValueError("IBKR_SOLE_MANAGED_ACCOUNT_REQUIRED"),
+                success=False,
             )
 
     wrapper.accountDownloadEnd = account_download_end
@@ -280,6 +288,7 @@ def _read(account, operation):
 
 def get_ibkr_account(account: BrokerAccountConfig | None = None) -> dict:
     try:
+
         def operation(ib, actual):
             result = summarize_account(ib.accountSummary(account=actual), actual)
             result.update(
@@ -290,6 +299,7 @@ def get_ibkr_account(account: BrokerAccountConfig | None = None) -> dict:
                 execution_permission="read_only_external_writes_disabled",
             )
             return result
+
         return _read(account, operation)
     except Exception as exc:
         return _error(exc)
@@ -297,6 +307,7 @@ def get_ibkr_account(account: BrokerAccountConfig | None = None) -> dict:
 
 def get_ibkr_positions(account: BrokerAccountConfig | None = None) -> list[dict]:
     try:
+
         def operation(ib, actual):
             if getattr(ib, "_ia_primary_portfolio_stale", False) is True:
                 raise RuntimeError("IBKR_SESSION_NOT_READY")
@@ -320,6 +331,7 @@ def get_ibkr_positions(account: BrokerAccountConfig | None = None) -> list[dict]
                 for item in ib.portfolio(account=actual)
                 if item.account == actual
             ]
+
         return _read(account, operation)
     except Exception as exc:
         return [_error(exc)]
@@ -327,6 +339,7 @@ def get_ibkr_positions(account: BrokerAccountConfig | None = None) -> list[dict]
 
 def get_ibkr_orders(account: BrokerAccountConfig | None = None) -> list[dict]:
     try:
+
         def operation(ib, actual):
             # Explicit snapshot request; do not present a fresh client's empty cache as history.
             trades = ib.reqAllOpenOrders()
@@ -351,6 +364,7 @@ def get_ibkr_orders(account: BrokerAccountConfig | None = None) -> list[dict]:
                 for trade in trades
                 if trade.order.account == actual
             ]
+
         return _read(account, operation)
     except Exception as exc:
         return [_error(exc)]
@@ -393,8 +407,10 @@ def resolve_ibkr_contract(
     symbol: str, exchange: str, currency: str, account: BrokerAccountConfig | None = None
 ) -> dict:
     try:
+
         def operation(ib, actual):
             return qualify_stock(ib, symbol=symbol, exchange=exchange, currency=currency)
+
         return _read(account, operation)
     except Exception as exc:
         return _error(exc)

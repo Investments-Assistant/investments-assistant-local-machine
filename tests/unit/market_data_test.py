@@ -25,6 +25,7 @@ def synthetic_yahoo_permission(monkeypatch):
     settings = Settings(_env_file=None, yahoo_market_data_enabled=True)
     monkeypatch.setattr("src.tools.market_data.get_settings", lambda: settings)
 
+
 # ---------------------------------------------------------------------------
 # _build_signals
 # ---------------------------------------------------------------------------

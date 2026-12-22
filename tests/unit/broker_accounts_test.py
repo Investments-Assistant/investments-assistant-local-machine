@@ -54,8 +54,8 @@ def test_broker_boolean_fields_are_strict():
 @pytest.mark.asyncio
 async def test_authenticated_user_without_account_gets_capability_result():
     with (
-        patch.object(dispatcher, 'load_user_broker_accounts', new=AsyncMock(return_value=[])),
-        dispatcher.tool_context('session-1', 'user-1', 'recommend'),
+        patch.object(dispatcher, "load_user_broker_accounts", new=AsyncMock(return_value=[])),
+        dispatcher.tool_context("session-1", "user-1", "recommend"),
     ):
         result = await dispatcher._dispatch(
             "get_account_info",
@@ -72,11 +72,14 @@ async def test_multiple_accounts_require_explicit_selection():
         BrokerAccountConfig("one", "user-1", "alpaca", "Paper", {"paper": True}),
         BrokerAccountConfig("two", "user-1", "alpaca", "Live", {"paper": False}),
     ]
-    with patch.object(
-        dispatcher,
-        "load_user_broker_accounts",
-        new=AsyncMock(return_value=accounts),
-    ), dispatcher.tool_context("session-1", "user-1", "recommend"):
+    with (
+        patch.object(
+            dispatcher,
+            "load_user_broker_accounts",
+            new=AsyncMock(return_value=accounts),
+        ),
+        dispatcher.tool_context("session-1", "user-1", "recommend"),
+    ):
         result = await dispatcher._dispatch(
             "get_account_info",
             {"broker": "alpaca"},

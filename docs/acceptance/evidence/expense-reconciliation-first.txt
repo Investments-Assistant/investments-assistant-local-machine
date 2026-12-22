@@ -27,7 +27,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7d1e968b4b
         assert result["removed_pending"] == 1 and not result["booked_amount_changed"]
 >       assert (booked.amount, booked.currency, booked.occurred_at, booked.synced_at) == before
 E       AssertionError: assert (Decimal('0.0...timezone.utc)) == (Decimal('0.0...timezone.utc))
-E         
+E
 E         At index 3 diff: datetime.datetime(2026, 10, 6, 6, 24, 14, 648392, tzinfo=datetime.timezone.utc) != datetime.datetime(2026, 10, 6, 6, 24, 14, 639156, tzinfo=datetime.timezone.utc)
 E         Use -v to get more diff
 

@@ -14,8 +14,9 @@ from src.db.database import async_session
 from src.execution.policy import PolicyDenied
 from src.expenses.reconciliation import reconcile_pending, reconciliation_plan
 
-router = APIRouter(prefix="/api/expenses/reconciliation", dependencies=[
-    Depends(require_authenticated), Depends(require_csrf)])
+router = APIRouter(
+    prefix="/api/expenses/reconciliation", dependencies=[Depends(require_authenticated), Depends(require_csrf)]
+)
 
 
 class PairInput(BaseModel):
@@ -46,8 +47,9 @@ async def preview(body: PairInput, request: Request):
         async with asyncio.timeout(10), async_session.begin() as session:
             await session.execute(text("SET LOCAL statement_timeout = '5s'"))
             await session.execute(text("SET LOCAL lock_timeout = '2s'"))
-            plan, exported, _, _ = await reconciliation_plan(session, user_id=user_id,
-                pending_id=body.pending_id, booked_id=body.booked_id, as_of=datetime.now(UTC))
+            plan, exported, _, _ = await reconciliation_plan(
+                session, user_id=user_id, pending_id=body.pending_id, booked_id=body.booked_id, as_of=datetime.now(UTC)
+            )
             return JSONResponse(dict(plan=plan, export=exported), headers={"Cache-Control": "no-store"})
     except PolicyDenied as exc:
         raise HTTPException(409, detail={"reason_code": exc.code}) from None
@@ -60,9 +62,15 @@ async def apply_pair(body: ApplyInput, request: Request):
         async with asyncio.timeout(10), async_session.begin() as session:
             await session.execute(text("SET LOCAL statement_timeout = '5s'"))
             await session.execute(text("SET LOCAL lock_timeout = '2s'"))
-            result = await reconcile_pending(session, user_id=user_id, pending_id=body.pending_id,
-                booked_id=body.booked_id, as_of=body.as_of, expected_plan=body.plan_sha256,
-                export_sha256=body.export_sha256)
+            result = await reconcile_pending(
+                session,
+                user_id=user_id,
+                pending_id=body.pending_id,
+                booked_id=body.booked_id,
+                as_of=body.as_of,
+                expected_plan=body.plan_sha256,
+                export_sha256=body.export_sha256,
+            )
         from src.web.routes import _publish_expense_event
 
         await _publish_expense_event(user_id, {"kind": "pending_reconciled"})

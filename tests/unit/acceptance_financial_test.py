@@ -11,9 +11,7 @@ from src.finance.normalization import portfolio_position
 
 
 def test_fractional_quantity_and_original_currency_survive():
-    row = portfolio_position(
-        {"symbol": "fixture", "quantity": "0.004", "price": "100", "currency": "EUR"}
-    )
+    row = portfolio_position({"symbol": "fixture", "quantity": "0.004", "price": "100", "currency": "EUR"})
     assert row["quantity"] == 0.004
     assert row["quantity_exact"] == "0.004"
     assert row["price_usd"] is None
@@ -60,9 +58,7 @@ def test_mixed_currency_totals_are_never_added():
 
 
 def test_rebalance_preserves_current_position_value():
-    prices = pd.DataFrame(
-        {"FIXTURE": [100, 110, 120, 130, 200]}, index=pd.date_range("2024-01-29", periods=5)
-    )
+    prices = pd.DataFrame({"FIXTURE": [100, 110, 120, 130, 200]}, index=pd.date_range("2024-01-29", periods=5))
     equity, _ = _momentum(prices, 100, lookback_days=2, top_n=1)
     assert equity.loc["2024-02-01"] == pytest.approx(108.333333333333)
     assert equity.loc["2024-02-02"] == pytest.approx(166.666666666667)

@@ -87,6 +87,7 @@ class TestAuthenticationEndpoints:
         # This tier tests route marshalling with mocked persistence. Real account
         # activity/revocation checks run in integration/sessions_test and Chromium.
         from src.web import auth
+
         auth._failed_logins.clear()
         auth._registration_attempts.clear()
         with patch("src.web.auth.validate_principal", new_callable=AsyncMock):
@@ -353,9 +354,11 @@ class TestAuthenticationEndpoints:
         from src.db.models import User
 
         async def execute(statement):
-            return login_result if any(
-                item.get("entity") is User for item in getattr(statement, "column_descriptions", [])
-            ) else history_result
+            return (
+                login_result
+                if any(item.get("entity") is User for item in getattr(statement, "column_descriptions", []))
+                else history_result
+            )
 
         session.execute = AsyncMock(side_effect=execute)
         with (
@@ -668,9 +671,7 @@ class TestRequireAllowedIp:
 
             with patch("src.web.routes.get_latest_snapshot", return_value=None):
                 client = _make_client()
-                response = client.get(
-                    "/api/market/snapshot", headers={"X-Forwarded-For": "192.168.1.5"}
-                )
+                response = client.get("/api/market/snapshot", headers={"X-Forwarded-For": "192.168.1.5"})
 
         assert response.status_code == 200
 

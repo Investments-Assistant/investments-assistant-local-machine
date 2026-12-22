@@ -15,8 +15,7 @@ from src.tools.portfolio import (
 from src.tools.broker_accounts import BrokerAccountConfig
 
 FIXTURE_ACCOUNTS = [
-    BrokerAccountConfig(name, "fixture-user", name, "Fixture", {})
-    for name in ("alpaca", "ibkr", "coinbase", "binance")
+    BrokerAccountConfig(name, "fixture-user", name, "Fixture", {}) for name in ("alpaca", "ibkr", "coinbase", "binance")
 ]
 
 
@@ -39,9 +38,7 @@ class TestCollectBroker:
         # Arrange
         account_fn = MagicMock(return_value={"broker": "alpaca", "equity": 5000.0})
         positions_fn = MagicMock(
-            return_value=[
-                {"symbol": "AAPL", "currency": "USD", "market_value": 1000.0, "unrealized_pl": 50.0}
-            ]
+            return_value=[{"symbol": "AAPL", "currency": "USD", "market_value": 1000.0, "unrealized_pl": 50.0}]
         )
         result = self._make_result()
 
@@ -97,9 +94,7 @@ class TestCollectBroker:
         """Some brokers use 'unrealized_pl', others 'unrealized_pnl'."""
         account_fn = MagicMock(return_value={"broker": "ibkr"})
         positions_fn = MagicMock(
-            return_value=[
-                {"symbol": "SPY", "currency": "USD", "market_value": 500.0, "unrealized_pl": 25.0}
-            ]
+            return_value=[{"symbol": "SPY", "currency": "USD", "market_value": 500.0, "unrealized_pl": 25.0}]
         )
         result = self._make_result()
 

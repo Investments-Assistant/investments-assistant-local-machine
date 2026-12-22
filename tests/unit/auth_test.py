@@ -40,8 +40,10 @@ class TestSignedSessions:
     def test_existing_signed_cookie_still_verifies(self):
         issued = time.time_ns() // 1000
         payload = f"legacy-user|alice|{int(time.time()) + 600}|fixture-nonce|{issued}".encode()
+
         def encode(value):
             return base64.urlsafe_b64encode(value).decode().rstrip("=")
+
         signature = hmac.new(b"test-session-secret", payload, hashlib.sha256).digest()
         token = encode(payload) + "." + encode(signature)
         with patch("src.web.auth.config.settings") as cfg:
@@ -62,8 +64,12 @@ class TestSignedSessions:
             assert verify_session(token).user_id == "user-admin"
             assert verify_session(token + "tampered") is None
             payload, signature = token.split(".")
-            for alias in (token + "=", payload + "=." + signature,
-                          payload + "!." + signature, payload + "." + signature + "!"):
+            for alias in (
+                token + "=",
+                payload + "=." + signature,
+                payload + "!." + signature,
+                payload + "." + signature + "!",
+            ):
                 assert verify_session(alias) is None
 
     def test_long_portuguese_username_never_expands_or_breaks_cookie(self):

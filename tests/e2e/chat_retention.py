@@ -15,14 +15,18 @@ async def age_fixture(username, conversation_id):
     try:
         async with engine.begin() as connection:
             assert (await connection.scalar(text("SELECT current_database()"))).startswith("test_")
-            assert await connection.scalar(text("SELECT token FROM public.ia_disposable_marker")) == os.environ[
-                "TEST_DATABASE_DISPOSABLE_TOKEN"
-            ]
-            result = await connection.execute(text("""
+            assert (
+                await connection.scalar(text("SELECT token FROM public.ia_disposable_marker"))
+                == os.environ["TEST_DATABASE_DISPOSABLE_TOKEN"]
+            )
+            result = await connection.execute(
+                text("""
                 UPDATE conversations SET updated_at = now() - interval '60 days',
                     last_message_at = now() - interval '60 days'
                 WHERE id = :id AND user_id IN (SELECT id FROM users WHERE username = :username)
-            """), {"id": conversation_id, "username": username})
+            """),
+                {"id": conversation_id, "username": username},
+            )
             assert result.rowcount == 1
     finally:
         await engine.dispose()
@@ -38,14 +42,19 @@ def verify_chat_retention(page, context, other, base, csrf, username, evidence_u
     assert plan["message_count"] > 0 and plan["active_turns_excluded"]
     other_csrf = next(cookie["value"] for cookie in other.cookies() if cookie["name"] == "ia_csrf")
     body = {"policy": plan["policy"], "plan_sha256": plan["plan_sha256"], "confirm_chat_content_removal": True}
-    assert other.request.post(
-        base + "/api/chat/retention/apply", headers={"X-CSRF-Token": other_csrf}, data=body
-    ).status == 409
+    assert (
+        other.request.post(base + "/api/chat/retention/apply", headers={"X-CSRF-Token": other_csrf}, data=body).status
+        == 409
+    )
     assert context.request.post(base + "/api/chat/retention/apply", data=body).status == 403
-    assert context.request.post(
-        base + "/api/chat/retention/apply", headers={"X-CSRF-Token": csrf},
-        data=dict(body, confirm_chat_content_removal=False),
-    ).status == 422
+    assert (
+        context.request.post(
+            base + "/api/chat/retention/apply",
+            headers={"X-CSRF-Token": csrf},
+            data=dict(body, confirm_chat_content_removal=False),
+        ).status
+        == 422
+    )
     page.locator("#chat-retention-controls summary").click()
     page.locator("#chat-retain-days").fill("30")
     expect(page.locator("#chat-retention-apply")).to_be_disabled()
@@ -53,7 +62,7 @@ def verify_chat_retention(page, context, other, base, csrf, username, evidence_u
     expect(page.locator("#chat-retention-status")).to_contain_text("messages in this batch")
     page.locator("#chat-retention-confirm").check()
     page.locator("#chat-retention-apply").click()
-    expect(page.locator("#chat-retention-status")).to_contain_text(f'Removed {plan["message_count"]} chat messages')
+    expect(page.locator("#chat-retention-status")).to_contain_text(f"Removed {plan['message_count']} chat messages")
     tombstone = context.request.get(base + evidence_url)
     assert tombstone.status == 200
     assert tombstone.json()["state"] == "retired" and tombstone.json()["evidence"] == []

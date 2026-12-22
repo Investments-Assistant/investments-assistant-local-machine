@@ -14,9 +14,17 @@ pytestmark = pytest.mark.unit
 
 
 def fixture_account():
-    return BrokerAccountConfig("fixture", "owner", "alpaca", "Fixture", {
-        "api_key": "synthetic-unused-key", "secret_key": "synthetic-unused-secret", "paper": True,
-    })
+    return BrokerAccountConfig(
+        "fixture",
+        "owner",
+        "alpaca",
+        "Fixture",
+        {
+            "api_key": "synthetic-unused-key",
+            "secret_key": "synthetic-unused-secret",
+            "paper": True,
+        },
+    )
 
 
 @pytest.fixture
@@ -95,11 +103,14 @@ def test_native_read_timeout_propagates_as_safe_unavailable(fake_transport, capl
     assert "synthetic-account-72" not in json.dumps(result) + caplog.text
 
 
-@pytest.mark.parametrize("function,method", [
-    ("get_alpaca_account", "get_account"),
-    ("get_alpaca_positions", "get_all_positions"),
-    ("get_alpaca_orders", "get_orders"),
-])
+@pytest.mark.parametrize(
+    "function,method",
+    [
+        ("get_alpaca_account", "get_account"),
+        ("get_alpaca_positions", "get_all_positions"),
+        ("get_alpaca_orders", "get_orders"),
+    ],
+)
 @pytest.mark.parametrize("failed", [False, True])
 def test_short_lived_read_session_closes_after_success_or_failure(monkeypatch, function, method, failed):
     client = Mock()
@@ -107,8 +118,13 @@ def test_short_lived_read_session_closes_after_success_or_failure(monkeypatch, f
         getattr(client, method).side_effect = ReadTimeout("synthetic-private-read-token")
     elif function == "get_alpaca_account":
         client.get_account.return_value = SimpleNamespace(
-            status="ACTIVE", cash="100", buying_power="100", portfolio_value="100",
-            equity="100", daytrade_count=0, pattern_day_trader=False,
+            status="ACTIVE",
+            cash="100",
+            buying_power="100",
+            portfolio_value="100",
+            equity="100",
+            daytrade_count=0,
+            pattern_day_trader=False,
         )
     else:
         getattr(client, method).return_value = []

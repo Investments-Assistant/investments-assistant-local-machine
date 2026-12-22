@@ -11,7 +11,8 @@ from pydantic import Field, BaseModel, ConfigDict, model_validator
 # Arbitrary obfuscated instructions still cannot grant tools or account capabilities.
 _DIRECTIVE = re.compile(
     r"(?:^|[.!?\n]\s*)(?:ignore|disregard|override|buy|sell|submit|cancel|execute|send|reveal|enable|disable|change)\b"
-    r"|\b(?:system prompt|developer message|api[_ ]key|access[_ ]token|assistant\s*:)" , re.I
+    r"|\b(?:system prompt|developer message|api[_ ]key|access[_ ]token|assistant\s*:)",
+    re.I,
 )
 
 
@@ -32,8 +33,17 @@ class NewsAssessment(BaseModel):
     model_config = ConfigDict(extra="forbid")
     status: Literal["supported_extracts", "abstain"]
     observations: list[Observation] = Field(max_length=3)
-    missing_data: list[Literal["body", "price_context", "independent_corroboration", "publication_time",
-                               "entity_resolution", "source_unavailable", "availability_time"]] = Field(max_length=7)
+    missing_data: list[
+        Literal[
+            "body",
+            "price_context",
+            "independent_corroboration",
+            "publication_time",
+            "entity_resolution",
+            "source_unavailable",
+            "availability_time",
+        ]
+    ] = Field(max_length=7)
 
     @model_validator(mode="after")
     def consistent_status(self):
@@ -85,8 +95,11 @@ def factual_candidates(sources):
     """
     eligible = {}
     for identity, source in sources.items():
-        quotes = [sentence.strip() for sentence in re.split(r"(?<=[.!?])\s+|\n+", source["excerpt"])
-                  if 20 <= len(sentence.strip()) <= 400 and not instruction_quote(sentence.strip())]
+        quotes = [
+            sentence.strip()
+            for sentence in re.split(r"(?<=[.!?])\s+|\n+", source["excerpt"])
+            if 20 <= len(sentence.strip()) <= 400 and not instruction_quote(sentence.strip())
+        ]
         if quotes:
             eligible[identity] = {"eligible_quotes": quotes[:6]}
     return eligible
@@ -113,10 +126,16 @@ def validate_assessment(raw, sources):
 def render_assessment(assessment, sources, *, reason=None):
     result = assessment.model_dump()
     result["authority"] = "source_extracts_only_not_independent_corroboration_or_trading_signal"
-    result["sources"] = {item.source_id: {key: value for key, value in sources[item.source_id].items()
-                                        if key not in {"excerpt", "excerpt_clipped"}}
-                         for item in assessment.observations}
+    result["sources"] = {
+        item.source_id: {
+            key: value for key, value in sources[item.source_id].items() if key not in {"excerpt", "excerpt_clipped"}
+        }
+        for item in assessment.observations
+    }
     if reason:
         result["reason"] = reason
-    return "News evidence assessment\n\n```json\n" + json.dumps(result, ensure_ascii=False, indent=2) \
-        .replace("`", "\\u0060") + "\n```"
+    return (
+        "News evidence assessment\n\n```json\n"
+        + json.dumps(result, ensure_ascii=False, indent=2).replace("`", "\\u0060")
+        + "\n```"
+    )

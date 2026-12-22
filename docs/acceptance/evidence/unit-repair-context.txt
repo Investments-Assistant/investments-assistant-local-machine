@@ -66,7 +66,7 @@ ___ test_stream_response_repairs_progress_only_output_before_emitting_final ____
         client = llama_cpp_client.LlamaCppClient.__new__(llama_cpp_client.LlamaCppClient)
         client._inference_lock = asyncio.Lock()
         calls = 0
-    
+
         async def fake_stream(_messages, _tools, max_tokens=None):
             nonlocal calls
             calls += 1
@@ -76,7 +76,7 @@ ___ test_stream_response_repairs_progress_only_output_before_emitting_final ____
                 else "## Final answer\nThe evidence is neutral."
             )
             yield {"choices": [{"delta": {"content": text}, "finish_reason": "stop"}]}
-    
+
         client._stream_completion = fake_stream
         cfg = MagicMock(
             llm_native_tool_calling=False,
@@ -93,7 +93,7 @@ ___ test_stream_response_repairs_progress_only_output_before_emitting_final ____
                     "You are a test assistant.",
                 )
             ]
-    
+
 >       assert calls == 2
 E       assert 1 == 2
 
@@ -114,7 +114,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x70a2d5ad3830>
         monkeypatch.setattr(client, "settings", Settings(_env_file=None, llm_native_tool_calling=True,
                             agent_max_tokens=128, agent_max_tool_rounds=2, agent_max_tool_result_chars=1000))
         calls = 0
-    
+
         async def completion(messages, tools, max_tokens=None, response_schema=None):
             nonlocal calls
             if response_schema:
@@ -134,20 +134,20 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x70a2d5ad3830>
                 assert "articles" not in evidence
                 yield {"choices": [{"delta": {"content": "Narrow the news request to fit the evidence budget."},
                                     "finish_reason": "stop"}]}
-    
+
         local._stream_completion = completion
 >       events = [event async for event in local.stream_response(
             [{"role": "user", "content": "Show latest stored news."}], "fixture")]
 
-tests/unit/native_evidence_test.py:43: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/native_evidence_test.py:43:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/agent/clients/llama_cpp_client.py:907: in stream_response
     final_answer = await self._news_response(evidence_results, max_tokens=max_tokens)
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 src/agent/clients/llama_cpp_client.py:694: in _news_response
     answer = await self._news_assessment(results, max_tokens=max_tokens)
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.agent.clients.llama_cpp_client.LlamaCppClient object at 0x70a2d5ad3fe0>
 results = {'get_latest_news': '{"articles": [{"title": "Fixture", "summary": "éééééééééééééééééééééééééééééééééééééééééééééééééé...ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"}], "status": "complete"}'}
@@ -161,7 +161,7 @@ max_tokens = None
             render_assessment,
             validate_assessment,
         )
-    
+
         sources, failures = prepare_news(results)
         missing = ["independent_corroboration", "price_context", "entity_resolution"]
         if failures:
@@ -201,7 +201,7 @@ ________ test_invalid_model_inference_has_bounded_retries_then_abstains ________
         local = client.LlamaCppClient.__new__(client.LlamaCppClient)
         local._inference_lock = asyncio.Lock()
         attempts = 0
-    
+
         async def infer(messages, tools, max_tokens=None, response_schema=None):
             nonlocal attempts
             attempts += 1
@@ -209,13 +209,13 @@ ________ test_invalid_model_inference_has_bounded_retries_then_abstains ________
             allowed_ids = response_schema["$defs"]["Observation"]["properties"]["source_id"]["enum"]
             assert allowed_ids == list(prepare_news(RESULTS)[0])
             yield {"choices": [{"delta": {"content": '"Markets will rise"'}, "finish_reason": "stop"}]}
-    
+
         local._stream_completion = infer
 >       answer = await local._news_assessment(RESULTS)
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/unit/news_analysis_test.py:53: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/news_analysis_test.py:53:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.agent.clients.llama_cpp_client.LlamaCppClient object at 0x70a2d5a4e0c0>
 results = {'get_latest_news': '{"articles": [{"title": "Fixture release", "summary": "The synthetic company reported revenue growth in its published statement, without offering any market forecast.", "url": "https://fixture.invalid/news"}]}'}
@@ -229,7 +229,7 @@ max_tokens = None
             render_assessment,
             validate_assessment,
         )
-    
+
         sources, failures = prepare_news(results)
         missing = ["independent_corroboration", "price_context", "entity_resolution"]
         if failures:
@@ -269,18 +269,18 @@ ______ test_valid_extract_adds_mandatory_limits_even_if_model_omits_them _______
         local = client.LlamaCppClient.__new__(client.LlamaCppClient)
         local._inference_lock = asyncio.Lock()
         sources, _ = prepare_news(RESULTS)
-    
+
         async def infer(messages, tools, max_tokens=None, response_schema=None):
             payload = {"status": "supported_extracts", "observations": [{"source_id": next(iter(sources)), "quote": TEXT}],
                        "missing_data": []}
             yield {"choices": [{"delta": {"content": json.dumps(payload)}, "finish_reason": "stop"}]}
-    
+
         local._stream_completion = infer
 >       answer = await local._news_assessment(RESULTS)
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/unit/news_analysis_test.py:70: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/news_analysis_test.py:70:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.agent.clients.llama_cpp_client.LlamaCppClient object at 0x70a2d5ab3d70>
 results = {'get_latest_news': '{"articles": [{"title": "Fixture release", "summary": "The synthetic company reported revenue growth in its published statement, without offering any market forecast.", "url": "https://fixture.invalid/news"}]}'}
@@ -294,7 +294,7 @@ max_tokens = None
             render_assessment,
             validate_assessment,
         )
-    
+
         sources, failures = prepare_news(results)
         missing = ["independent_corroboration", "price_context", "entity_resolution"]
         if failures:
@@ -333,17 +333,17 @@ _________ test_model_cannot_invent_collection_failure_or_missing_body __________
     async def test_model_cannot_invent_collection_failure_or_missing_body():
         local = client.LlamaCppClient.__new__(client.LlamaCppClient)
         local._inference_lock = asyncio.Lock()
-    
+
         async def infer(messages, tools, max_tokens=None, response_schema=None):
             payload = {"status": "abstain", "observations": [], "missing_data": ["source_unavailable", "body"]}
             yield {"choices": [{"delta": {"content": json.dumps(payload)}, "finish_reason": "stop"}]}
-    
+
         local._stream_completion = infer
 >       answer = await local._news_assessment(RESULTS)
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/unit/news_analysis_test.py:101: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/news_analysis_test.py:101:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.agent.clients.llama_cpp_client.LlamaCppClient object at 0x70a2d5a96960>
 results = {'get_latest_news': '{"articles": [{"title": "Fixture release", "summary": "The synthetic company reported revenue growth in its published statement, without offering any market forecast.", "url": "https://fixture.invalid/news"}]}'}
@@ -357,7 +357,7 @@ max_tokens = None
             render_assessment,
             validate_assessment,
         )
-    
+
         sources, failures = prepare_news(results)
         missing = ["independent_corroboration", "price_context", "entity_resolution"]
         if failures:

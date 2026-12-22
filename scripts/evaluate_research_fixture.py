@@ -54,9 +54,7 @@ def fixture(count):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--plan", type=Path, default=Path("docs/acceptance/research-fixture-plan.json")
-    )
+    parser.add_argument("--plan", type=Path, default=Path("docs/acceptance/research-fixture-plan.json"))
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     plan_bytes = args.plan.read_bytes()
@@ -92,11 +90,9 @@ def main():
     for strategy in ("momentum", "momentum_news"):
         result = holdout[strategy]
         assessment[strategy] = {
-            "net_excess_vs_buy_hold_pct": result["total_return_pct"]
-            - holdout["buy_and_hold"]["total_return_pct"],
+            "net_excess_vs_buy_hold_pct": result["total_return_pct"] - holdout["buy_and_hold"]["total_return_pct"],
             "sample_sufficient": result["exit_sample_size"] >= criteria["minimum_closed_trades"],
-            "drawdown_within_fixture_limit": abs(result["max_drawdown_pct"])
-            <= criteria["maximum_drawdown_pct"],
+            "drawdown_within_fixture_limit": abs(result["max_drawdown_pct"]) <= criteria["maximum_drawdown_pct"],
             "operational_rejections": len(result["rejected"]),
         }
     output = {
@@ -113,19 +109,10 @@ def main():
         "live_decision": "NO-GO",
         "limitations": [
             "Synthetic prices and scores cannot demonstrate investment edge.",
-            (
-                "One instrument; survivor/delisting coverage and actual "
-                "exchange calendar not established."
-            ),
+            ("One instrument; survivor/delisting coverage and actual exchange calendar not established."),
             "Daily bars cannot evaluate immediate-news execution or intraday spread/latency.",
-            (
-                "252-session volatility/zero-risk-free Sharpe; small exit samples "
-                "and no confidence guarantee."
-            ),
-            (
-                "Fixture criteria are unapproved for real deployment. "
-                "Forward observation remains required."
-            ),
+            ("252-session volatility/zero-risk-free Sharpe; small exit samples and no confidence guarantee."),
+            ("Fixture criteria are unapproved for real deployment. Forward observation remains required."),
         ],
         "broker_connections": 0,
         "external_orders": 0,

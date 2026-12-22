@@ -84,11 +84,16 @@ def main():
                     page.get_by_role("button", name="Sign in", exact=True).click()
                     page.wait_for_url(base + "/")
                     expect(page).to_have_title("Investment Assistant")
+
                     def unavailable_market(route):
-                        route.fulfill(json={"market_overview": {
-                            "available": False,
-                            "error": "YAHOO_MARKET_DATA_DISABLED_PENDING_OPERATOR_REVIEW",
-                        }})
+                        route.fulfill(
+                            json={
+                                "market_overview": {
+                                    "available": False,
+                                    "error": "YAHOO_MARKET_DATA_DISABLED_PENDING_OPERATOR_REVIEW",
+                                }
+                            }
+                        )
 
                     page.route("**/api/market/snapshot", unavailable_market)
                     page.evaluate("loadSnapshot()")
@@ -348,15 +353,22 @@ def main():
                     other_csrf = next(c["value"] for c in other.cookies() if c["name"] == "ia_csrf")
                     other_projects = other.request.get(base + "/api/projects").json()["projects"]
                     assert all(row["id"] != project_id for row in other_projects)
-                    assert other.request.patch(
-                        base + "/api/projects/" + project_id,
-                        headers={"X-CSRF-Token": other_csrf}, data={"name": "Cross-owner denied"},
-                    ).status == 404
-                    assert other.request.put(
-                        base + "/api/broker-accounts/" + settings_account_id,
-                        headers={"X-CSRF-Token": other_csrf},
-                        data={"broker": "ibkr", "display_name": "Cross-owner denied", "config": {}},
-                    ).status == 404
+                    assert (
+                        other.request.patch(
+                            base + "/api/projects/" + project_id,
+                            headers={"X-CSRF-Token": other_csrf},
+                            data={"name": "Cross-owner denied"},
+                        ).status
+                        == 404
+                    )
+                    assert (
+                        other.request.put(
+                            base + "/api/broker-accounts/" + settings_account_id,
+                            headers={"X-CSRF-Token": other_csrf},
+                            data={"broker": "ibkr", "display_name": "Cross-owner denied", "config": {}},
+                        ).status
+                        == 404
+                    )
                     other_profile = other.request.get(base + "/api/profile").json()
                     assert other_profile["display_name"] != "Synthetic workspace owner"
                     denied_category = other.request.patch(

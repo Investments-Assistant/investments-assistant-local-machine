@@ -127,11 +127,11 @@ system = 'fixture', user = 'Do not access my portfolio. Check my holdings.'
         monkeypatch.setattr(client, 'settings', Settings(_env_file=None, llm_native_tool_calling=True))
         dispatch = AsyncMock()
         monkeypatch.setattr(client, 'dispatch_tool', dispatch)
-    
+
         async def completion(*args, **kwargs):
             yield {'choices': [{'delta': {'content': '<tool_call>{"name":"get_portfolio_summary"}</tool_call>'},
                                 'finish_reason': 'stop'}]}
-    
+
         local._stream_completion = completion
         events = [e async for e in local.stream_response([{'role': 'user', 'content': user}], system)]
         dispatch.assert_not_awaited()

@@ -95,14 +95,15 @@ class User(Base):
     """A local operator account and its durable UX preferences."""
 
     __tablename__ = "users"
-    __table_args__ = (
-        CheckConstraint("octet_length(username_key) = 32", name="ck_users_username_key_length"),
-    )
+    __table_args__ = (CheckConstraint("octet_length(username_key) = 32", name="ck_users_username_key_length"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     username: Mapped[str] = mapped_column(Text)
     username_key: Mapped[bytes] = mapped_column(
-        LargeBinary(32), unique=True, index=True, default=_username_key_default,
+        LargeBinary(32),
+        unique=True,
+        index=True,
+        default=_username_key_default,
     )
     password_hash: Mapped[str] = mapped_column(String(256))
     display_name: Mapped[str] = mapped_column(String(128), default="")

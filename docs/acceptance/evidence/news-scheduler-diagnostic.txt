@@ -21,19 +21,19 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7bf54c14d070>
         monkeypatch.setattr(runtime, "_SCRAPE_TARGETS", [])
         monkeypatch.setattr(runtime.config.settings, "news_api_adapters_enabled", False)
         calls = []
-    
+
         def fetch(source, address, *, headers):
             calls.append(address)
             if address.endswith("/bad"):
                 raise PublicFetchError("PUBLIC_HTTP_503")
             return [article(url)], PublicResponse(200, b"", {"etag": "v1"}, url)
-    
+
         monkeypatch.setattr(runtime, "fetch_rss_source", fetch)
         result = await runtime.run_sources(user_id=owner)
 >       assert result["status"] == "partial_failure" and result["inserted"] == 1, result
 E       AssertionError: {'fetched': 0, 'inserted': 0, 'source_failures': [{'error_code': 'TypeError', 'fetched': 0, 'inserted': 0, 'status': 'failed'}, {'error_code': 'PUBLIC_HTTP_503', 'fetched': 0, 'inserted': 0, 'status': 'failed'}], 'sources_not_due': 0, ...}
 E       assert ('partial_failure' == 'partial_failure'
-E         
+E
 E           partial_failure and 0 == 1)
 
 tests/integration/news_runtime_test.py:184: AssertionError

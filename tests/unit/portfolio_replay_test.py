@@ -121,9 +121,7 @@ def test_split_and_dividend_are_ledger_events_without_double_counting():
 
 
 def test_sma_requires_a_cross_not_merely_an_initial_uptrend():
-    result = replay(
-        {"SPYL": bars(prices=tuple(range(100, 120)))}, strategy="sma_crossover", fast=2, slow=3
-    )
+    result = replay({"SPYL": bars(prices=tuple(range(100, 120)))}, strategy="sma_crossover", fast=2, slow=3)
     assert result["trades"] == []
 
 

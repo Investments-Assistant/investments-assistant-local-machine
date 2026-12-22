@@ -11,17 +11,27 @@ def execution_totals(executions):
     totals = {}
     for row in executions:
         key = row["allocation_id"], row["instrument_id"]
-        item = totals.setdefault(key, dict(allocation_id=key[0], instrument_id=key[1],
-                                          source_currency=row["source_currency"],
-                                          net_source=Decimal(0), net_base=Decimal(0), fees=Decimal(0)))
+        item = totals.setdefault(
+            key,
+            dict(
+                allocation_id=key[0],
+                instrument_id=key[1],
+                source_currency=row["source_currency"],
+                net_source=Decimal(0),
+                net_base=Decimal(0),
+                fees=Decimal(0),
+            ),
+        )
         if item["source_currency"] != row["source_currency"]:
             raise PolicyDenied("VALUATION_INSTRUMENT_CURRENCY_CHANGED")
         sign = 1 if row["side"] == "buy" else -1
         item["net_source"] += sign * Decimal(row["principal_source"])
         item["net_base"] += sign * Decimal(row["principal_base"])
         item["fees"] += Decimal(row["fee_base"])
-    return [{key: str(value) if isinstance(value, Decimal) else value for key, value in row.items()}
-            for _, row in sorted(totals.items())]
+    return [
+        {key: str(value) if isinstance(value, Decimal) else value for key, value in row.items()}
+        for _, row in sorted(totals.items())
+    ]
 
 
 @execution_precision
@@ -43,9 +53,13 @@ def attribute(opening, closing, *, pnl):
         currencies = {item["source_currency"] for item in (p0, p1, b0, b1) if item}
         if len(currencies) != 1:
             return unavailable | {"fx_attribution_reason": "INSTRUMENT_CURRENCY_CHANGED"}
+
         def source_value(position):
-            return (Decimal(position["quantity"]) * Decimal(position["price"]) * Decimal(position["multiplier"])
-                    if position else Decimal(0))
+            return (
+                Decimal(position["quantity"]) * Decimal(position["price"]) * Decimal(position["multiplier"])
+                if position
+                else Decimal(0)
+            )
 
         source0, source1 = source_value(p0), source_value(p1)
         purchases_source = Decimal(b1.get("net_source", "0")) - Decimal(b0.get("net_source", "0"))
@@ -69,15 +83,21 @@ def attribute(opening, closing, *, pnl):
         totals["price"] += price
         totals["fx"] += fx
         totals["fees"] += fees
-    income = (Decimal(closing["dividend_gross"]) - Decimal(opening["dividend_gross"])
-              - Decimal(closing["dividend_withholding"]) + Decimal(opening["dividend_withholding"])
-              + Decimal(closing.get("dividend_receivable", "0")) - Decimal(opening.get("dividend_receivable", "0")))
+    income = (
+        Decimal(closing["dividend_gross"])
+        - Decimal(opening["dividend_gross"])
+        - Decimal(closing["dividend_withholding"])
+        + Decimal(opening["dividend_withholding"])
+        + Decimal(closing.get("dividend_receivable", "0"))
+        - Decimal(opening.get("dividend_receivable", "0"))
+    )
     for allocation in sorted(set(by_allocation) | set(opening["allocations"]) | set(closing["allocations"])):
         first = opening["allocations"].get(allocation, {})
         last = closing["allocations"].get(allocation, {})
-        delta = {field: Decimal(last.get(field, "0")) - Decimal(first.get(field, "0"))
-                 for field in ("realized", "unrealized", "dividend_gross", "dividend_withholding",
-                               "dividend_receivable")}
+        delta = {
+            field: Decimal(last.get(field, "0")) - Decimal(first.get(field, "0"))
+            for field in ("realized", "unrealized", "dividend_gross", "dividend_withholding", "dividend_receivable")
+        }
         totals = by_allocation.setdefault(allocation, dict(price=Decimal(0), fx=Decimal(0), fees=Decimal(0)))
         totals["income"] = delta["dividend_gross"] - delta["dividend_withholding"] + delta["dividend_receivable"]
         totals["pnl"] = totals["price"] + totals["fx"] - totals["fees"] + totals["income"]
@@ -85,10 +105,18 @@ def attribute(opening, closing, *, pnl):
             raise PolicyDenied("VALUATION_ALLOCATION_ATTRIBUTION_MISMATCH")
     if price_total + fx_total - fee_total + income != pnl:
         raise PolicyDenied("VALUATION_ATTRIBUTION_NOT_RECONCILED")
-    return dict(fx_attribution_status="complete", fx_attribution_reason=None,
-                price_effect=str(price_total), fx_effect=str(fx_total),
-                attribution_fees=str(fee_total), attribution_income=str(income),
-                attribution_basis=("Price changes at closing FX include interaction; "
-                                   "FX covers opening exposure and execution-rate effects"),
-                allocation_attribution=[dict(allocation_id=key, **{name: str(value) for name, value in item.items()})
-                                        for key, item in sorted(by_allocation.items())])
+    return dict(
+        fx_attribution_status="complete",
+        fx_attribution_reason=None,
+        price_effect=str(price_total),
+        fx_effect=str(fx_total),
+        attribution_fees=str(fee_total),
+        attribution_income=str(income),
+        attribution_basis=(
+            "Price changes at closing FX include interaction; FX covers opening exposure and execution-rate effects"
+        ),
+        allocation_attribution=[
+            dict(allocation_id=key, **{name: str(value) for name, value in item.items()})
+            for key, item in sorted(by_allocation.items())
+        ],
+    )

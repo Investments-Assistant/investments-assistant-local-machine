@@ -52,9 +52,11 @@ def cleanup_temporaries(
                 if stat.S_ISREG(info.st_mode) and info.st_mtime < before.timestamp():
                     candidates.append((entry.name, info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns))
         candidates.sort()
-        fingerprint = hashlib.sha256(json.dumps(
-            [directory.st_dev, directory.st_ino, before.isoformat(), candidates], separators=(",", ":")
-        ).encode()).hexdigest()
+        fingerprint = hashlib.sha256(
+            json.dumps(
+                [directory.st_dev, directory.st_ino, before.isoformat(), candidates], separators=(",", ":")
+            ).encode()
+        ).hexdigest()
         result = {
             "status": "preview",
             "plan_sha256": fingerprint,
@@ -70,9 +72,12 @@ def cleanup_temporaries(
         for name, device, inode, size, modified in candidates:
             try:
                 info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
-                if not stat.S_ISREG(info.st_mode) or (
-                    info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
-                ) != (device, inode, size, modified):
+                if not stat.S_ISREG(info.st_mode) or (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns) != (
+                    device,
+                    inode,
+                    size,
+                    modified,
+                ):
                     return {**result, "status": "partial", "reason": "FILE_CHANGED"}
                 os.unlink(name, dir_fd=descriptor)
                 result["deleted"] += 1

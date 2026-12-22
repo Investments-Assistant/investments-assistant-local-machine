@@ -148,10 +148,12 @@ def verify_broker_save_consent(page, expected_http_errors=None):
             assert len(held) == 1
             failed_save = held.pop()
             if expected_http_errors is not None:
-                expected_http_errors.add((
-                    failed_save.request.url,
-                    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-                ))
+                expected_http_errors.add(
+                    (
+                        failed_save.request.url,
+                        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+                    )
+                )
             failed_save.fulfill(status=503, json={"detail": "Synthetic save failed; consent not acknowledged"})
             expect(page.locator("#broker-status")).to_contain_text("Synthetic save failed")
             assert_read_blocked()

@@ -43,8 +43,7 @@ async def test_exact_orphan_plan_preserves_all_referenced_recent_and_unmanaged_f
     plan = await cleanup_orphans(reports, tmp_path, before=BEFORE, now=NOW)
     assert plan["candidate_count"] == 1 and plan["deleted"] == 0
     assert "private" not in str(plan) and orphan.name not in str(plan)
-    result = await cleanup_orphans(reports, tmp_path, before=BEFORE, now=NOW,
-                                   confirm_sha256=plan["plan_sha256"])
+    result = await cleanup_orphans(reports, tmp_path, before=BEFORE, now=NOW, confirm_sha256=plan["plan_sha256"])
     assert result["status"] == "complete" and result["deleted"] == 1
     assert not orphan.exists()
     assert all(path.exists() for path in (saved, temporary, unmanaged, recent))
@@ -71,8 +70,9 @@ async def test_changed_or_ambiguous_plan_never_deletes(reports, tmp_path, change
         await reference(reports, orphan)
         await reference(reports, orphan)
         limit = 1
-    result = await cleanup_orphans(reports, tmp_path, before=BEFORE, now=NOW, limit=limit,
-                                   confirm_sha256=plan["plan_sha256"])
+    result = await cleanup_orphans(
+        reports, tmp_path, before=BEFORE, now=NOW, limit=limit, confirm_sha256=plan["plan_sha256"]
+    )
     assert result["status"] == "refused" and result["deleted"] == 0 and orphan.exists()
 
 
@@ -101,14 +101,12 @@ async def test_partial_removal_is_truthful_and_retryable(reports, tmp_path, fail
 
     replacement = {"side_effect": unlink if failure == "unlink" else OSError("private fixture")}
     with patch(f"src.operations.report_orphans.os.{failure}", **replacement):
-        result = await cleanup_orphans(reports, tmp_path, before=BEFORE, now=NOW,
-                                       confirm_sha256=plan["plan_sha256"])
+        result = await cleanup_orphans(reports, tmp_path, before=BEFORE, now=NOW, confirm_sha256=plan["plan_sha256"])
     assert result["status"] == "partial" and not first.exists()
     assert result["deleted"] == (1 if failure == "unlink" else 2)
     assert "private" not in str(result)
     retry = await cleanup_orphans(reports, tmp_path, before=BEFORE, now=NOW)
-    done = await cleanup_orphans(reports, tmp_path, before=BEFORE, now=NOW,
-                                 confirm_sha256=retry["plan_sha256"])
+    done = await cleanup_orphans(reports, tmp_path, before=BEFORE, now=NOW, confirm_sha256=retry["plan_sha256"])
     assert done["status"] == "complete" and not second.exists()
 
 
@@ -152,11 +150,20 @@ async def test_committed_operator_cli_and_reference_write_fence(integration_engi
 
         async def command(*args):
             process = await asyncio.create_subprocess_exec(
-                sys.executable, "scripts/cleanup_report_orphans.py", "--before", BEFORE.isoformat(), *args,
+                sys.executable,
+                "scripts/cleanup_report_orphans.py",
+                "--before",
+                BEFORE.isoformat(),
+                *args,
                 cwd=Path(__file__).resolve().parents[2],
-                env={**os.environ, "DATABASE_URL": url.render_as_string(hide_password=False),
-                     "REPORTS_DIR": str(tmp_path), "ENVIRONMENT": "production"},
-                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+                env={
+                    **os.environ,
+                    "DATABASE_URL": url.render_as_string(hide_password=False),
+                    "REPORTS_DIR": str(tmp_path),
+                    "ENVIRONMENT": "production",
+                },
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
             )
             try:
                 stdout, _ = await asyncio.wait_for(process.communicate(), 20)

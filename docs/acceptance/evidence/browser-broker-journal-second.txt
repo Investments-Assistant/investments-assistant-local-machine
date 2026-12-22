@@ -17,7 +17,7 @@ Traceback (most recent call last):
   File "/home/lulu/investments-assistant/investments-assistant-local-machine/.venv/lib/python3.12/site-packages/playwright/_impl/_assertions.py", line 60, in _record_soft_or_raise
     raise error
 AssertionError: Locator expected to contain text '"inserted": 2'
-Actual value: Broker evidence unavailable 
+Actual value: Broker evidence unavailable
 Call log:
   - Expect "to_contain_text" with timeout 5000ms
   - waiting for locator("[data-broker-result=\"cf7acea3-da53-406d-ab7a-158d8de9fe96\"]")

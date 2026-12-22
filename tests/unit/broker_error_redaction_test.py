@@ -19,10 +19,19 @@ PRIVATE_FAILURE = (
 
 def fixture_account(module):
     name = module.__name__.rsplit(".", 1)[-1]
-    return BrokerAccountConfig("fixture", "owner", name, "Fixture", {
-        "api_key": "synthetic-unused-key", "secret_key": "synthetic-unused-secret",
-        "api_secret": "synthetic-unused-secret", "paper": True, "testnet": True,
-    })
+    return BrokerAccountConfig(
+        "fixture",
+        "owner",
+        name,
+        "Fixture",
+        {
+            "api_key": "synthetic-unused-key",
+            "secret_key": "synthetic-unused-secret",
+            "api_secret": "synthetic-unused-secret",
+            "paper": True,
+            "testnet": True,
+        },
+    )
 
 
 READS = [
@@ -41,7 +50,14 @@ READS = [
 @pytest.mark.parametrize("module,function,method,arguments,code", READS)
 @pytest.mark.parametrize("construction_failure", [False, True])
 def test_provider_exception_is_safe_and_still_unavailable(
-    monkeypatch, caplog, module, function, method, arguments, code, construction_failure,
+    monkeypatch,
+    caplog,
+    module,
+    function,
+    method,
+    arguments,
+    code,
+    construction_failure,
 ):
     client = Mock()
     getattr(client, method).side_effect = RuntimeError(PRIVATE_FAILURE)
@@ -86,25 +102,39 @@ def test_portfolio_rejects_raw_failure_text_and_invalidates_totals(monkeypatch, 
     assert "FORGED_LOG_ENTRY" not in json.dumps(result) + caplog.text
 
 
-@pytest.mark.parametrize("message,expected", [
-    ("FIXTURE_DENIED", "FIXTURE_DENIED"),
-    ("FIXTURE_DENIED\n" + PRIVATE_FAILURE, "FIXTURE_UNAVAILABLE"),
-    (PRIVATE_FAILURE, "FIXTURE_UNAVAILABLE"),
-])
+@pytest.mark.parametrize(
+    "message,expected",
+    [
+        ("FIXTURE_DENIED", "FIXTURE_DENIED"),
+        ("FIXTURE_DENIED\n" + PRIVATE_FAILURE, "FIXTURE_UNAVAILABLE"),
+        (PRIVATE_FAILURE, "FIXTURE_UNAVAILABLE"),
+    ],
+)
 def test_only_complete_caller_owned_codes_are_preserved(message, expected):
-    assert safe_exception_code(
-        RuntimeError(message), fallback="FIXTURE_UNAVAILABLE", allowed_codes={"FIXTURE_DENIED"},
-    ) == expected
+    assert (
+        safe_exception_code(
+            RuntimeError(message),
+            fallback="FIXTURE_UNAVAILABLE",
+            allowed_codes={"FIXTURE_DENIED"},
+        )
+        == expected
+    )
 
 
 def test_exception_formatter_cannot_break_redaction():
     class BrokenFormatter(RuntimeError):
         def __str__(self):
             raise RuntimeError(PRIVATE_FAILURE)
+
     assert safe_exception_code(BrokenFormatter(), fallback="FIXTURE_UNAVAILABLE") == "FIXTURE_UNAVAILABLE"
-    assert safe_exception_code(
-        BrokenFormatter(), fallback="FIXTURE_UNAVAILABLE", allowed_codes={"FIXTURE_DENIED"},
-    ) == "FIXTURE_UNAVAILABLE"
+    assert (
+        safe_exception_code(
+            BrokenFormatter(),
+            fallback="FIXTURE_UNAVAILABLE",
+            allowed_codes={"FIXTURE_DENIED"},
+        )
+        == "FIXTURE_UNAVAILABLE"
+    )
 
 
 @pytest.mark.parametrize("module", [alpaca, coinbase, binance])
@@ -120,26 +150,41 @@ def test_external_write_guards_still_prevent_client_creation(monkeypatch, module
 
 def test_portfolio_keeps_stable_adapter_codes_and_deduplicates(monkeypatch):
     safe = {"error": "ALPACA_ACCOUNT_UNAVAILABLE", "available": False}
-    monkeypatch.setattr(portfolio, "_BROKER_FUNNELS", [
-        ("alpaca", Mock(return_value=[safe]), Mock(return_value=safe)),
-    ])
+    monkeypatch.setattr(
+        portfolio,
+        "_BROKER_FUNNELS",
+        [
+            ("alpaca", Mock(return_value=[safe]), Mock(return_value=safe)),
+        ],
+    )
     result = portfolio.get_portfolio_summary(accounts=[fixture_account(alpaca)])
     assert len(result["errors"]) == 1
     assert result["errors"][0]["error"] == "ALPACA_ACCOUNT_UNAVAILABLE"
 
 
 def synthetic_order(symbol):
-    return {"orderId": 1, "symbol": symbol, "side": "BUY", "type": "LIMIT",
-            "origQty": "1", "executedQty": "1", "price": "10", "status": "FILLED", "time": 1}
+    return {
+        "orderId": 1,
+        "symbol": symbol,
+        "side": "BUY",
+        "type": "LIMIT",
+        "origQty": "1",
+        "executedQty": "1",
+        "price": "10",
+        "status": "FILLED",
+        "time": 1,
+    }
 
 
 @pytest.mark.parametrize("all_failed", [False, True])
 def test_binance_default_symbols_do_not_hide_failed_reads(monkeypatch, caplog, all_failed):
     client = Mock()
+
     def fetch(*, symbol, limit):
         if not all_failed and symbol == "BTCUSDT":
             return [synthetic_order(symbol)]
         raise RuntimeError(PRIVATE_FAILURE)
+
     client.get_all_orders.side_effect = fetch
     monkeypatch.setattr(binance, "_get_client", Mock(return_value=client))
 

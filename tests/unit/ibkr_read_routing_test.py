@@ -36,10 +36,15 @@ def test_scoped_adapter_reads_share_active_owner_and_one_connection(monkeypatch)
     assert route_read(selected, lambda *_: pytest.fail("Closed owner was routed")) == (False, None)
 
 
-@pytest.mark.parametrize("change,reason", [
-    ("owner", "IBKR_CLIENT_BUSY"), ("account", "IBKR_CLIENT_BUSY"),
-    ("config", "IBKR_SESSION_CONFIGURATION_CHANGED"), ("consent", "IBKR_READ_CONSENT_REQUIRED"),
-])
+@pytest.mark.parametrize(
+    "change,reason",
+    [
+        ("owner", "IBKR_CLIENT_BUSY"),
+        ("account", "IBKR_CLIENT_BUSY"),
+        ("config", "IBKR_SESSION_CONFIGURATION_CHANGED"),
+        ("consent", "IBKR_READ_CONSENT_REQUIRED"),
+    ],
+)
 def test_registry_rejects_wrong_scope_or_changed_config_without_fallback(monkeypatch, change, reason):
     selected, sdk, trace = account(), SDK(), []
     other = deepcopy(selected)
@@ -75,11 +80,11 @@ def test_registry_retains_timed_out_owner_until_actual_cleanup():
     replacement = ReadSessionWorker(selected, connection_factory=lambda _: connection(sdk, trace))
     try:
         with ThreadPoolExecutor(1) as executor:
-            running = executor.submit(worker.call, slow, timeout=.1)
+            running = executor.submit(worker.call, slow, timeout=0.1)
             assert entered.wait(1)
             with pytest.raises(TimeoutError):
                 running.result(timeout=1)
-            assert worker.close(timeout=.01) is False
+            assert worker.close(timeout=0.01) is False
             with pytest.raises(RuntimeError, match="IBKR_CLIENT_BUSY"):
                 replacement.register_reads()
             with pytest.raises(RuntimeError, match="IBKR_SESSION_STOPPING"):
@@ -124,8 +129,9 @@ def test_snapshot_read_keeps_continuous_subscription_attached(monkeypatch):
         yield sdk, "synthetic"
 
     monkeypatch.setitem(sys.modules, "ib_async", SimpleNamespace(ExecutionFilter=lambda **_: "fixture-account-filter"))
-    worker = ReadSessionWorker(selected, connection_factory=connected,
-                               subscription=lambda ib, _: persistent.subscribed(ib))
+    worker = ReadSessionWorker(
+        selected, connection_factory=connected, subscription=lambda ib, _: persistent.subscribed(ib)
+    )
     worker.register_reads()
     worker.start()
     try:

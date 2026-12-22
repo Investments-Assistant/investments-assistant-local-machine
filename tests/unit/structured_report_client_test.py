@@ -16,8 +16,7 @@ async def test_structured_report_inference_preserves_context_and_never_dispatche
     async def stream(actual_messages, tools, max_tokens=None, response_schema=None, preserve_context=False):
         assert actual_messages == [{"role": "system", "content": "Fixture system"}, *messages]
         assert tools == [] and response_schema is schema and preserve_context is True
-        yield {"choices": [{"delta": {"content": '{"status":"abstain","observations":[]}'},
-                            "finish_reason": finish}]}
+        yield {"choices": [{"delta": {"content": '{"status":"abstain","observations":[]}'}, "finish_reason": finish}]}
 
     client._stream_completion = stream
     with patch.object(llama_cpp_client, "dispatch_tool", AsyncMock()) as dispatch:
@@ -30,8 +29,13 @@ async def test_structured_report_inference_preserves_context_and_never_dispatche
 
 async def test_unavailable_structured_backend_does_not_fall_back_to_tools():
     with patch.object(llama_cpp_client, "dispatch_tool", AsyncMock()) as dispatch:
-        events = [event async for event in llama_cpp_client.UnavailableLocalClient().stream_response(
-            [{"role": "user", "content": "How is my portfolio?"}], "Fixture system", response_schema={"type": "object"}
-        )]
+        events = [
+            event
+            async for event in llama_cpp_client.UnavailableLocalClient().stream_response(
+                [{"role": "user", "content": "How is my portfolio?"}],
+                "Fixture system",
+                response_schema={"type": "object"},
+            )
+        ]
     dispatch.assert_not_called()
     assert [event["type"] for event in events] == ["error", "done"]

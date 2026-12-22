@@ -186,9 +186,7 @@ class TestExpenseEndpoints:
             patch("src.web.routes.settings", cfg),
             patch("src.web.auth.config.settings", cfg),
             patch("src.web.routes.async_session", return_value=session),
-            patch(
-                "src.expenses.persistence.upsert_transaction", new=AsyncMock(return_value=True)
-            ) as upsert,
+            patch("src.expenses.persistence.upsert_transaction", new=AsyncMock(return_value=True)) as upsert,
         ):
             client = _client()
             assert (

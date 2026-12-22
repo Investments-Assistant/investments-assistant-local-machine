@@ -13,9 +13,7 @@ from src.db.database import async_session
 from src.chat.retention import ChatRetentionPolicy, chat_plan, remove_chat_content
 from src.execution.policy import PolicyDenied
 
-router = APIRouter(
-    prefix="/api/chat/retention", dependencies=[Depends(require_authenticated), Depends(require_csrf)]
-)
+router = APIRouter(prefix="/api/chat/retention", dependencies=[Depends(require_authenticated), Depends(require_csrf)])
 
 
 class PreviewInput(BaseModel):

@@ -303,9 +303,9 @@ class TestFetchAll:
             "tags": [],
         }
         with (
-            patch('src.news.sources.fetch_rss', return_value=[duplicate, duplicate]),
-            patch('src.news.sources.fetch_guardian', new=AsyncMock(return_value=[])),
-            patch('src.news.sources.fetch_scraped', new=AsyncMock(return_value=[])),
+            patch("src.news.sources.fetch_rss", return_value=[duplicate, duplicate]),
+            patch("src.news.sources.fetch_guardian", new=AsyncMock(return_value=[])),
+            patch("src.news.sources.fetch_scraped", new=AsyncMock(return_value=[])),
         ):
             articles = await fetch_all()
 
@@ -324,9 +324,9 @@ class TestFetchAll:
             "tags": [],
         }
         with (
-            patch('src.news.sources.fetch_rss', return_value=[no_url]),
-            patch('src.news.sources.fetch_guardian', new=AsyncMock(return_value=[])),
-            patch('src.news.sources.fetch_scraped', new=AsyncMock(return_value=[])),
+            patch("src.news.sources.fetch_rss", return_value=[no_url]),
+            patch("src.news.sources.fetch_guardian", new=AsyncMock(return_value=[])),
+            patch("src.news.sources.fetch_scraped", new=AsyncMock(return_value=[])),
         ):
             articles = await fetch_all()
 

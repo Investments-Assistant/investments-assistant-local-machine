@@ -64,7 +64,8 @@ def positive_request(messages):
 _REFRESH_READ = re.compile(
     r"(?:please\s+)?(?:refresh(?:\s+(?:that|it|those|this))?|"
     r"update\s+(?:that|it|those|this)|check\s+again|"
-    r"atualiza(?:r)?\s+(?:isso|isto)|verifica\s+novamente)[.!?\s]*", re.I
+    r"atualiza(?:r)?\s+(?:isso|isto)|verifica\s+novamente)[.!?\s]*",
+    re.I,
 )
 
 
@@ -84,7 +85,9 @@ def read_request(messages):
     # A follow-up must not turn a prior action into a read or repeat its authority.
     if len(users) != sum(m.get("role") == "user" for m in messages) and re.search(
         r"\b(?:buy|sell|order|execute|cancel|confirm|approve|mode|mandate|"
-        r"comprar|vender|aprovar|ordem)\b", request, re.I
+        r"comprar|vender|aprovar|ordem)\b",
+        request,
+        re.I,
     ):
         return ""
     return request
@@ -96,12 +99,13 @@ def read_exclusion_answer(messages):
     while len(users) > 1 and _REFRESH_READ.fullmatch(str(users[-1].get("content", "")).strip()):
         users.pop()
     latest = str(users[-1].get("content", "")) if users else ""
-    blocked = sorted(scope for scope in read_exclusions(messages)
-                     if re.search(_SCOPES[scope], latest, re.I))
+    blocked = sorted(scope for scope in read_exclusions(messages) if re.search(_SCOPES[scope], latest, re.I))
     if not blocked:
         return None
     names = ", ".join(blocked)
     preference = "market overview" if blocked[0] == "market" else blocked[0]
-    return (f"I did not access {names} data because you excluded that scope in this conversation. "
-            f'To change your read preference, explicitly say "You may access my {preference}". '
-            "This does not grant trading permission or change account access.")
+    return (
+        f"I did not access {names} data because you excluded that scope in this conversation. "
+        f'To change your read preference, explicitly say "You may access my {preference}". '
+        "This does not grant trading permission or change account access."
+    )

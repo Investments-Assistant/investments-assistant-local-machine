@@ -21,13 +21,13 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x77e254ef51
 >       proposed = await proposal(db_session, ids)
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/split_events_test.py:74: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/split_events_test.py:74:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/integration/execution_test.py:74: in proposal
     return await propose(
 src/execution/service.py:98: in propose
     preflight(account, instrument, quantity, price, side, now)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 account = <src.execution.models.SimulatorAccount object at 0x77e254d72390>
 instrument = <src.execution.models.SimulatorInstrument object at 0x77e254c35d00>

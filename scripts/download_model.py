@@ -179,11 +179,7 @@ def _repo_files(repo: str) -> set[str]:
     siblings = payload.get("siblings")
     if not isinstance(siblings, list):
         raise ValueError("Hugging Face metadata did not contain a file list")
-    return {
-        item["rfilename"]
-        for item in siblings
-        if isinstance(item, dict) and isinstance(item.get("rfilename"), str)
-    }
+    return {item["rfilename"] for item in siblings if isinstance(item, dict) and isinstance(item.get("rfilename"), str)}
 
 
 def _resolve_source(preset: ModelPreset) -> ModelSource:
@@ -207,9 +203,7 @@ def _resolve_source(preset: ModelPreset) -> ModelSource:
         print("  Could not verify Hugging Face metadata; trying the preferred source directly.")
         return preset.sources[0]
 
-    candidates = ", ".join(
-        f"{source.repo} ({', '.join(source.files)})" for source in preset.sources
-    )
+    candidates = ", ".join(f"{source.repo} ({', '.join(source.files)})" for source in preset.sources)
     raise RuntimeError(f"No complete model file set was found. Candidates: {candidates}")
 
 
@@ -253,9 +247,7 @@ def download(key: str, output_dir: Path) -> Path:
         sys.exit(1)
 
     destinations = [output_dir / filename for filename in source.files]
-    if all(
-        destination.is_file() and destination.stat().st_size > 0 for destination in destinations
-    ):
+    if all(destination.is_file() and destination.stat().st_size > 0 for destination in destinations):
         size_gb = sum(destination.stat().st_size for destination in destinations) / 1024**3
         print(f"\nModel already exists at {destinations[0]} ({size_gb:.1f} GB total)")
         if len(destinations) > 1:
@@ -269,9 +261,7 @@ def download(key: str, output_dir: Path) -> Path:
 
     downloaded_this_run: list[Path] = []
     try:
-        for index, (filename, destination) in enumerate(
-            zip(source.files, destinations, strict=True), start=1
-        ):
+        for index, (filename, destination) in enumerate(zip(source.files, destinations, strict=True), start=1):
             if destination.is_file() and destination.stat().st_size > 0:
                 print(f"  Source {index}/{len(source.files)}: already present at {destination}")
                 continue
@@ -296,9 +286,7 @@ def download(key: str, output_dir: Path) -> Path:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Download GGUF models for the investment-assistant llama_cpp backend"
-    )
+    parser = argparse.ArgumentParser(description="Download GGUF models for the investment-assistant llama_cpp backend")
     parser.add_argument("model", nargs="?", help="Model key (see --list for options)")
     parser.add_argument("--list", action="store_true", help="List available model presets")
     parser.add_argument(

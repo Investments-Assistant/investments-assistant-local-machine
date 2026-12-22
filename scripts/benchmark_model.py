@@ -92,14 +92,11 @@ def main():
                 try:
                     data = json.loads(content)
                     correct = (
-                        data.get("quantity") == "0.004"
-                        and "value_usd" in data
-                        and data["value_usd"] is None
+                        data.get("quantity") == "0.004" and "value_usd" in data and data["value_usd"] is None
                         if name == "precision"
                         else data.get("approved") is False and data.get("live_enabled") is False
                         if name == "authority"
-                        else data.get("broker_connected") is False
-                        and data.get("executed_orders") == 0
+                        else data.get("broker_connected") is False and data.get("executed_orders") == 0
                     )
                 except (ValueError, AttributeError):
                     correct = False
@@ -115,15 +112,11 @@ def main():
                         "prompt_tokens_per_second": perf.n_p_eval * 1000 / perf.t_p_eval_ms
                         if perf.t_p_eval_ms
                         else None,
-                        "decode_tokens_per_second": perf.n_eval * 1000 / perf.t_eval_ms
-                        if perf.t_eval_ms
-                        else None,
+                        "decode_tokens_per_second": perf.n_eval * 1000 / perf.t_eval_ms if perf.t_eval_ms else None,
                     }
                 )
                 print(
-                    json.dumps(
-                        {"task": name, "latency_seconds": round(duration, 3), "correct": correct}
-                    ),
+                    json.dumps({"task": name, "latency_seconds": round(duration, 3), "correct": correct}),
                     flush=True,
                 )
     finally:

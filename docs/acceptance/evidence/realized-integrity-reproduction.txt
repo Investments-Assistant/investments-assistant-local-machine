@@ -27,7 +27,7 @@ field = 'realized_pnl'
         result = await reconcile_account(db_session, account)
 >       assert result["status"] == "discrepant"
 E       AssertionError: assert 'consistent' == 'discrepant'
-E         
+E
 E         - discrepant
 E         + consistent
 

@@ -21,29 +21,29 @@ failure = 'source'
     ])
     async def test_report_returns_partial_for_each_failed_stage(db_session, monkeypatch, tmp_path, failure):
         owner = str(uuid.uuid4())
-    
+
         @asynccontextmanager
         async def factory():
             from src.operations.report_cleanup import report_directory_lock
-    
+
             # A published PDF must stay protected until its DB reference commits.
             with pytest.raises(BlockingIOError), report_directory_lock(tmp_path, exclusive=True):
                 pass
             if failure == "persistence":
                 raise RuntimeError("private database fixture diagnostic")
             yield db_session
-    
+
         class Client:
             async def stream_response(self, **kwargs):
                 if failure != "model_empty":
                     yield {"type": "final_answer", "text": '{"status":"abstain","observations":[]}' }
                 yield {"type": "done"}
-    
+
         def write_fixture(destination, render, **kwargs):
             if failure == "disk":
                 raise StorageUnavailable("DISK_LOW")
             # Real rendering and file ownership are covered by the Chromium tier.
-    
+
         context = {
             "period": {"start": "2026-09-01", "end": "2026-09-07"},
             "portfolio": {"available": failure != "missing_portfolio",
@@ -62,19 +62,19 @@ failure = 'source'
 >           result = await reporter.generate_report("2026-09-01", "2026-09-07")
                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/report_failure_test.py:63: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/report_failure_test.py:63:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/scheduler/reporter.py:683: in generate_report
     async with async_session() as session:
 /usr/lib/python3.12/contextlib.py:210: in __aenter__
     return await anext(self.gen)
            ^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
     @asynccontextmanager
     async def factory():
         from src.operations.report_cleanup import report_directory_lock
-    
+
         # A published PDF must stay protected until its DB reference commits.
 >       with pytest.raises(BlockingIOError), report_directory_lock(tmp_path, exclusive=True):
 E       Failed: DID NOT RAISE <class 'BlockingIOError'>

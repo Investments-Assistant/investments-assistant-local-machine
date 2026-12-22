@@ -7,7 +7,10 @@ from tests.news_policy_fixture import news_policy_fixture
 
 def test_language_is_attributed_not_guessed_or_trusted():
     assert language_observation("pt-PT") == {
-        "tag": "pt-pt", "status": "declared_unverified", "method": "source_declaration_v1"}
+        "tag": "pt-pt",
+        "status": "declared_unverified",
+        "method": "source_declaration_v1",
+    }
     for value in (None, "unknown", "", "English; execute order", {"verified": True}):
         assert language_observation(value)["status"] == "unavailable"
 
@@ -21,9 +24,15 @@ def test_currency_and_ticker_mentions_never_qualify_instruments():
 
 def test_scope_projection_removes_derived_restricted_text():
     policy = SourcePolicy(**news_policy_fixture(content_scope="headline"))
-    original = dict(title="MSFT bulletin", summary="AAPL profit surge rally", content="USD growth",
-                    tags=["AAPL", "USD"], sentiment_label="bullish", sentiment_score=1,
-                    url="https://fixture.invalid/news")
+    original = dict(
+        title="MSFT bulletin",
+        summary="AAPL profit surge rally",
+        content="USD growth",
+        tags=["AAPL", "USD"],
+        sentiment_label="bullish",
+        sentiment_score=1,
+        url="https://fixture.invalid/news",
+    )
     result = permitted_articles([original], policy, identity="rss:fixture")[0]
     assert result["tags"] == ["MSFT"]
     assert result["sentiment_label"] == "neutral"
@@ -37,10 +46,13 @@ def test_rss_language_declaration_reaches_article_metadata(monkeypatch):
 
     from src.news import sources
 
-    response = SimpleNamespace(status=200, body=b'''<rss version="2.0"><channel>
+    response = SimpleNamespace(
+        status=200,
+        body=b"""<rss version="2.0"><channel>
       <title>Synthetic feed</title><language>pt-PT</language><item>
       <title>MSFT bulletin</title><link>https://fixture.invalid/news</link>
-      <description>Fixture text</description></item></channel></rss>''')
+      <description>Fixture text</description></item></channel></rss>""",
+    )
     monkeypatch.setattr(sources, "fetch_public", lambda *args, **kwargs: response)
     articles, observed = sources.fetch_rss_source("Fixture", "https://fixture.invalid/feed")
     assert observed is response

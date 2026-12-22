@@ -273,43 +273,43 @@ SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.0
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.0169170Z   VIRTUALENVS_IN_PROJECT: true
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.0169517Z   VIRTUALENVS_PATH: {cache-dir}/virtualenvs
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.0169952Z   INSTALLER_PARALLEL: true
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.0170280Z   INSTALLATION_ARGUMENTS: 
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.0170600Z   POETRY_PLUGINS: 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.0170280Z   INSTALLATION_ARGUMENTS:
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.0170600Z   POETRY_PLUGINS:
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.0171013Z ##[endgroup]
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.2210304Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.2210304Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.2211602Z [33mSetting Poetry installation path as /home/runner/.local[0m
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.2212320Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.2212320Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.2212642Z [33mInstalling Poetry 👷[0m
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.2212936Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:24.2212936Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5163405Z Retrieving Poetry metadata
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5163897Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5163897Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5164133Z # Welcome to Poetry!
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5164598Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5164598Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5164954Z This will download and install the latest version of Poetry,
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5165616Z a dependency and package manager for Python.
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5165970Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5165970Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5166246Z It will add the `poetry` command to Poetry's bin directory, located at:
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5166806Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5166806Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5166979Z /home/runner/.local/bin
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5167206Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5167206Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5167512Z You can uninstall at any time by executing this script with the --uninstall option,
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5168070Z and these changes will be reverted.
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5168313Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5168313Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5168480Z Installing Poetry (2.3.4)
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5168902Z Installing Poetry (2.3.4): Creating environment
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5169328Z Installing Poetry (2.3.4): Installing Poetry
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5169713Z Installing Poetry (2.3.4): Creating script
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5170126Z Installing Poetry (2.3.4): Done
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5170359Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5170359Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5170497Z Poetry (2.3.4) is installed now. Great!
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5170752Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5170752Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5170975Z You can test that everything is set up by executing:
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5171231Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5171231Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5171385Z `poetry --version`
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5171883Z 
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:38.1631859Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:35.5171883Z
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:38.1631859Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:38.1633677Z [33mDone ✅[0m
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:38.1634024Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:38.1634024Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:38.1635200Z [33mIf you are creating a venv in your project, you can activate it by running 'source .venv/bin/activate'. If you're running this in an OS matrix, you can use 'source $VENV' instead, as an OS agnostic option[0m
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-13T00:54:38.1652183Z ##[end-action id=__snok_install-poetry.__run;outcome=success;conclusion=success;duration_ms=14173]
 SonarCloud Quality Gate (combined coverage)	Cache Poetry virtualenv	﻿2026-10-13T00:54:38.3007550Z ##[group]Run actions/cache@v4
@@ -355,7 +355,7 @@ SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-13T00:5
 SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-13T00:54:41.4259877Z   VENV: .venv/bin/activate
 SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-13T00:54:41.4260215Z ##[endgroup]
 SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-13T00:54:42.1123334Z Installing dependencies from lock file
-SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-13T00:54:42.3935015Z 
+SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-13T00:54:42.3935015Z
 SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-13T00:54:42.3935935Z No dependencies to install or update
 SonarCloud Quality Gate (combined coverage)	Wait for PostgreSQL	﻿2026-10-13T00:54:42.4937510Z ##[group]Run until pg_isready -h localhost -p 5432 -U postgres; do
 SonarCloud Quality Gate (combined coverage)	Wait for PostgreSQL	2026-10-13T00:54:42.4938180Z [36;1muntil pg_isready -h localhost -p 5432 -U postgres; do[0m
@@ -421,7 +421,7 @@ SonarCloud Quality Gate (combined coverage)	Run all tests together with combined
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:54:43.6114243Z plugins: asyncio-1.3.0, anyio-4.13.0, cov-7.1.0
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:54:43.6114944Z asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:54:52.2295749Z collecting ... collected 1086 items
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:54:53.6542915Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:54:53.6542915Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:54:53.6544533Z tests/integration/account_events_test.py::test_flow_persisted_and_reconciled_without_inventing_profit_or_policy PASSED [  0%]
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:54:53.8498453Z tests/integration/account_events_test.py::test_cash_flow_rejects_scope_conflict_and_reserved_cash PASSED [  0%]
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:54:53.9814508Z tests/integration/account_events_test.py::test_tampered_cash_flow_evidence_is_unverified PASSED [  0%]
@@ -1508,21 +1508,21 @@ SonarCloud Quality Gate (combined coverage)	Run all tests together with combined
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:26.1140970Z tests/unit/web_routes_test.py::TestRequireAllowedIp::test_development_mode_bypasses_ip_check PASSED [ 99%]
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:26.1302024Z tests/unit/workloads_test.py::test_cancelled_worker_retains_capacity_until_it_actually_finishes PASSED [ 99%]
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2680672Z tests/unit/workloads_test.py::test_timeout_preserves_context_and_synchronous_admission_boundary PASSED [100%]
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2681430Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2681430Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2681670Z =============================== warnings summary ===============================
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2682353Z .venv/lib/python3.12/site-packages/fastapi/testclient.py:1
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2683860Z   /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2685326Z     from starlette.testclient import TestClient as TestClient  # noqa
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2685724Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2685724Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2686204Z tests/integration/execution_reporting_test.py::test_real_collector_persists_linked_execution_evidence_and_pdf
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2688505Z   /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine/.venv/lib/python3.12/site-packages/weasyprint/text/ffi.py:528: DeprecationWarning: HarfBuzz-Subset will be required by future versions of WeasyPrint. Please install this library with your package manager.
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2689905Z     warnings.warn(
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2690038Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2690038Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2690271Z -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2690947Z - generated xml file: /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine/junit-e2e.xml -
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2691686Z ================================ tests coverage ================================
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2692096Z _______________ coverage: platform linux, python 3.12.15-final-0 _______________
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2692364Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2692364Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2692503Z Name                                      Stmts   Miss   Cover   Missing
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2692875Z ------------------------------------------------------------------------
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-13T00:57:31.2693254Z src/__init__.py                               1      0 100.00%
@@ -1951,7 +1951,7 @@ SonarCloud Quality Gate (combined coverage)	Require SonarCloud authorization	202
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	﻿2026-10-13T00:57:40.4102579Z ##[group]Run SonarSource/sonarqube-scan-action@v6.0.0
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	2026-10-13T00:57:40.4102932Z with:
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	2026-10-13T00:57:40.4103437Z   args: -Dsonar.python.coverage.reportPaths=coverage-combined.xml -Dsonar.python.xunit.reportPath=junit-e2e.xml
-SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	
+SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	2026-10-13T00:57:40.4104007Z   projectBaseDir: .
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	2026-10-13T00:57:40.4104257Z   scannerVersion: 7.2.0.5079
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	2026-10-13T00:57:40.4104678Z   scannerBinariesUrl: https://binaries.sonarsource.com/Distribution/sonar-scanner-cli
@@ -2527,7 +2527,7 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5016543Z  initdb: warning: enabling "trust" authentication for local connections
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5017428Z  The files belonging to this database system will be owned by user "postgres".
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5018097Z  This user must also own the server process.
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5018527Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5018527Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5018942Z  The database cluster will be initialized with locale "en_US.utf8".
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5019854Z  initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5020822Z  2026-10-13 00:54:09.590 UTC [1] LOG:  starting PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
@@ -2565,8 +2565,8 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5043641Z  2026-10-13 00:56:29.287 UTC [1335] FATAL:  role "root" does not exist
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5044093Z  2026-10-13 00:56:31.475 UTC [1339] ERROR:  canceling statement due to lock timeout
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5044626Z  2026-10-13 00:56:31.475 UTC [1339] CONTEXT:  while locking tuple (8,7) in relation "simulator_accounts"
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5046200Z  2026-10-13 00:56:31.475 UTC [1339] STATEMENT:  SELECT simulator_accounts.id, simulator_accounts.user_id, simulator_accounts.currency, simulator_accounts.cash, simulator_accounts.reserved, simulator_accounts.initial_capital, simulator_accounts.max_order, simulator_accounts.loss_limit, simulator_accounts.realized_pnl, simulator_accounts.halted, simulator_accounts.halt_reason, simulator_accounts.mandate 
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5047792Z  	FROM simulator_accounts 
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5046200Z  2026-10-13 00:56:31.475 UTC [1339] STATEMENT:  SELECT simulator_accounts.id, simulator_accounts.user_id, simulator_accounts.currency, simulator_accounts.cash, simulator_accounts.reserved, simulator_accounts.initial_capital, simulator_accounts.max_order, simulator_accounts.loss_limit, simulator_accounts.realized_pnl, simulator_accounts.halted, simulator_accounts.halt_reason, simulator_accounts.mandate
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5047792Z  	FROM simulator_accounts
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5048240Z  	WHERE simulator_accounts.id = $1::VARCHAR AND simulator_accounts.user_id = $2::VARCHAR FOR UPDATE
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5048802Z  2026-10-13 00:56:37.251 UTC [62] LOG:  checkpoint starting: immediate force wait
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5049811Z  2026-10-13 00:56:37.261 UTC [62] LOG:  checkpoint complete: wrote 141 buffers (0.9%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.003 s, sync=0.005 s, total=0.010 s; sync files=67, longest=0.004 s, average=0.001 s; distance=6162 kB, estimate=9233 kB; lsn=0/287D6A0, redo lsn=0/287D668
@@ -2594,9 +2594,9 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5064358Z  2026-10-13 00:58:50.251 UTC [1584] FATAL:  role "root" does not exist
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5064794Z  The default database encoding has accordingly been set to "UTF8".
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5065251Z  The default text search configuration will be set to "english".
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5065605Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5065605Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5065844Z  Data page checksums are disabled.
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5066126Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5066126Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5066584Z  fixing permissions on existing directory /var/lib/postgresql/data ... ok
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5067001Z  creating subdirectories ... ok
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5067355Z  selecting dynamic shared memory implementation ... posix
@@ -2607,12 +2607,12 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5068998Z  running bootstrap script ... ok
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5069326Z  performing post-bootstrap initialization ... ok
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5069662Z  syncing data to disk ... ok
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5069995Z  
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5070198Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5069995Z
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5070198Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5070461Z  Success. You can now start the database server using:
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5070781Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5070781Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5071056Z      pg_ctl -D /var/lib/postgresql/data -l logfile start
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5071375Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5071375Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5072018Z  waiting for server to start....2026-10-13 00:54:09.293 UTC [48] LOG:  starting PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5072872Z  2026-10-13 00:54:09.293 UTC [48] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5073445Z  2026-10-13 00:54:09.296 UTC [51] LOG:  database system was shut down at 2026-10-13 00:54:08 UTC
@@ -2620,10 +2620,10 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5074340Z   done
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5074562Z  server started
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5074794Z  CREATE DATABASE
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5075023Z  
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5075221Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5075023Z
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5075221Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5075555Z  /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5075964Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5075964Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5076458Z  waiting for server to shut down....2026-10-13 00:54:09.473 UTC [48] LOG:  received fast shutdown request
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5077102Z  2026-10-13 00:54:09.474 UTC [48] LOG:  aborting any active transactions
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5077685Z  2026-10-13 00:54:09.475 UTC [48] LOG:  background worker "logical replication launcher" (PID 54) exited with exit code 1
@@ -2633,9 +2633,9 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5080672Z  2026-10-13 00:54:09.569 UTC [48] LOG:  database system is shut down
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5081007Z   done
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5081218Z  server stopped
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5081450Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5081450Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5081715Z  PostgreSQL init process complete; ready for start up.
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5082041Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5082041Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5088711Z Stop and remove container: aba339a33e3a4311a3bf791de6c2b18b_postgres16_b57a9f
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.5093290Z ##[command]/usr/bin/docker rm --force e3dda91c9a370879f6ce97fc419fac0d589fcd3e59a373e72e61eb5260e82cd9
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-13T00:58:53.6620188Z e3dda91c9a370879f6ce97fc419fac0d589fcd3e59a373e72e61eb5260e82cd9

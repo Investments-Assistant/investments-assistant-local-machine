@@ -17,19 +17,19 @@ parameters = ()
 
     async def _prepare_and_execute(self, operation, parameters):
         adapt_connection = self._adapt_connection
-    
+
         async with adapt_connection._execute_mutex:
             if not adapt_connection._started:
                 await adapt_connection._start_transaction()
-    
+
             if parameters is None:
                 parameters = ()
-    
+
             try:
                 prepared_stmt, attributes = await adapt_connection._prepare(
                     operation, self._invalidate_schema_cache_asof
                 )
-    
+
                 if attributes:
                     self.description = [
                         (
@@ -45,7 +45,7 @@ parameters = ()
                     ]
                 else:
                     self.description = None
-    
+
                 if self.server_side:
                     self._cursor = await prepared_stmt.cursor(*parameters)
                     self.rowcount = -1
@@ -53,8 +53,8 @@ parameters = ()
 >                   self._rows = deque(await prepared_stmt.fetch(*parameters))
                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:550: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:550:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/asyncpg/prepared_stmt.py:177: in fetch
     data = await self.__bind_execute(args, 0, timeout)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -63,7 +63,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/asyncpg/prepared_stmt.py:257: in __do_execute
     return await executor(protocol)
            ^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 >   ???
 E   asyncpg.exceptions.UndefinedTableError: relation "execution_events_ledger_sequence_seq" does not exist
@@ -87,11 +87,11 @@ parameters = [()]
     ) -> CursorResult[Any]:
         """continue the _execute_context() method for a single DBAPI
         cursor.execute() or cursor.executemany() call.
-    
+
         """
         if dialect.bind_typing is BindTyping.SETINPUTSIZES:
             generic_setinputsizes = context._prepare_set_input_sizes()
-    
+
             if generic_setinputsizes:
                 try:
                     dialect.do_set_input_sizes(
@@ -101,20 +101,20 @@ parameters = [()]
                     self._handle_dbapi_exception(
                         e, str(statement), parameters, None, context
                     )
-    
+
         cursor, str_statement, parameters = (
             context.cursor,
             context.statement,
             context.parameters,
         )
-    
+
         effective_parameters: Optional[_AnyExecuteParams]
-    
+
         if not context.executemany:
             effective_parameters = parameters[0]
         else:
             effective_parameters = parameters
-    
+
         if self._has_events or self.engine._has_events:
             for fn in self.dispatch.before_cursor_execute:
                 str_statement, effective_parameters = fn(
@@ -125,12 +125,12 @@ parameters = [()]
                     context,
                     context.executemany,
                 )
-    
+
         if self._echo:
             self._log_info(str_statement)
-    
+
             stats = context._get_cache_stats()
-    
+
             if not self.engine.hide_parameters:
                 self._log_info(
                     "[%s] %r",
@@ -146,7 +146,7 @@ parameters = [()]
                     "[%s] [SQL parameters hidden due to hide_parameters=True]",
                     stats,
                 )
-    
+
         evt_handled: bool = False
         try:
             if context.execute_style is ExecuteStyle.EXECUTEMANY:
@@ -199,8 +199,8 @@ parameters = [()]
                         cursor, str_statement, effective_parameters, context
                     )
 
-.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1967: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1967:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
     cursor.execute(statement, parameters)
 .venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:585: in execute
@@ -215,7 +215,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     self._handle_exception(error)
 .venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:513: in _handle_exception
     self._adapt_connection._handle_exception(error)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <AdaptedConnection <asyncpg.connection.Connection object at 0x73ff1697a5d0>>
 error = UndefinedTableError('relation "execution_events_ledger_sequence_seq" does not exist')
@@ -224,10 +224,10 @@ error = UndefinedTableError('relation "execution_events_ledger_sequence_seq" doe
         if self._connection.is_closed():
             self._transaction = None
             self._started = False
-    
+
         if not isinstance(error, AsyncAdapt_asyncpg_dbapi.Error):
             exception_mapping = self.dbapi._asyncpg_error_translate
-    
+
             for super_ in type(error).__mro__:
                 if super_ in exception_mapping:
                     translated_error = exception_mapping[super_](
@@ -252,8 +252,8 @@ self = <Coroutine test_flow_persisted_and_reconciled_without_inventing_profit_or
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -323,7 +323,7 @@ tests/integration/conftest.py:44: in integration_engine
     self._handle_exception(error)
 .venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:513: in _handle_exception
     self._adapt_connection._handle_exception(error)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <AdaptedConnection <asyncpg.connection.Connection object at 0x73ff1697a5d0>>
 error = UndefinedTableError('relation "execution_events_ledger_sequence_seq" does not exist')
@@ -332,10 +332,10 @@ error = UndefinedTableError('relation "execution_events_ledger_sequence_seq" doe
         if self._connection.is_closed():
             self._transaction = None
             self._started = False
-    
+
         if not isinstance(error, AsyncAdapt_asyncpg_dbapi.Error):
             exception_mapping = self.dbapi._asyncpg_error_translate
-    
+
             for super_ in type(error).__mro__:
                 if super_ in exception_mapping:
                     translated_error = exception_mapping[super_](
@@ -346,24 +346,24 @@ error = UndefinedTableError('relation "execution_events_ledger_sequence_seq" doe
                     )
 >                   raise translated_error from error
 E                   sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) <class 'asyncpg.exceptions.UndefinedTableError'>: relation "execution_events_ledger_sequence_seq" does not exist
-E                   [SQL: 
+E                   [SQL:
 E                   CREATE TABLE account_ledger_events (
-E                   	id VARCHAR(36) NOT NULL, 
-E                   	account_id VARCHAR(36) NOT NULL, 
-E                   	user_id VARCHAR(36) NOT NULL, 
-E                   	event_key VARCHAR(128) NOT NULL, 
-E                   	ledger_sequence BIGINT DEFAULT nextval('execution_events_ledger_sequence_seq') NOT NULL, 
-E                   	kind VARCHAR(32) NOT NULL, 
-E                   	payload JSON NOT NULL, 
-E                   	evidence_hash VARCHAR(64) NOT NULL, 
-E                   	effective_at TIMESTAMP WITH TIME ZONE NOT NULL, 
-E                   	observed_at TIMESTAMP WITH TIME ZONE NOT NULL, 
-E                   	PRIMARY KEY (id), 
-E                   	CONSTRAINT uq_account_ledger_event_key UNIQUE (account_id, event_key), 
-E                   	CONSTRAINT uq_account_ledger_event_sequence UNIQUE (ledger_sequence), 
+E                   	id VARCHAR(36) NOT NULL,
+E                   	account_id VARCHAR(36) NOT NULL,
+E                   	user_id VARCHAR(36) NOT NULL,
+E                   	event_key VARCHAR(128) NOT NULL,
+E                   	ledger_sequence BIGINT DEFAULT nextval('execution_events_ledger_sequence_seq') NOT NULL,
+E                   	kind VARCHAR(32) NOT NULL,
+E                   	payload JSON NOT NULL,
+E                   	evidence_hash VARCHAR(64) NOT NULL,
+E                   	effective_at TIMESTAMP WITH TIME ZONE NOT NULL,
+E                   	observed_at TIMESTAMP WITH TIME ZONE NOT NULL,
+E                   	PRIMARY KEY (id),
+E                   	CONSTRAINT uq_account_ledger_event_key UNIQUE (account_id, event_key),
+E                   	CONSTRAINT uq_account_ledger_event_sequence UNIQUE (ledger_sequence),
 E                   	FOREIGN KEY(account_id) REFERENCES simulator_accounts (id)
 E                   )
-E                   
+E
 E                   ]
 E                   (Background on this error at: https://sqlalche.me/e/20/f405)
 

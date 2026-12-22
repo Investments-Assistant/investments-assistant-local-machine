@@ -15,11 +15,11 @@ ___ test_momentum_uses_later_open_and_marks_final_holdings_without_fake_sale ___
 >       result = replay({"SPYL": bars()})
                  ^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/unit/portfolio_replay_test.py:52: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/portfolio_replay_test.py:52:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/unit/portfolio_replay_test.py:33: in replay
     return replay_portfolio(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 series = {'SPYL': [Bar(symbol='SPYL', open_at=datetime.datetime(2024, 1, 29, 8, 0, tzinfo=datetime.timezone.utc), close_at=date...x_as_of=datetime.datetime(2024, 2, 2, 8, 0, tzinfo=datetime.timezone.utc), split=Decimal('1'), dividend=Decimal('0'))]}
 
@@ -58,11 +58,11 @@ ___________ test_multi_currency_shared_cash_never_labels_usd_as_eur ____________
             strategy="buy_and_hold",
         )
 
-tests/unit/portfolio_replay_test.py:60: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/portfolio_replay_test.py:60:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/unit/portfolio_replay_test.py:33: in replay
     return replay_portfolio(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 series = {'EUR': [Bar(symbol='EUR', open_at=datetime.datetime(2024, 1, 29, 8, 0, tzinfo=datetime.timezone.utc), close_at=dateti..._as_of=datetime.datetime(2024, 1, 31, 8, 0, tzinfo=datetime.timezone.utc), split=Decimal('1'), dividend=Decimal('0'))]}
 
@@ -110,11 +110,11 @@ strategy = 'buy_and_hold', params = {}
 >       result = replay({"SPYL": bars(prices=prices)}, strategy=strategy, costs=Costs(), **params)
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/unit/portfolio_replay_test.py:80: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/portfolio_replay_test.py:80:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/unit/portfolio_replay_test.py:33: in replay
     return replay_portfolio(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 series = {'SPYL': [Bar(symbol='SPYL', open_at=datetime.datetime(2024, 1, 29, 8, 0, tzinfo=datetime.timezone.utc), close_at=date...of=datetime.datetime(2024, 2, 3, 8, 0, tzinfo=datetime.timezone.utc), split=Decimal('1'), dividend=Decimal('0')), ...]}
 
@@ -162,11 +162,11 @@ strategy = 'sma_crossover', params = {'fast': 2, 'slow': 3}
 >       result = replay({"SPYL": bars(prices=prices)}, strategy=strategy, costs=Costs(), **params)
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/unit/portfolio_replay_test.py:80: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/portfolio_replay_test.py:80:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/unit/portfolio_replay_test.py:33: in replay
     return replay_portfolio(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 series = {'SPYL': [Bar(symbol='SPYL', open_at=datetime.datetime(2024, 1, 29, 8, 0, tzinfo=datetime.timezone.utc), close_at=date...of=datetime.datetime(2024, 2, 3, 8, 0, tzinfo=datetime.timezone.utc), split=Decimal('1'), dividend=Decimal('0')), ...]}
 
@@ -214,11 +214,11 @@ strategy = 'rsi_mean_reversion', params = {'rsi_buy': 30, 'rsi_sell': 70}
 >       result = replay({"SPYL": bars(prices=prices)}, strategy=strategy, costs=Costs(), **params)
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/unit/portfolio_replay_test.py:80: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/portfolio_replay_test.py:80:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/unit/portfolio_replay_test.py:33: in replay
     return replay_portfolio(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 series = {'SPYL': [Bar(symbol='SPYL', open_at=datetime.datetime(2024, 1, 29, 8, 0, tzinfo=datetime.timezone.utc), close_at=date...of=datetime.datetime(2024, 2, 3, 8, 0, tzinfo=datetime.timezone.utc), split=Decimal('1'), dividend=Decimal('0')), ...]}
 

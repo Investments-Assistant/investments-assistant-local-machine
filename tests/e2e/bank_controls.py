@@ -94,8 +94,9 @@ def verify_bank_controls(page):
         history_button.click()
         expect(page.locator("#bank-action-status")).to_have_text("PROVIDER_RATE_LIMIT")
         page.get_by_label("Bank history start date", exact=True).fill(history_start)
-        with page.expect_response(lambda response: "/api/expenses?" in response.url
-                                  and response.request.method == "GET", timeout=10000):
+        with page.expect_response(
+            lambda response: "/api/expenses?" in response.url and response.request.method == "GET", timeout=10000
+        ):
             history_button.click()
         expect(page.locator("#bank-action-status")).to_contain_text("missing transactions were not deleted")
         expect(page.locator("#bank-connections")).to_contain_text("Complete coverage is not verified")

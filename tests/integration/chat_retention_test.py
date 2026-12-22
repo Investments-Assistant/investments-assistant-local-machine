@@ -20,21 +20,30 @@ async def seed(session):
     session.add_all([User(id=owner, username=uuid.uuid4().hex, password_hash="fixture") for owner in owners])
     conversations, messages = [], []
     for owner, days, state in [
-        (owners[0], 60, "complete"), (owners[0], 60, "in_progress"),
-        (owners[0], 1, "complete"), (owners[1], 60, "complete"),
+        (owners[0], 60, "complete"),
+        (owners[0], 60, "in_progress"),
+        (owners[0], 1, "complete"),
+        (owners[1], 60, "complete"),
     ]:
         conversation = Conversation(
-            id=str(uuid.uuid4()), user_id=owner, title="Private synthetic title",
-            updated_at=now - timedelta(days=days), last_message_at=now - timedelta(days=days),
+            id=str(uuid.uuid4()),
+            user_id=owner,
+            title="Private synthetic title",
+            updated_at=now - timedelta(days=days),
+            last_message_at=now - timedelta(days=days),
         )
         session.add(conversation)
         conversations.append(conversation)
         for role in ["user", "assistant"]:
             message = ChatMessage(
-                id=str(uuid.uuid4()), user_id=owner, session_id=conversation.id,
-                role=role, content="Private synthetic message",
+                id=str(uuid.uuid4()),
+                user_id=owner,
+                session_id=conversation.id,
+                role=role,
+                content="Private synthetic message",
                 tool_calls={"schema": 1, "state": state, "evidence": [{"secret_fixture": True}]}
-                if role == "assistant" else None,
+                if role == "assistant"
+                else None,
                 created_at=now - timedelta(days=days),
             )
             messages.append(message)
@@ -50,7 +59,11 @@ async def test_retention_excludes_active_recent_and_other_owner_and_keeps_eviden
     assert "Private synthetic" not in str(plan)
     previous_clock = conversations[0].updated_at
     result = await retention.remove_chat_content(
-        db_session, user_id=owners[0], policy=policy, expected_plan=plan["plan_sha256"], now=now,
+        db_session,
+        user_id=owners[0],
+        policy=policy,
+        expected_plan=plan["plan_sha256"],
+        now=now,
     )
     assert result["removed_messages"] == 2
     for message in messages[:2]:
@@ -84,7 +97,11 @@ async def test_changed_or_unauthorized_preview_never_erases_messages(db_session,
     await db_session.flush()
     with pytest.raises(PolicyDenied):
         await retention.remove_chat_content(
-            db_session, user_id=selected_owner, policy=policy, expected_plan=plan["plan_sha256"], now=now,
+            db_session,
+            user_id=selected_owner,
+            policy=policy,
+            expected_plan=plan["plan_sha256"],
+            now=now,
         )
     assert messages[0].content in {"Private synthetic message", "Revised fixture"}
     assert conversations[0].title == "Private synthetic title"
@@ -97,7 +114,11 @@ async def test_bounded_batches_make_progress_without_changing_activity_clock(db_
         plan, _, _ = await retention.chat_plan(db_session, user_id=owners[0], policy=policy, now=now)
         assert plan["message_count"] == 1 and plan["may_have_more"]
         await retention.remove_chat_content(
-            db_session, user_id=owners[0], policy=policy, expected_plan=plan["plan_sha256"], now=now,
+            db_session,
+            user_id=owners[0],
+            policy=policy,
+            expected_plan=plan["plan_sha256"],
+            now=now,
         )
     plan, _, _ = await retention.chat_plan(db_session, user_id=owners[0], policy=policy, now=now)
     assert plan["message_count"] == 0
@@ -117,27 +138,41 @@ async def test_new_turn_wins_lock_race_without_retention_erasing_its_history(int
         async with factory.begin() as session:
             await session.execute(text("SELECT set_config('application_name', :name, true)"), {"name": application})
             return await retention.remove_chat_content(
-                session, user_id=owners[0], policy=policy, expected_plan=plan["plan_sha256"], now=now,
+                session,
+                user_id=owners[0],
+                policy=policy,
+                expected_plan=plan["plan_sha256"],
+                now=now,
             )
 
     try:
         async with factory.begin() as writer:
-            conversation = await writer.scalar(select(Conversation).where(
-                Conversation.id == conversations[0].id,
-            ).with_for_update())
+            conversation = await writer.scalar(
+                select(Conversation)
+                .where(
+                    Conversation.id == conversations[0].id,
+                )
+                .with_for_update()
+            )
             conversation.updated_at = now
-            writer.add(ChatMessage(
-                user_id=owners[0], session_id=conversation.id, role="assistant", content="",
-                tool_calls={"schema": 1, "state": "in_progress", "evidence": []},
-            ))
+            writer.add(
+                ChatMessage(
+                    user_id=owners[0],
+                    session_id=conversation.id,
+                    role="assistant",
+                    content="",
+                    tool_calls={"schema": 1, "state": "in_progress", "evidence": []},
+                )
+            )
             await writer.flush()
             task = asyncio.create_task(remove())
             async with asyncio.timeout(5):
                 while True:
                     async with factory() as observer:
-                        waiting = await observer.scalar(text(
-                            "SELECT wait_event_type FROM pg_stat_activity WHERE application_name = :name"
-                        ), {"name": application})
+                        waiting = await observer.scalar(
+                            text("SELECT wait_event_type FROM pg_stat_activity WHERE application_name = :name"),
+                            {"name": application},
+                        )
                     if waiting == "Lock":
                         break
                     assert not task.done(), "Retention must wait for the conversation writer"
@@ -145,9 +180,13 @@ async def test_new_turn_wins_lock_race_without_retention_erasing_its_history(int
         with pytest.raises(PolicyDenied, match="RETENTION_PLAN_CHANGED"):
             await asyncio.wait_for(task, 5)
         async with factory() as session:
-            rows = list(await session.scalars(select(ChatMessage).where(
-                ChatMessage.session_id == conversations[0].id,
-            )))
+            rows = list(
+                await session.scalars(
+                    select(ChatMessage).where(
+                        ChatMessage.session_id == conversations[0].id,
+                    )
+                )
+            )
             assert len(rows) == 3
             assert sum(row.content == "Private synthetic message" for row in rows) == 2
             assert not any((row.tool_calls or {}).get("state") == "retired" for row in rows)

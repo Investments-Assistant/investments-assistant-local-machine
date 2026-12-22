@@ -22,8 +22,15 @@ def main():
     parser.add_argument("--byte-limit", type=int, default=10 * 1024**3)
     args = parser.parse_args()
     try:
-        result = expire_backups(args.archive_dir, args.evidence, before=args.before, keep=args.keep,
-                                confirm_sha256=args.confirm_sha256, limit=args.limit, byte_limit=args.byte_limit)
+        result = expire_backups(
+            args.archive_dir,
+            args.evidence,
+            before=args.before,
+            keep=args.keep,
+            confirm_sha256=args.confirm_sha256,
+            limit=args.limit,
+            byte_limit=args.byte_limit,
+        )
     except Exception as exc:
         result = {"status": "refused", "reason": type(exc).__name__}
     print(json.dumps(result, indent=2, sort_keys=True))

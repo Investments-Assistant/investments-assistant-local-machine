@@ -100,12 +100,18 @@ async def collect_execution_period(session, *, user_id, start, end):
                 for row in checked["reconciled_dividends"]
                 if start <= datetime.fromisoformat(row["booked_at"]) < end
             ]
-            entitlements = [row for row in checked["reconciled_dividend_entitlements"]
-                            if start <= datetime.fromisoformat(row["booked_at"]) < end]
+            entitlements = [
+                row
+                for row in checked["reconciled_dividend_entitlements"]
+                if start <= datetime.fromisoformat(row["booked_at"]) < end
+            ]
             with localcontext() as context:
                 context.prec = 80
-                accrual = (Decimal(total(entitlements, "net_base")) + Decimal(total(dividends, "net_base"))
-                           - Decimal(total([row for row in dividends if row["entitlement_id"]], "net_base")))
+                accrual = (
+                    Decimal(total(entitlements, "net_base"))
+                    + Decimal(total(dividends, "net_base"))
+                    - Decimal(total([row for row in dividends if row["entitlement_id"]], "net_base"))
+                )
             try:
                 performance = await period_performance(
                     session, user_id=user_id, account_id=account_id, start=start, end=end

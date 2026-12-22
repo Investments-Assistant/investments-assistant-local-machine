@@ -13,9 +13,7 @@ def upgrade():
     op.create_table(
         "simulator_mandates",
         sa.Column("id", sa.String(36), primary_key=True),
-        sa.Column(
-            "account_id", sa.String(36), sa.ForeignKey("simulator_accounts.id"), nullable=False
-        ),
+        sa.Column("account_id", sa.String(36), sa.ForeignKey("simulator_accounts.id"), nullable=False),
         sa.Column("user_id", sa.String(36), nullable=False),
         sa.Column("session_id", sa.String(128), nullable=False),
         sa.Column("specification", sa.JSON(), nullable=False),

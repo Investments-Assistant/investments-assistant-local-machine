@@ -19,7 +19,7 @@ native = False
         client = llama_cpp_client.LlamaCppClient.__new__(llama_cpp_client.LlamaCppClient)
         client._inference_lock = asyncio.Lock()
         calls = 0
-    
+
         async def fake_stream(_messages, _tools, **kwargs):
             nonlocal calls
             calls += 1
@@ -30,7 +30,7 @@ native = False
                 }]}, "finish_reason": "tool_calls"}]}
             else:
                 yield {"choices": [{"delta": {"content": "NASDAQ is 999999 today."}, "finish_reason": "stop"}]}
-    
+
         client._stream_completion = fake_stream
         cfg = MagicMock(
             llm_native_tool_calling=native, trading_mode="recommend", agent_max_tokens=64,
@@ -62,7 +62,7 @@ native = True
         client = llama_cpp_client.LlamaCppClient.__new__(llama_cpp_client.LlamaCppClient)
         client._inference_lock = asyncio.Lock()
         calls = 0
-    
+
         async def fake_stream(_messages, _tools, **kwargs):
             nonlocal calls
             calls += 1
@@ -73,7 +73,7 @@ native = True
                 }]}, "finish_reason": "tool_calls"}]}
             else:
                 yield {"choices": [{"delta": {"content": "NASDAQ is 999999 today."}, "finish_reason": "stop"}]}
-    
+
         client._stream_completion = fake_stream
         cfg = MagicMock(
             llm_native_tool_calling=native, trading_mode="recommend", agent_max_tokens=64,

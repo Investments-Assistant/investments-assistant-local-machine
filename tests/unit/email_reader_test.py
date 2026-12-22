@@ -94,12 +94,8 @@ class TestDecodeHeaderValue:
 
 @pytest.mark.unit
 class TestExtractBody:
-    def _make_simple(
-        self, text: str, content_type: str = "text/plain"
-    ) -> email_lib.message.Message:
-        msg = email_lib.message_from_string(
-            f"Content-Type: {content_type}; charset=utf-8\n\n{text}"
-        )
+    def _make_simple(self, text: str, content_type: str = "text/plain") -> email_lib.message.Message:
+        msg = email_lib.message_from_string(f"Content-Type: {content_type}; charset=utf-8\n\n{text}")
         return msg
 
     def _make_multipart(self, plain: str, html: str) -> MIMEMultipart:
@@ -225,8 +221,8 @@ class TestReadAndIngestNewsletters:
         mock_conn.logout = MagicMock()
 
         with (
-            patch('src.news.email_reader.imaplib.IMAP4_SSL', return_value=mock_conn),
-            patch('src.news.email_reader.ingest_articles', new=AsyncMock(return_value=1)),
+            patch("src.news.email_reader.imaplib.IMAP4_SSL", return_value=mock_conn),
+            patch("src.news.email_reader.ingest_articles", new=AsyncMock(return_value=1)),
         ):
             result = await read_and_ingest_newsletters()
 

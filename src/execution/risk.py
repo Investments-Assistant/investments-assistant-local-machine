@@ -106,9 +106,13 @@ async def enforce_account_risk(session, account, *, now=None):
         exposure += value
         position_exposure[instrument.id] = value
         basis += cost_basis
-    pending = (await session.scalars(select(SimulatorOrder).where(
-        SimulatorOrder.account_id == account.id, SimulatorOrder.reserve > 0
-    ).limit(1001))).all()
+    pending = (
+        await session.scalars(
+            select(SimulatorOrder)
+            .where(SimulatorOrder.account_id == account.id, SimulatorOrder.reserve > 0)
+            .limit(1001)
+        )
+    ).all()
     if len(pending) > 1000:
         await breach("RISK_PENDING_CAPACITY")
     reserved_by_instrument = {}

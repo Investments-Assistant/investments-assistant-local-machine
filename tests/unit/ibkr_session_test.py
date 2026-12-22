@@ -13,10 +13,19 @@ pytestmark = pytest.mark.unit
 
 
 def account():
-    return BrokerAccountConfig("fixture", "owner", "ibkr", "Synthetic", dict(
-        enabled=True, read_authorized=True, broker_account_id="SYNTHETIC-SESSION",
-        environment="paper", client_id=77,
-    ))
+    return BrokerAccountConfig(
+        "fixture",
+        "owner",
+        "ibkr",
+        "Synthetic",
+        dict(
+            enabled=True,
+            read_authorized=True,
+            broker_account_id="SYNTHETIC-SESSION",
+            environment="paper",
+            client_id=77,
+        ),
+    )
 
 
 class SDK:
@@ -35,7 +44,7 @@ class SDK:
     def sleep(self, seconds):
         self.threads.append(threading.get_ident())
         self.pumped.set()
-        threading.Event().wait(min(seconds, .01))
+        threading.Event().wait(min(seconds, 0.01))
 
 
 @contextmanager
@@ -76,11 +85,11 @@ def test_timeout_does_not_release_ownership_or_execute_queued_reads():
 
     try:
         with ThreadPoolExecutor(1) as pool:
-            running = pool.submit(worker.call, slow, timeout=.1)
+            running = pool.submit(worker.call, slow, timeout=0.1)
             assert entered.wait(1)
             with pytest.raises(TimeoutError, match="IBKR_READ_TIMEOUT"):
                 running.result(timeout=1)
-            assert worker.close(timeout=.01) is False
+            assert worker.close(timeout=0.01) is False
             assert [item[0] for item in trace] == ["connect"]
             with pytest.raises(RuntimeError, match="IBKR_SESSION_STOPPING"):
                 worker.call(lambda *_: pytest.fail("A stopped session must not execute new work"))
@@ -115,7 +124,6 @@ def test_missing_consent_is_rejected_before_a_worker_or_connection_starts():
     selected.config["read_authorized"] = False
     with pytest.raises(ValueError, match="IBKR_READ_CONSENT_REQUIRED"):
         ReadSessionWorker(selected, connection_factory=lambda _: pytest.fail("No connection allowed"))
-
 
 
 def test_default_connection_owns_its_event_loop_and_disconnects_without_sdk_writes(monkeypatch):
@@ -162,7 +170,7 @@ def test_queue_capacity_refuses_excess_work_and_shutdown_rejects_queued_reads(mo
             assert queued.wait(1)
             with pytest.raises(RuntimeError, match="IBKR_READ_QUEUE_FULL"):
                 worker.call(lambda *_: pytest.fail("Overload was executed"))
-            assert worker.close(timeout=.01) is False
+            assert worker.close(timeout=0.01) is False
             release.set()
             first.result(timeout=1)
             with pytest.raises(RuntimeError, match="IBKR_SESSION_CLOSED"):
@@ -174,7 +182,7 @@ def test_queue_capacity_refuses_excess_work_and_shutdown_rejects_queued_reads(mo
 
 def test_session_lifetime_and_budget_validation_are_bounded():
     sdk, trace = SDK(), []
-    worker = ReadSessionWorker(account(), connection_factory=lambda _: connection(sdk, trace), maximum_seconds=.03)
+    worker = ReadSessionWorker(account(), connection_factory=lambda _: connection(sdk, trace), maximum_seconds=0.03)
     worker.start()
     assert worker.wait_closed(timeout=1)
     assert worker.failure_code == "IBKR_SESSION_EXPIRED"
@@ -220,9 +228,7 @@ def test_existing_snapshot_collector_runs_on_owned_session_and_removes_handlers(
             return list(self.managed)
 
         def _run(self, awaitable):
-            return asyncio.get_event_loop().run_until_complete(
-                asyncio.wait_for(awaitable, timeout=self.RequestTimeout)
-            )
+            return asyncio.get_event_loop().run_until_complete(asyncio.wait_for(awaitable, timeout=self.RequestTimeout))
 
         async def reqAccountUpdatesAsync(self, actual):
             assert actual == "synthetic"
@@ -234,9 +240,14 @@ def test_existing_snapshot_collector_runs_on_owned_session_and_removes_handlers(
             self.trace.append(("disconnect", threading.get_ident()))
 
     sdk = ConnectedSDK()
-    monkeypatch.setitem(sys.modules, "ib_async", SimpleNamespace(
-        IB=lambda: sdk, ExecutionFilter=lambda **kwargs: "fixture-account-filter",
-    ))
+    monkeypatch.setitem(
+        sys.modules,
+        "ib_async",
+        SimpleNamespace(
+            IB=lambda: sdk,
+            ExecutionFilter=lambda **kwargs: "fixture-account-filter",
+        ),
+    )
     selected = account()
     selected.config["broker_account_id"] = "synthetic"
     result = collect_ibkr_observations(selected)
@@ -245,6 +256,12 @@ def test_existing_snapshot_collector_runs_on_owned_session_and_removes_handlers(
     assert [item[0] for item in sdk.trace] == ["connect", "disconnect"]
     assert len({item[1] for item in sdk.trace}) == 1
     assert sdk.trace[0][1] != threading.get_ident()
-    assert all(not event.handlers for event in (
-        sdk.execDetailsEvent, sdk.commissionReportEvent, sdk.orderStatusEvent, sdk.disconnectedEvent,
-    ))
+    assert all(
+        not event.handlers
+        for event in (
+            sdk.execDetailsEvent,
+            sdk.commissionReportEvent,
+            sdk.orderStatusEvent,
+            sdk.disconnectedEvent,
+        )
+    )

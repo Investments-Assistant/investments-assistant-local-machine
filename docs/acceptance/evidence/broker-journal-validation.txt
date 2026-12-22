@@ -21,8 +21,8 @@ self = <Coroutine test_out_of_order_callbacks_retain_conflicts_and_mask_identifi
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -118,7 +118,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -142,8 +142,8 @@ self = <Coroutine test_batch_ownership_consent_and_rebinding_are_checked>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -239,7 +239,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -263,8 +263,8 @@ self = <Coroutine test_reconnect_replay_concurrent_sessions_deduplicate>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -360,7 +360,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -384,8 +384,8 @@ self = <Coroutine test_reviewed_schema_upgrades_without_assigning_unknown_owner>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -481,7 +481,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>

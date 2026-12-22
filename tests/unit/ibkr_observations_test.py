@@ -154,7 +154,7 @@ def test_only_decoded_execution_reference_is_hashed_not_cached_trade_order():
     observed.execution.orderRef = "a" * 32
     cached = Obj(order=Obj(orderRef="b" * 32))
     window.execution(cached, observed)
-    retained, = window.observations
+    (retained,) = window.observations
     assert retained.order_ref_sha256 == hash_order_reference("a" * 32)
     assert "a" * 32 not in str(retained.model_dump())
     del observed.execution.orderRef
@@ -165,8 +165,10 @@ def test_only_decoded_execution_reference_is_hashed_not_cached_trade_order():
 
 def test_order_status_cached_reference_cannot_supply_correlation_evidence():
     window = CallbackWindow("synthetic")
-    trade = Obj(order=Obj(account="synthetic", clientId=7, orderId=1, permId=9, orderRef="c" * 32),
-                orderStatus=Obj(status="Submitted", filled=0, remaining=1))
+    trade = Obj(
+        order=Obj(account="synthetic", clientId=7, orderId=1, permId=9, orderRef="c" * 32),
+        orderStatus=Obj(status="Submitted", filled=0, remaining=1),
+    )
     window.order_status(trade)
     assert len(window.observations) == 1
     assert "order_ref_sha256" not in window.observations[0].model_dump()

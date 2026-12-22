@@ -26,13 +26,13 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x71ef42e72780>
         row.preferences = {"monitoring_enabled": False}
         await db_session.flush()
         observed = []
-    
+
         async def callback(user_id):
             observed.append(user_id)
-    
+
 >       assert await runner.run_scoped(owner, name, callback) == {"status": "monitoring_disabled"}
 E       AssertionError: assert {'status': 'complete'} == {'status': 'm...ing_disabled'}
-E         
+E
 E         Differing items:
 E         {'status': 'complete'} != {'status': 'monitoring_disabled'}
 E         Use -v to get more diff

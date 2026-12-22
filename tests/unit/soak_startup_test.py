@@ -57,7 +57,11 @@ def test_startup_uses_full_budget_but_never_extends_it(monkeypatch, tmp_path, re
     ids=["lost-halt", "preserved-halt", "unexpected-order"],
 )
 def test_existing_halt_is_observed_before_startup_can_reassert_it(
-    monkeypatch, tmp_path, persisted_halted, persisted_orders, rejected,
+    monkeypatch,
+    tmp_path,
+    persisted_halted,
+    persisted_orders,
+    rejected,
 ):
     """A healthy restarted service can still have lost durable safety state."""
     account_path = "/api/simulator/accounts/synthetic-persisted-halt"
@@ -67,7 +71,8 @@ def test_existing_halt_is_observed_before_startup_can_reassert_it(
 
     def response(payload=None):
         return SimpleNamespace(
-            status_code=200, raise_for_status=lambda: None,
+            status_code=200,
+            raise_for_status=lambda: None,
             json=lambda: dict(payload or {}),
         )
 
@@ -157,7 +162,13 @@ def test_fresh_start_has_no_existing_halt_to_inspect(monkeypatch, tmp_path):
     ids=["guard-completes-too-late", "whole-startup-in-budget", "login-exhausts-budget"],
 )
 def test_login_and_persisted_halt_share_original_startup_deadline(
-    monkeypatch, tmp_path, login_seconds, guard_seconds, rejected, guard_attempted, finished_at,
+    monkeypatch,
+    tmp_path,
+    login_seconds,
+    guard_seconds,
+    rejected,
+    guard_attempted,
+    finished_at,
 ):
     """Health readiness must not grant login or state inspection a fresh budget."""
     clock = [0.0]
@@ -167,7 +178,8 @@ def test_login_and_persisted_halt_share_original_startup_deadline(
 
     def response(payload=None):
         return SimpleNamespace(
-            status_code=200, raise_for_status=lambda: None,
+            status_code=200,
+            raise_for_status=lambda: None,
             json=lambda: dict(payload or {}),
         )
 
@@ -222,6 +234,4 @@ def test_login_and_persisted_halt_share_original_startup_deadline(
         assert soak.start_server(state, tmp_path, {})[:2] == (process, client)
         assert not client.closed and terminated == []
     assert clock[0] == finished_at
-    assert calls == [("POST", "/api/auth/login")] + (
-        [("GET", account_path)] if guard_attempted else []
-    )
+    assert calls == [("POST", "/api/auth/login")] + ([("GET", account_path)] if guard_attempted else [])

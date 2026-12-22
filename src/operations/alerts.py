@@ -29,9 +29,7 @@ async def emit(
 ):
     if severity not in {"info", "warning", "critical"} or not 1 <= cooldown_seconds <= 86400:
         raise ValueError("Invalid alert policy")
-    if not await session.scalar(
-        select(User.id).where(User.id == user_id, User.is_active.is_(True))
-    ):
+    if not await session.scalar(select(User.id).where(User.id == user_id, User.is_active.is_(True))):
         raise PolicyDenied("PRINCIPAL_INACTIVE")
     now = await session.scalar(select(func.now()))
     key = digest({"rule": rule, "version": "1", "account": account_id})
@@ -54,9 +52,7 @@ async def emit(
     )
     # Keep repeated evidence in one alert; only a resolved/expired rule reopens it.
     current_evidence = OperationalAlert.evidence_at <= evidence_at
-    reopen = current_evidence & (
-        (OperationalAlert.cooldown_until <= now) | (OperationalAlert.status == "resolved")
-    )
+    reopen = current_evidence & ((OperationalAlert.cooldown_until <= now) | (OperationalAlert.status == "resolved"))
     statement = statement.on_conflict_do_update(
         index_elements=["user_id", "deduplication_key"],
         set_={
@@ -84,9 +80,7 @@ async def emit(
 
 
 async def acknowledge(session, *, user_id: str, alert_id: str, resolve=False):
-    if not await session.scalar(
-        select(User.id).where(User.id == user_id, User.is_active.is_(True))
-    ):
+    if not await session.scalar(select(User.id).where(User.id == user_id, User.is_active.is_(True))):
         raise PolicyDenied("PRINCIPAL_INACTIVE")
     row = await session.scalar(
         select(OperationalAlert)
@@ -105,9 +99,7 @@ async def acknowledge(session, *, user_id: str, alert_id: str, resolve=False):
 
 
 async def deliver_local(session, *, user_id: str, alert_id: str, sink):
-    if not await session.scalar(
-        select(User.id).where(User.id == user_id, User.is_active.is_(True))
-    ):
+    if not await session.scalar(select(User.id).where(User.id == user_id, User.is_active.is_(True))):
         raise PolicyDenied("PRINCIPAL_INACTIVE")
     row = await session.scalar(
         select(OperationalAlert)
@@ -120,9 +112,7 @@ async def deliver_local(session, *, user_id: str, alert_id: str, sink):
         return "deduplicated"
     try:
         async with asyncio.timeout(DELIVERY_TIMEOUT_SECONDS):
-            await sink(
-                {"id": row.id, "rule": row.rule, "severity": row.severity, "message": row.message}
-            )
+            await sink({"id": row.id, "rule": row.rule, "severity": row.severity, "message": row.message})
         row.delivery_status = "delivered"
         row.delivery_error = None
     except TimeoutError:

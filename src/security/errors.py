@@ -4,7 +4,10 @@ from collections.abc import Collection
 
 
 def safe_exception_code(
-    exc: BaseException, *, fallback: str, allowed_codes: Collection[str] = (),
+    exc: BaseException,
+    *,
+    fallback: str,
+    allowed_codes: Collection[str] = (),
 ) -> str:
     """Preserve an explicitly permitted complete code, otherwise use the fallback.
 

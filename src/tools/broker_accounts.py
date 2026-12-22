@@ -24,8 +24,7 @@ BROKER_FIELDS: dict[str, set[str]] = {
     "alpaca": {"api_key", "secret_key", "paper"},
     "coinbase": {"api_key", "api_secret"},
     "binance": {"api_key", "secret_key", "testnet"},
-    "ibkr": {"host", "port", "client_id", "enabled", "read_authorized",
-             "broker_account_id", "environment"},
+    "ibkr": {"host", "port", "client_id", "enabled", "read_authorized", "broker_account_id", "environment"},
 }
 SECRET_FIELDS: dict[str, set[str]] = {
     "alpaca": {"api_key", "secret_key"},
@@ -86,8 +85,7 @@ def _fernet() -> Fernet:
         return Fernet(key.encode("ascii"))
     except (ValueError, TypeError, UnicodeError) as exc:
         raise BrokerVaultUnavailable(
-            "BROKER_CREDENTIALS_KEY is invalid; generate a Fernet key with "
-            "scripts/create_broker_key.py."
+            "BROKER_CREDENTIALS_KEY is invalid; generate a Fernet key with scripts/create_broker_key.py."
         ) from exc
 
 

@@ -33,7 +33,10 @@ class SourcePolicy(BaseModel):
     def public_terms_reference(cls, value):
         parts = urlsplit(value)
         if (
-            parts.scheme != "https" or not parts.hostname or parts.username or parts.password
+            parts.scheme != "https"
+            or not parts.hostname
+            or parts.username
+            or parts.password
             or any(ord(char) < 33 for char in value)
         ):
             raise ValueError("Terms reference must be an HTTPS URL without credentials")
@@ -74,11 +77,15 @@ def source_policy(settings, identity, *, now=None):
 
 def newsletter_identity(settings):
     """Bind private permission to the configured owner/mailbox/server/filter, never its password."""
-    return "newsletter:" + digest({
-        "owner": settings.newsletter_owner_user_id, "server": settings.newsletter_imap_server,
-        "port": settings.newsletter_imap_port, "mailbox": settings.newsletter_email_user,
-        "sender_filter": settings.newsletter_sender_filter,
-    })
+    return "newsletter:" + digest(
+        {
+            "owner": settings.newsletter_owner_user_id,
+            "server": settings.newsletter_imap_server,
+            "port": settings.newsletter_imap_port,
+            "mailbox": settings.newsletter_email_user,
+            "sender_filter": settings.newsletter_sender_filter,
+        }
+    )
 
 
 def permitted_articles(articles, policy, *, identity):
@@ -91,7 +98,11 @@ def permitted_articles(articles, policy, *, identity):
         url = urlsplit(original.get("url", ""))
         private = policy.transport == "private_newsletter"
         valid_private = (
-            url.scheme == "newsletter" and not url.path and not url.query and not url.fragment and len(url.netloc) == 64
+            url.scheme == "newsletter"
+            and not url.path
+            and not url.query
+            and not url.fragment
+            and len(url.netloc) == 64
             and all(char in "0123456789abcdef" for char in url.netloc)
         )
         valid_public = (
@@ -109,7 +120,7 @@ def permitted_articles(articles, policy, *, identity):
                 row[field] = "" if field == "summary" else None
             elif row.get(field) is not None:
                 value = str(row[field])
-                row[field] = value[:policy.maximum_content_characters]
+                row[field] = value[: policy.maximum_content_characters]
                 if len(value) > policy.maximum_content_characters:
                     omitted.append(field + "_truncated")
         if omitted:
@@ -121,8 +132,11 @@ def permitted_articles(articles, policy, *, identity):
             row.pop("sentiment", None)
             omitted.append("derived_observations_recomputed")
         row["source_policy"] = {
-            "identity": identity, "sha256": policy.fingerprint, "policy": policy.model_dump(mode="json"),
-            "authority": "operator_attestation_not_independent_license_verification", "omitted": omitted,
+            "identity": identity,
+            "sha256": policy.fingerprint,
+            "policy": policy.model_dump(mode="json"),
+            "authority": "operator_attestation_not_independent_license_verification",
+            "omitted": omitted,
         }
         result.append(row)
     return result

@@ -54,9 +54,7 @@ class StreamingSDK(SDK):
             assert self.startup_hold.wait(5)
 
     def _run(self, awaitable):
-        return asyncio.get_event_loop().run_until_complete(
-            asyncio.wait_for(awaitable, timeout=self.RequestTimeout)
-        )
+        return asyncio.get_event_loop().run_until_complete(asyncio.wait_for(awaitable, timeout=self.RequestTimeout))
 
     async def reqAccountUpdatesAsync(self, actual):
         assert actual == "synthetic"
@@ -82,15 +80,28 @@ class StreamingSDK(SDK):
     def sleep(self, seconds):
         if self.late.is_set():
             self.late.clear()
-            self.commissionReportEvent.emit(None, self.observed,
-                Obj(execId="fixture.1", currency="EUR", commission=.03))
-        threading.Event().wait(min(seconds, .01))
+            self.commissionReportEvent.emit(
+                None, self.observed, Obj(execId="fixture.1", currency="EUR", commission=0.03)
+            )
+        threading.Event().wait(min(seconds, 0.01))
 
 
-@pytest.mark.parametrize("scenario", [
-    "success", "gap", "revoke", "disconnect", "cancel", "startup_cancel", "cleanup_failure",
-    "upstream1100", "upstream1101", "upstream1102", "upstream1300",
-])
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "success",
+        "gap",
+        "revoke",
+        "disconnect",
+        "cancel",
+        "startup_cancel",
+        "cleanup_failure",
+        "upstream1100",
+        "upstream1101",
+        "upstream1102",
+        "upstream1300",
+    ],
+)
 async def test_stream_preserves_only_authorized_batches_and_cleans_owner(integration_engine, monkeypatch, scenario):
     factory = async_sessionmaker(integration_engine, expire_on_commit=False)
     monkeypatch.setattr(broker_stream, "async_session", factory)
@@ -129,17 +140,18 @@ async def test_stream_preserves_only_authorized_batches_and_cleans_owner(integra
 
     def bad_callback(seconds):
         sdk.execDetailsEvent.emit(None, sdk.observed)
-        threading.Event().wait(min(seconds, .01))
+        threading.Event().wait(min(seconds, 0.01))
 
     def upstream_message(seconds):
         assert sdk.connected  # Upstream notification without local socket loss.
         sdk.errorEvent.emit(-1, int(scenario.removeprefix("upstream")), "private provider account", None)
         sdk.errorEvent.emit(-1, 1102, "restored", None)
-        threading.Event().wait(min(seconds, .01))
+        threading.Event().wait(min(seconds, 0.01))
 
     monkeypatch.setattr(broker_stream, "checkpoint_batch", checkpoint)
-    task = asyncio.create_task(broker_stream.capture_observations(
-        user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1))
+    task = asyncio.create_task(
+        broker_stream.capture_observations(user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1)
+    )
     try:
         if scenario == "startup_cancel":
             assert await asyncio.to_thread(sdk.entered.wait, 1)
@@ -158,7 +170,7 @@ async def test_stream_preserves_only_authorized_batches_and_cleans_owner(integra
                         row = await session.scalar(select(JobLease).where(JobLease.user_id == user.id))
                         if row and row.checkpoint.get("batches", 0) >= 1:
                             break
-                    await asyncio.sleep(.01)
+                    await asyncio.sleep(0.01)
             task.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await task
@@ -171,7 +183,8 @@ async def test_stream_preserves_only_authorized_batches_and_cleans_owner(integra
         else:
             result = await task
             assert result["status"] == (
-                "partial" if scenario == "gap" or scenario.startswith("upstream") else "observed")
+                "partial" if scenario == "gap" or scenario.startswith("upstream") else "observed"
+            )
             assert result["complete_history"] is False and result["execution_authority"] == "none"
         assert [item[0] for item in sdk.trace] == ["connect", "disconnect"]
         assert len({item[1] for item in sdk.trace}) == 1
@@ -179,8 +192,9 @@ async def test_stream_preserves_only_authorized_batches_and_cleans_owner(integra
         assert not sdk.errorEvent.handlers
         async with factory.begin() as session:
             row = await session.scalar(select(JobLease).where(JobLease.user_id == user.id))
-            observations = (await session.scalars(select(BrokerObservation).where(
-                BrokerObservation.account_id == account.id))).all()
+            observations = (
+                await session.scalars(select(BrokerObservation).where(BrokerObservation.account_id == account.id))
+            ).all()
             kinds = [observation.kind for observation in observations]
             assert ("execution" in kinds) is (scenario != "startup_cancel")
             if scenario == "success":
@@ -192,8 +206,11 @@ async def test_stream_preserves_only_authorized_batches_and_cleans_owner(integra
             else:
                 assert row.checkpoint["status"] == "partial" and row.last_success is None
                 alert = await session.scalar(select(OperationalAlert).where(OperationalAlert.user_id == user.id))
-                expected = ("BROKER_UPSTREAM_CONNECTION_CHANGED" if scenario.startswith("upstream")
-                            else "INVALID_BROKER_CALLBACK")
+                expected = (
+                    "BROKER_UPSTREAM_CONNECTION_CHANGED"
+                    if scenario.startswith("upstream")
+                    else "INVALID_BROKER_CALLBACK"
+                )
                 assert alert.rule == "broker_callback_evidence" and alert.observed_value == expected
                 assert "private provider" not in str(row.checkpoint)
     finally:
@@ -208,6 +225,7 @@ async def test_stream_preserves_only_authorized_batches_and_cleans_owner(integra
                 (BrokerObservation, BrokerObservation.account_id == account.id),
                 (BrokerAccount, BrokerAccount.id == account.id),
                 (OperationalAlert, OperationalAlert.user_id == user.id),
-                (JobLease, JobLease.user_id == user.id), (User, User.id == user.id),
+                (JobLease, JobLease.user_id == user.id),
+                (User, User.id == user.id),
             ]:
                 await session.execute(delete(model).where(condition))

@@ -39,9 +39,7 @@ async def test_errors_are_typed_and_do_not_leak_provider_payload(status, code):
 
 
 async def test_response_bound_and_account_path_injection():
-    provider = GoCardless(
-        transport=httpx.MockTransport(lambda request: httpx.Response(200, content=b"x" * 2_000_001))
-    )
+    provider = GoCardless(transport=httpx.MockTransport(lambda request: httpx.Response(200, content=b"x" * 2_000_001)))
     with pytest.raises(ProviderError, match="PROVIDER_RESPONSE_TOO_LARGE"):
         await provider.token({"refresh": "fixture-refresh"})
     with pytest.raises(ProviderError, match="INVALID_PROVIDER_IDENTIFIER"):
@@ -49,9 +47,10 @@ async def test_response_bound_and_account_path_injection():
 
 
 def test_production_bank_network_requires_separate_configuration():
-    with patch(
-        "src.expenses.runtime.config.settings", Settings(_env_file=None, environment="production")
-    ), pytest.raises(ProviderError, match="BANK_ACCESS_NOT_AUTHORIZED"):
+    with (
+        patch("src.expenses.runtime.config.settings", Settings(_env_file=None, environment="production")),
+        pytest.raises(ProviderError, match="BANK_ACCESS_NOT_AUTHORIZED"),
+    ):
         dependencies()
 
 

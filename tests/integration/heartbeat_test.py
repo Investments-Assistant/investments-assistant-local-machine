@@ -22,8 +22,15 @@ async def heartbeat_owner(integration_engine, monkeypatch):
     factory = async_sessionmaker(integration_engine, expire_on_commit=False)
     owner = str(uuid.uuid4())
     async with factory.begin() as session:
-        session.add(User(id=owner, username="heartbeat-" + owner, password_hash="fixture",
-                         is_active=True, preferences={"monitoring_enabled": True}))
+        session.add(
+            User(
+                id=owner,
+                username="heartbeat-" + owner,
+                password_hash="fixture",
+                is_active=True,
+                preferences={"monitoring_enabled": True},
+            )
+        )
     monkeypatch.setattr(heartbeat, "async_session", factory)
     try:
         yield factory, owner

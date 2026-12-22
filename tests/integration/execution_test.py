@@ -129,27 +129,19 @@ async def test_partial_duplicate_late_ack_and_commissions(db_session):
     result = await proposal(db_session, ids)
     await confirmation(db_session, ids, result)
     args = dict(user_id=ids[0], account_id=ids[1], order_id=result["order_id"])
-    first = await record_fill(
-        db_session, **args, execution_id="part-1", quantity=".4", price=100, fee=".04"
-    )
+    first = await record_fill(db_session, **args, execution_id="part-1", quantity=".4", price=100, fee=".04")
     assert first["status"] == "partially_filled"
-    assert (
-        await record_fill(
-            db_session, **args, execution_id="part-1", quantity=".4", price=100, fee=".04"
-        )
-    )["deduplicated"]
+    assert (await record_fill(db_session, **args, execution_id="part-1", quantity=".4", price=100, fee=".04"))[
+        "deduplicated"
+    ]
     assert (await transition(db_session, **args, status="acknowledged", event_key="late-ack"))[
         "status"
     ] == "partially_filled"
-    await record_fill(
-        db_session, **args, execution_id="part-2", quantity=".6", price=100, fee=".06"
-    )
+    await record_fill(db_session, **args, execution_id="part-2", quantity=".6", price=100, fee=".06")
     account = await db_session.get(SimulatorAccount, ids[1])
     assert account.cash == Decimal("899.9")
     assert account.reserved == 0
-    position = await db_session.scalar(
-        select(SimulatorPosition).where(SimulatorPosition.account_id == ids[1])
-    )
+    position = await db_session.scalar(select(SimulatorPosition).where(SimulatorPosition.account_id == ids[1]))
     assert position.quantity == 1
     assert position.cost_basis == Decimal("100.1")
 

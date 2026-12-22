@@ -14,9 +14,7 @@ def upgrade():
         "session_revocations",
         sa.Column("token_hash", sa.String(64), primary_key=True),
         sa.Column("user_id", sa.String(36), nullable=False),
-        sa.Column(
-            "revoked_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
-        ),
+        sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.create_index("ix_session_revocations_user_id", "session_revocations", ["user_id"])

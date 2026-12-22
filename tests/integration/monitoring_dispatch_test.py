@@ -30,13 +30,23 @@ class SharedSession:
 async def test_monitoring_selects_due_opted_in_users_before_bounding(db_session, monkeypatch):
     prefix = "000-monitor-" + uuid.uuid4().hex[:8]
     excluded = [
-        User(id=f"{prefix}-{index:03}", username=f"{prefix}-{index}",
-             password_hash="fixture", is_active=True, preferences={})
+        User(
+            id=f"{prefix}-{index:03}",
+            username=f"{prefix}-{index}",
+            password_hash="fixture",
+            is_active=True,
+            preferences={},
+        )
         for index in range(105)
     ]
     opted = [
-        User(id=f"{prefix}-yes-{index}", username=f"{prefix}-yes-{index}",
-             password_hash="fixture", is_active=True, preferences={"monitoring_enabled": True})
+        User(
+            id=f"{prefix}-yes-{index}",
+            username=f"{prefix}-yes-{index}",
+            password_hash="fixture",
+            is_active=True,
+            preferences={"monitoring_enabled": True},
+        )
         for index in range(3)
     ]
     db_session.add_all(excluded + opted)
@@ -48,23 +58,24 @@ async def test_monitoring_selects_due_opted_in_users_before_bounding(db_session,
     assert first == [row.id for row in opted[:2]]
     for owner in first:
         lease_id, token = await acquire(db_session, user_id=owner, name=name)
-        await complete(db_session, lease_id=lease_id, token=token,
-                       checkpoint={"fresh": True}, interval_seconds=3600)
+        await complete(db_session, lease_id=lease_id, token=token, checkpoint={"fresh": True}, interval_seconds=3600)
     assert await runner.monitoring_users(name) == [opted[2].id]
     # Independent report schedule still has its own due work.
     assert await runner.monitoring_users(name + "-report") == first
 
 
-@pytest.mark.parametrize("preferences,active", [
-    ({"monitoring_enabled": "true"}, True),
-    ({"monitoring_enabled": 1}, True),
-    ({"monitoring_enabled": True}, False),
-    ([], True),
-])
+@pytest.mark.parametrize(
+    "preferences,active",
+    [
+        ({"monitoring_enabled": "true"}, True),
+        ({"monitoring_enabled": 1}, True),
+        ({"monitoring_enabled": True}, False),
+        ([], True),
+    ],
+)
 async def test_malformed_or_inactive_opt_in_is_not_dispatched(db_session, monkeypatch, preferences, active):
     owner = "000-denied-" + uuid.uuid4().hex[:16]
-    db_session.add(User(id=owner, username=owner, password_hash="fixture",
-                        is_active=active, preferences=preferences))
+    db_session.add(User(id=owner, username=owner, password_hash="fixture", is_active=active, preferences=preferences))
     await db_session.flush()
     monkeypatch.setattr(runner, "async_session", SharedSession(db_session))
     assert owner not in await runner.monitoring_users("fixture-denied")
@@ -72,8 +83,9 @@ async def test_malformed_or_inactive_opt_in_is_not_dispatched(db_session, monkey
 
 async def test_opt_out_after_selection_prevents_callback(db_session, monkeypatch):
     owner = "000-optout-" + uuid.uuid4().hex[:16]
-    row = User(id=owner, username=owner, password_hash="fixture", is_active=True,
-               preferences={"monitoring_enabled": True})
+    row = User(
+        id=owner, username=owner, password_hash="fixture", is_active=True, preferences={"monitoring_enabled": True}
+    )
     db_session.add(row)
     await db_session.flush()
     monkeypatch.setattr(runner, "async_session", SharedSession(db_session))
@@ -94,8 +106,11 @@ async def test_opt_out_after_selection_prevents_callback(db_session, monkeypatch
 @pytest.mark.parametrize("failure", ["network", "cancellation"])
 async def test_failed_or_interrupted_read_job_recovers_once_with_fresh_work(db_session, monkeypatch, failure):
     owner = "000-recover-" + uuid.uuid4().hex[:16]
-    db_session.add(User(id=owner, username=owner, password_hash="fixture", is_active=True,
-                       preferences={"monitoring_enabled": True}))
+    db_session.add(
+        User(
+            id=owner, username=owner, password_hash="fixture", is_active=True, preferences={"monitoring_enabled": True}
+        )
+    )
     await db_session.flush()
     monkeypatch.setattr(runner, "async_session", SharedSession(db_session))
     name = "recovery-" + uuid.uuid4().hex

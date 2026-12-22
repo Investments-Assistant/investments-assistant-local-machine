@@ -10,5 +10,4 @@ config.settings.trusted_proxy_ips = "127.0.0.1/32"
 
 @app.get("/fixture/headers")
 async def headers(request: Request):
-    return {name: request.headers.get(name) for name in (
-        "host", "x-forwarded-proto", "x-real-ip", "x-forwarded-for")}
+    return {name: request.headers.get(name) for name in ("host", "x-forwarded-proto", "x-real-ip", "x-forwarded-for")}

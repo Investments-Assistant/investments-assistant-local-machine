@@ -16,11 +16,11 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x767d26e811
     async def test_corrections_preserve_original_evidence_and_never_backdate_availability(db_session):
         from datetime import UTC, datetime
         from src.db.models import NewsRevision
-    
+
         @asynccontextmanager
         async def session_factory():
             yield db_session
-    
+
         article = dict(
             title="Inflation initial",
             summary="Initially reported 2 percent",
@@ -49,7 +49,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x767d26e811
             assert revisions[0].evidence["summary"] == article["summary"]
 >           assert revisions[1].evidence["summary"] == corrected["summary"]
 E           AssertionError: assert 'Initially reported 2 percent' == 'Corrected to 3 percent'
-E             
+E
 E             - Corrected to 3 percent
 E             + Initially reported 2 percent
 

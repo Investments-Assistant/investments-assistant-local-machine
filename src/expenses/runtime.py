@@ -36,9 +36,7 @@ async def poll_connections():
             await session.execute(
                 select(BankSyncState.id, BankSyncState.user_id)
                 .join(User, User.id == BankSyncState.user_id)
-                .where(
-                    User.is_active.is_(True), BankSyncState.status.in_(["connected", "retry_wait"])
-                )
+                .where(User.is_active.is_(True), BankSyncState.status.in_(["connected", "retry_wait"]))
                 .order_by(BankSyncState.last_success_at.asc().nullsfirst(), BankSyncState.id)
                 .limit(20)
             )

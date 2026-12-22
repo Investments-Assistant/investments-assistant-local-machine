@@ -18,10 +18,10 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7b25a360db
 
     async def test_sync_clocks_are_owner_scoped_and_independent_of_transaction_page(db_session):
         from datetime import timedelta
-    
+
         from src.expenses.status import sync_clocks
         from src.operations.models import BankSyncState
-    
+
         owner, other = str(uuid.uuid4()), str(uuid.uuid4())
         received = datetime(2026, 9, 1, tzinfo=UTC)
         success = received + timedelta(days=1)
@@ -67,11 +67,11 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7b25a360db
         later = success + timedelta(days=1)
 >       await upsert_transaction(db_session, user_id=owner, item=item, received_at=later)
 
-tests/integration/expense_persistence_test.py:189: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/expense_persistence_test.py:189:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/expenses/persistence.py:34: in upsert_transaction
     await expense_write_lock(session, user_id)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7b25a360dbb0>
 user_id = 'f4373006-a9bb-4996-925d-f2a9d36b4ef8'

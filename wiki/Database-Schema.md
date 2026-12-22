@@ -26,9 +26,9 @@ thread pool. SQLAlchemy 2.0 async is architecturally cleaner and has better typi
 engine = create_async_engine(
     settings.database_url,
     echo=settings.is_development,  # log SQL in dev
-    pool_pre_ping=True,            # test connections before use
-    pool_size=5,                   # 5 persistent connections
-    max_overflow=10,               # up to 10 extra under load
+    pool_pre_ping=True,  # test connections before use
+    pool_size=5,  # 5 persistent connections
+    max_overflow=10,  # up to 10 extra under load
 )
 ```
 

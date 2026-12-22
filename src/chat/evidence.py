@@ -18,9 +18,7 @@ def bounded(value, *, depth=0):
     if isinstance(value, dict):
         items = list(value.items())
         result = {
-            str(key)[:100]: "[redacted]"
-            if _SECRET.search(str(key))
-            else bounded(item, depth=depth + 1)
+            str(key)[:100]: "[redacted]" if _SECRET.search(str(key)) else bounded(item, depth=depth + 1)
             for key, item in items[:32]
         }
         if len(items) > 32:
@@ -38,11 +36,7 @@ def bounded(value, *, depth=0):
                 value = urlunsplit((url.scheme, url.hostname or "", url.path, "", ""))
             except ValueError:
                 return "[invalid URL omitted]"
-        return (
-            value
-            if len(value) <= 1000
-            else {"text_excerpt": value[:1000], "omitted_characters": len(value) - 1000}
-        )
+        return value if len(value) <= 1000 else {"text_excerpt": value[:1000], "omitted_characters": len(value) - 1000}
     if value is None or isinstance(value, (bool, int)):
         return value
     if isinstance(value, float):
@@ -87,9 +81,7 @@ def envelope(state, evidence, omitted_events=0):
         "state": state,
         "evidence": evidence[:32],
         "omitted_events": omitted_events + max(0, len(evidence) - 32),
-        "execution_basis": (
-            "A remembered proposal or model answer is not proof of broker submission or fills."
-        ),
+        "execution_basis": ("A remembered proposal or model answer is not proof of broker submission or fills."),
     }
 
 
@@ -121,8 +113,7 @@ def historical_content(content, value, message_id):
                 **turn_summary(message_id, value),
                 "execution_basis": value.get("execution_basis"),
                 "context_status": (
-                    "Historical details exceed context budget; use saved evidence "
-                    "or fetch current scoped data."
+                    "Historical details exceed context budget; use saved evidence or fetch current scoped data."
                 ),
             }
         )

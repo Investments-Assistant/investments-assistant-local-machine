@@ -6,20 +6,37 @@ from src.scheduler.report_analysis import report_sources, render_report_analysis
 
 
 def fixture_sources():
-    return report_sources({"stored_news": {"articles": [{
-        "title": "Fixture source", "source": "Synthetic", "url": "https://example.invalid/news",
-        "content": "An attributable source statement about the synthetic market. " * 3,
-        "published_at": "2026-01-01T00:00:00Z", "available_at": "2026-01-01T00:01:00Z",
-    }]}})
+    return report_sources(
+        {
+            "stored_news": {
+                "articles": [
+                    {
+                        "title": "Fixture source",
+                        "source": "Synthetic",
+                        "url": "https://example.invalid/news",
+                        "content": "An attributable source statement about the synthetic market. " * 3,
+                        "published_at": "2026-01-01T00:00:00Z",
+                        "available_at": "2026-01-01T00:01:00Z",
+                    }
+                ]
+            }
+        }
+    )
 
 
 def test_valid_report_extract_retains_exact_text_and_attribution():
     sources = fixture_sources()
     source_id = next(iter(sources))
     quote = "An attributable source statement about the synthetic market."
-    analysis = validate_report_analysis(json.dumps({
-        "status": "supported_extracts", "observations": [{"source_id": source_id, "quote": quote}],
-    }), sources)
+    analysis = validate_report_analysis(
+        json.dumps(
+            {
+                "status": "supported_extracts",
+                "observations": [{"source_id": source_id, "quote": quote}],
+            }
+        ),
+        sources,
+    )
     rendered = render_report_analysis(analysis, sources)
     assert quote in rendered and source_id in rendered
     assert "2026-01-01T00:01:00Z" in rendered and "example.invalid" in rendered

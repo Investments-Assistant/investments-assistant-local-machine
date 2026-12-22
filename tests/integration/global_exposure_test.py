@@ -13,8 +13,9 @@ pytestmark = pytest.mark.integration
 async def capped(session, *, position="300", exposure="600"):
     ids = await seed(session)
     account = await session.get(SimulatorAccount, ids[1])
-    account.mandate = dict(account.mandate, global_exposure_limits={
-        "max_position_base": position, "max_exposure_base": exposure})
+    account.mandate = dict(
+        account.mandate, global_exposure_limits={"max_position_base": position, "max_exposure_base": exposure}
+    )
     return ids, account
 
 
@@ -40,18 +41,44 @@ async def test_other_instrument_reservation_counts_toward_global_exposure(db_ses
     first = await proposal(db_session, ids, quantity="2")
     await confirmation(db_session, ids, first)
     original = await db_session.get(SimulatorInstrument, ids[2])
-    instrument = SimulatorInstrument(account_id=account.id, symbol="SECOND", exchange="SIMULATOR",
-        currency="EUR", multiplier=1, lot=1, tick="0.01", price=100, fx_to_base=1,
-        as_of=original.as_of, protected=False, security_type="stock")
+    instrument = SimulatorInstrument(
+        account_id=account.id,
+        symbol="SECOND",
+        exchange="SIMULATOR",
+        currency="EUR",
+        multiplier=1,
+        lot=1,
+        tick="0.01",
+        price=100,
+        fx_to_base=1,
+        as_of=original.as_of,
+        protected=False,
+        security_type="stock",
+    )
     db_session.add(instrument)
     await db_session.flush()
     with pytest.raises(PolicyDenied, match="GLOBAL_EXPOSURE_CAP"):
-        await propose(db_session, user_id=ids[0], account_id=ids[1], session_id="human-session",
-                      instrument_id=instrument.id, quantity="2", limit_price="100", idempotency_key="other")
+        await propose(
+            db_session,
+            user_id=ids[0],
+            account_id=ids[1],
+            session_id="human-session",
+            instrument_id=instrument.id,
+            quantity="2",
+            limit_price="100",
+            idempotency_key="other",
+        )
 
 
-@pytest.mark.parametrize("policy", [None, {}, {"max_position_base": "NaN", "max_exposure_base": "500"},
-                                    {"max_position_base": "600", "max_exposure_base": "500"}])
+@pytest.mark.parametrize(
+    "policy",
+    [
+        None,
+        {},
+        {"max_position_base": "NaN", "max_exposure_base": "500"},
+        {"max_position_base": "600", "max_exposure_base": "500"},
+    ],
+)
 async def test_missing_or_invalid_global_policy_halts_without_inventing_limits(db_session, policy):
     ids, account = await capped(db_session)
     account.mandate = dict(account.mandate, global_exposure_limits=policy)
@@ -71,8 +98,15 @@ async def test_marked_gain_breach_halts_and_sale_is_not_a_halt_bypass(db_session
     ids, account = await capped(db_session)
     buy = await proposal(db_session, ids, quantity="2")
     await confirmation(db_session, ids, buy)
-    await record_fill(db_session, user_id=ids[0], account_id=ids[1], order_id=buy["order_id"],
-                      execution_id="capped-buy", quantity="2", price="100")
+    await record_fill(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=buy["order_id"],
+        execution_id="capped-buy",
+        quantity="2",
+        price="100",
+    )
     quote = await db_session.get(SimulatorInstrument, ids[2])
     quote.price, quote.as_of = Decimal(200), datetime.now(UTC)
     with pytest.raises(PolicyDenied, match="GLOBAL_POSITION_CAP"):
@@ -90,8 +124,15 @@ async def test_strategy_cannot_bypass_global_cap_with_its_larger_mandate(db_sess
     ids, _ = await capped(db_session, position="150", exposure="600")
     buy = await proposal(db_session, ids)
     await confirmation(db_session, ids, buy)
-    await record_fill(db_session, user_id=ids[0], account_id=ids[1], order_id=buy["order_id"],
-                      execution_id="manual-buy", quantity="1", price="100")
+    await record_fill(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=buy["order_id"],
+        execution_id="manual-buy",
+        quantity="1",
+        price="100",
+    )
     args = await band(db_session, ids)
     with pytest.raises(PolicyDenied, match="GLOBAL_POSITION_CAP"):
         await run_tick(db_session, **args, tick_id="global-cap")

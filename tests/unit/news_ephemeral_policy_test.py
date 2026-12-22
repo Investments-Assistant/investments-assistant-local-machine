@@ -21,9 +21,14 @@ def configure(monkeypatch, policy=None):
     return cfg
 
 
-@pytest.mark.parametrize("policy", [None, news_policy_fixture(
-    review_due_at=(datetime.now(UTC) - timedelta(hours=1)).isoformat()),
-    news_policy_fixture(transport="private_newsletter", article_hosts=[])])
+@pytest.mark.parametrize(
+    "policy",
+    [
+        None,
+        news_policy_fixture(review_due_at=(datetime.now(UTC) - timedelta(hours=1)).isoformat()),
+        news_policy_fixture(transport="private_newsletter", article_hosts=[]),
+    ],
+)
 def test_missing_expired_or_private_policy_never_fetches(monkeypatch, policy):
     configure(monkeypatch, policy)
     fetch = Mock(side_effect=AssertionError("Network forbidden"))
@@ -36,8 +41,18 @@ def test_missing_expired_or_private_policy_never_fetches(monkeypatch, policy):
 
 def test_headline_permission_cannot_leak_summary_through_filter_or_sentiment(monkeypatch):
     configure(monkeypatch, news_policy_fixture(content_scope="headline"))
-    monkeypatch.setattr(news, "_rss_entries", lambda *args: iter([("Fixture", {
-        "title": "Bulletin", "summary": "profit surge rally", "link": "https://fixture.invalid/news"})]))
+    monkeypatch.setattr(
+        news,
+        "_rss_entries",
+        lambda *args: iter(
+            [
+                (
+                    "Fixture",
+                    {"title": "Bulletin", "summary": "profit surge rally", "link": "https://fixture.invalid/news"},
+                )
+            ]
+        ),
+    )
     assert news.search_market_news("profit")["articles"] == []
     result = news.search_market_news("Bulletin")
     assert result["status"] == "complete"
@@ -74,9 +89,21 @@ def test_api_needs_permission_and_preserves_description_without_content(monkeypa
     cfg = configure(monkeypatch)
     cfg.newsapi_key = "synthetic-only"
     cfg.news_api_adapters_enabled = True
-    client = Mock(return_value=SimpleNamespace(get_everything=lambda **kw: {"articles": [{
-        "title": "Rates", "description": "Original description", "content": None,
-        "url": "https://fixture.invalid/news", "source": {"name": "Fixture"}}]}))
+    client = Mock(
+        return_value=SimpleNamespace(
+            get_everything=lambda **kw: {
+                "articles": [
+                    {
+                        "title": "Rates",
+                        "description": "Original description",
+                        "content": None,
+                        "url": "https://fixture.invalid/news",
+                        "source": {"name": "Fixture"},
+                    }
+                ]
+            }
+        )
+    )
     monkeypatch.setattr(newsapi, "NewsApiClient", client)
     denied = news._fetch_newsapi("rates", 10)
     assert denied.failures[0]["code"] == "SOURCE_PERMISSION_REQUIRED"
@@ -89,8 +116,18 @@ def test_api_needs_permission_and_preserves_description_without_content(monkeypa
 
 def test_unpermitted_article_host_never_returns_partial_source_text(monkeypatch):
     configure(monkeypatch, news_policy_fixture())
-    monkeypatch.setattr(news, "_rss_entries", lambda *args: iter([("Fixture", {
-        "title": "Rates", "summary": "Sensitive source text", "link": "https://unreviewed.invalid/news"})]))
+    monkeypatch.setattr(
+        news,
+        "_rss_entries",
+        lambda *args: iter(
+            [
+                (
+                    "Fixture",
+                    {"title": "Rates", "summary": "Sensitive source text", "link": "https://unreviewed.invalid/news"},
+                )
+            ]
+        ),
+    )
     result = news.search_market_news("rates")
     assert result["status"] == "unavailable"
     assert result["source_failures"][0]["code"] == "SOURCE_ARTICLE_HOST_NOT_PERMITTED"

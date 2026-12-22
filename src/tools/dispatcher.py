@@ -88,6 +88,7 @@ async def dispatch_tool(tool_name: str, tool_input: dict) -> str:
     try:
         if settings.is_production is True and _tool_user_id.get():
             from src.security.sessions import check_tool_authority
+
             await check_tool_authority(_tool_user_id.get())
         result = await _dispatch(tool_name, tool_input)
         if settings.is_production is True and _tool_user_id.get():
@@ -197,9 +198,7 @@ async def _resolve_single_account(
                 "available": False,
                 "broker": broker,
                 "capability": capability,
-                "error": (
-                    "The requested brokerage account was not found or is inactive for this user."
-                ),
+                "error": ("The requested brokerage account was not found or is inactive for this user."),
             }
         return None, capability_unavailable(broker, capability)
     if len(accounts) > 1 and not account_id:
@@ -249,7 +248,10 @@ async def _dispatch_broker_read(name: str, inp: dict) -> object:
         return error
     if name == "get_account_info":
         return await broker_query_work.arun(
-            get_account_info, broker=broker, account=account, timeout=_READ_TIMEOUT_SECONDS,
+            get_account_info,
+            broker=broker,
+            account=account,
+            timeout=_READ_TIMEOUT_SECONDS,
         )
     return await broker_query_work.arun(
         get_trade_history,
@@ -268,11 +270,7 @@ async def _is_daily_halted() -> bool:
     try:
         user_id = _tool_user_id.get()
         today = datetime.now(UTC).strftime("%Y-%m-%d")
-        user_filter = (
-            DailyPnL.user_id == user_id
-            if user_id
-            else DailyPnL.user_id.is_(None)
-        )
+        user_filter = DailyPnL.user_id == user_id if user_id else DailyPnL.user_id.is_(None)
         async with async_session() as session:
             result = await session.execute(
                 select(DailyPnL).where(
@@ -283,10 +281,7 @@ async def _is_daily_halted() -> bool:
             record = result.scalar_one_or_none()
             if inspect.isawaitable(record):
                 record = await record
-            return bool(
-                record is not None
-                and getattr(record, "auto_trading_halted", False) is True
-            )
+            return bool(record is not None and getattr(record, "auto_trading_halted", False) is True)
     except Exception as exc:
         # A safety control must fail closed.  A temporary database outage must
         # never turn into permission to trade without a loss-limit check.
@@ -299,11 +294,7 @@ async def _check_and_enforce_daily_limit(realized_delta_usd: float) -> None:
     try:
         user_id = _tool_user_id.get()
         today = datetime.now(UTC).strftime("%Y-%m-%d")
-        user_filter = (
-            DailyPnL.user_id == user_id
-            if user_id
-            else DailyPnL.user_id.is_(None)
-        )
+        user_filter = DailyPnL.user_id == user_id if user_id else DailyPnL.user_id.is_(None)
         async with async_session() as session:
             result = await session.execute(
                 select(DailyPnL).where(
@@ -378,8 +369,7 @@ def _validate_trade_input(inp: dict) -> tuple[dict | None, str | None]:
     asset_type = str(inp.get("asset_type", "")).lower().strip()
     if not asset_type:
         has_option_fields = any(
-            inp.get(field) not in (None, "")
-            for field in ("option_expiry", "option_strike", "option_right")
+            inp.get(field) not in (None, "") for field in ("option_expiry", "option_strike", "option_right")
         )
         if has_option_fields:
             asset_type = "option"
@@ -408,10 +398,7 @@ def _validate_trade_input(inp: dict) -> tuple[dict | None, str | None]:
             return None, "option_strike must be a positive finite number"
         if option_right not in {"C", "P"}:
             return None, "option_right must be 'C' or 'P'"
-    elif any(
-        inp.get(field) not in (None, "")
-        for field in ("option_expiry", "option_strike", "option_right")
-    ):
+    elif any(inp.get(field) not in (None, "") for field in ("option_expiry", "option_strike", "option_right")):
         return None, "option fields are only valid when asset_type='option'"
 
     estimated_notional = inp.get("estimated_notional_usd")
@@ -633,10 +620,7 @@ async def _execute_trade(inp: dict) -> dict:
         }
 
     # AUTO mode — check safety guards before executing
-    if (
-        settings.auto_allowed_symbols_set
-        and trade["symbol"] not in settings.auto_allowed_symbols_set
-    ):
+    if settings.auto_allowed_symbols_set and trade["symbol"] not in settings.auto_allowed_symbols_set:
         return {
             "blocked": True,
             "reason": f"{trade['symbol']} is not in the auto-trading allowed symbols list.",
@@ -660,8 +644,7 @@ async def _confirm_trade(inp: dict) -> dict:
     """A tool call, including a same-session token, is not a human approval."""
     return {
         "blocked": True,
-        "reason": ("Independent authenticated human approval is required; "
-                   "tool confirmation is disabled."),
+        "reason": ("Independent authenticated human approval is required; tool confirmation is disabled."),
         "reason_code": "HUMAN_APPROVAL_REQUIRED",
     }
 
@@ -684,9 +667,7 @@ def _route_order(
         return {"blocked": True, "reason": "External broker execution is not authorized."}
     if broker == "alpaca":
         if account is None:
-            return alpaca_tool.submit_alpaca_order(
-                symbol, side, quantity, order_type, limit_price, stop_price
-            )
+            return alpaca_tool.submit_alpaca_order(symbol, side, quantity, order_type, limit_price, stop_price)
         return alpaca_tool.submit_alpaca_order(
             symbol, side, quantity, order_type, limit_price, stop_price, account=account
         )
@@ -719,20 +700,12 @@ def _route_order(
         )
     if broker == "coinbase":
         if account is None:
-            return coinbase.submit_coinbase_order(
-                symbol, side, quantity, order_type, limit_price
-            )
-        return coinbase.submit_coinbase_order(
-            symbol, side, quantity, order_type, limit_price, account=account
-        )
+            return coinbase.submit_coinbase_order(symbol, side, quantity, order_type, limit_price)
+        return coinbase.submit_coinbase_order(symbol, side, quantity, order_type, limit_price, account=account)
     if broker == "binance":
         if account is None:
-            return binance_tool.submit_binance_order(
-                symbol, side, quantity, order_type, limit_price
-            )
-        return binance_tool.submit_binance_order(
-            symbol, side, quantity, order_type, limit_price, account=account
-        )
+            return binance_tool.submit_binance_order(symbol, side, quantity, order_type, limit_price)
+        return binance_tool.submit_binance_order(symbol, side, quantity, order_type, limit_price, account=account)
     return {"error": f"Unknown broker: {broker}"}
 
 

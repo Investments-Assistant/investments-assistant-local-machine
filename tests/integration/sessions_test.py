@@ -46,9 +46,7 @@ async def test_logout_revocation_survives_new_session_and_does_not_cross_users(d
     other = await fixture_user(db_session)
     now = datetime.now(UTC)
     await assert_active(db_session, owner.id, token="fixture-token", issued_at=now)
-    await revoke(
-        db_session, user_id=owner.id, token="fixture-token", expires_at=now + timedelta(minutes=30)
-    )
+    await revoke(db_session, user_id=owner.id, token="fixture-token", expires_at=now + timedelta(minutes=30))
     await db_session.flush()
     owner_id, other_id = owner.id, other.id
     db_session.expire_all()  # force persisted reads, no in-memory revocation registry
@@ -99,9 +97,7 @@ async def test_http_rejects_revoked_and_inactive_account(db_session):
         patch("src.db.database.async_session", factory),
     ):
         token = create_session(owner.username, owner.id)
-        async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="https://fixture"
-        ) as client:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="https://fixture") as client:
             client.cookies.set("ia_session", token)
             assert (await client.get("/private")).status_code == 200
             owner.is_active = False

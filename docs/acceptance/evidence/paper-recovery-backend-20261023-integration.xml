@@ -14,7 +14,7 @@ expected_exit = 0
         import json
         import uuid
         from pathlib import Path
-    
+
         root = Path(__file__).resolve().parents[2]
         output = root / ".qa" / ("soak-cli-" + uuid.uuid4().hex)
         process = await asyncio.create_subprocess_exec(
@@ -58,7 +58,7 @@ E             raise RuntimeError(code)
 E         RuntimeError: CLOCK_DISCONTINUITY
 E         ')
 E       assert 'FAILED' == 'SMOKE_PASS'
-E         
+E
 E         - SMOKE_PASS
 E         + FAILED
 

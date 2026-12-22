@@ -74,9 +74,7 @@ def get_binance_positions(account: BrokerAccountConfig | None = None) -> list[di
     return result.get("balances", [])
 
 
-def get_binance_orders(
-    symbol: str | None = None, account: BrokerAccountConfig | None = None
-) -> list[dict]:
+def get_binance_orders(symbol: str | None = None, account: BrokerAccountConfig | None = None) -> list[dict]:
     if not _configured(account):
         return [_not_configured(account)]
     try:

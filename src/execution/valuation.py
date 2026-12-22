@@ -79,9 +79,7 @@ async def capture_valuation(session, *, user_id, account_id, snapshot_key):
     held = [(key, position) for key, position in ledger.positions.items() if position.quantity]
     if len(held) > MAX_POSITIONS:
         raise PolicyDenied("VALUATION_POSITION_CAPACITY")
-    instrument_ids = {key[1] for key, _ in held} | {
-        row["instrument_id"] for row in checked["reconciled_executions"]
-    }
+    instrument_ids = {key[1] for key, _ in held} | {row["instrument_id"] for row in checked["reconciled_executions"]}
     quotes = (
         await session.scalars(
             select(SimulatorInstrument).where(
@@ -134,8 +132,11 @@ async def capture_valuation(session, *, user_id, account_id, snapshot_key):
     value = sum((Decimal(row["market_value"]) for row in rows), Decimal(0))
     basis = sum((Decimal(row["cost_basis"]) for row in rows), Decimal(0))
     allocations = {}
-    for allocation in sorted(set(ledger.realized_by_allocation) | set(ledger.dividend_gross_by_allocation)
-                              | set(ledger.dividend_receivables_by_allocation)):
+    for allocation in sorted(
+        set(ledger.realized_by_allocation)
+        | set(ledger.dividend_gross_by_allocation)
+        | set(ledger.dividend_receivables_by_allocation)
+    ):
         allocations[allocation] = dict(
             realized=str(ledger.realized_by_allocation.get(allocation, Decimal(0))),
             unrealized=str(
@@ -155,8 +156,9 @@ async def capture_valuation(session, *, user_id, account_id, snapshot_key):
             continue
         if quote.currency == account.currency and rate != 1:
             continue
-        fx_marks[instrument_id] = dict(source_currency=quote.currency, fx_to_base=str(rate),
-                                       as_of=quote.as_of.isoformat())
+        fx_marks[instrument_id] = dict(
+            source_currency=quote.currency, fx_to_base=str(rate), as_of=quote.as_of.isoformat()
+        )
     payload = dict(
         allocations=allocations,
         schema=3,
@@ -229,8 +231,9 @@ async def period_performance(session, *, user_id, account_id, start, end):
 
     flows, realized, unrealized = change("net_external_flows"), change("realized"), change("unrealized")
     cash_income = change("dividend_gross") - change("dividend_withholding")
-    receivable_change = (Decimal(closing.get("dividend_receivable", "0"))
-                         - Decimal(opening.get("dividend_receivable", "0")))
+    receivable_change = Decimal(closing.get("dividend_receivable", "0")) - Decimal(
+        opening.get("dividend_receivable", "0")
+    )
     income = cash_income + receivable_change
     pnl = change("equity") - flows
     if pnl != realized + unrealized + income:

@@ -44,9 +44,14 @@ def allocation_inventory(ledger, orders, allocations):
             claimed = reserved.get(key, Decimal(0))
             if claimed > owned:
                 raise ValueError("INVENTORY_OVERRESERVED")
-            rows.append({
-                "allocation_id": key[0], "instrument_id": key[1],
-                "quantity": str(owned), "cost_basis": str(position.cost_basis if position else Decimal(0)),
-                "reserved_quantity": str(claimed), "available_quantity": str(owned - claimed),
-            })
+            rows.append(
+                {
+                    "allocation_id": key[0],
+                    "instrument_id": key[1],
+                    "quantity": str(owned),
+                    "cost_basis": str(position.cost_basis if position else Decimal(0)),
+                    "reserved_quantity": str(claimed),
+                    "available_quantity": str(owned - claimed),
+                }
+            )
         return rows

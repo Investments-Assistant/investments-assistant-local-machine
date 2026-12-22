@@ -60,9 +60,7 @@ async def _bootstrap_auth_user() -> None:
     from src.db.models import User
 
     async with async_session() as session:
-        result = await session.execute(
-            select(User).where(User.username_matches(settings.auth_username))
-        )
+        result = await session.execute(select(User).where(User.username_matches(settings.auth_username)))
         user = result.scalar_one_or_none()
         if user is None:
             user = User(

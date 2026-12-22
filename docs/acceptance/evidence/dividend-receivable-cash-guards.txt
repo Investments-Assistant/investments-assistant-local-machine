@@ -16,7 +16,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x73d96ad1c1
     async def test_receivable_cannot_fund_order_or_cross_account_settlement(db_session):
         from src.execution.account_events import record_cash_flow
         from tests.integration.execution_test import proposal, confirmation
-    
+
         ids, account, _ = await owned(db_session)
         other, _, _ = await owned(db_session)
         earned = await earn(db_session, ids)
@@ -32,8 +32,8 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x73d96ad1c1
 >           proposed = await proposal(db_session, ids, quantity="0.004")
                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/dividend_receipts_test.py:195: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/dividend_receipts_test.py:195:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/integration/execution_test.py:75: in proposal
     return await propose(
 src/execution/numeric.py:20: in asynchronous
@@ -45,7 +45,7 @@ src/execution/service.py:104: in propose
 src/execution/numeric.py:27: in synchronous
     return function(*args, **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 account = <src.execution.models.SimulatorAccount object at 0x73d96ab83170>
 instrument = <src.execution.models.SimulatorInstrument object at 0x73d96ad62540>
@@ -100,7 +100,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x73d96ad1c1
     async def test_receivable_cannot_fund_order_or_cross_account_settlement(db_session):
         from src.execution.account_events import record_cash_flow
         from tests.integration.execution_test import proposal, confirmation
-    
+
         ids, account, _ = await owned(db_session)
         other, _, _ = await owned(db_session)
         earned = await earn(db_session, ids)

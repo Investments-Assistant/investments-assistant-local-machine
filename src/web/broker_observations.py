@@ -45,8 +45,9 @@ async def owner(request):
 async def start_capture(account_id: str, body: CaptureInput, request: Request):
     user_id = await owner(request)
     try:
-        return await capture_control.start(user_id=user_id, account_id=account_id,
-                                           duration_seconds=body.duration_seconds)
+        return await capture_control.start(
+            user_id=user_id, account_id=account_id, duration_seconds=body.duration_seconds
+        )
     except PolicyDenied as exc:
         raise HTTPException(409, detail={"reason_code": exc.code}) from None
     except Exception:

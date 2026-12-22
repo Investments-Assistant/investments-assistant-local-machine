@@ -19,13 +19,16 @@ def remove_bootstrap_environment(monkeypatch):
     monkeypatch.delenv("AUTH_USERNAME_BASE64", raising=False)
 
 
-@pytest.mark.parametrize("username", [
-    "Luís çãáé| ' \" € @ # $ ${HOME} \\",
-    "  leading and trailing  ",
-    "   ",
-    "áçã€" * 10000,
-    "e\u0301",
-])
+@pytest.mark.parametrize(
+    "username",
+    [
+        "Luís çãáé| ' \" € @ # $ ${HOME} \\",
+        "  leading and trailing  ",
+        "   ",
+        "áçã€" * 10000,
+        "e\u0301",
+    ],
+)
 def test_legacy_plain_and_base64_config_preserve_exact_username(username):
     plain = Settings(_env_file=None, auth_username=username)
     assert plain.auth_username == username
@@ -68,7 +71,7 @@ def test_hash_cli_preserves_literal_username_and_password(monkeypatch, capsys):
 
 
 def test_user_cli_preserves_exact_arguments_without_echoing_login(monkeypatch, capsys):
-    username = "  çã| \"$#\\  "
+    username = '  çã| "$#\\  '
     password = " p "
     create = AsyncMock(return_value=0)
     monkeypatch.setattr(create_user.sys, "argv", ["create_user.py", "--username", username])

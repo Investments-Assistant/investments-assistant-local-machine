@@ -16,7 +16,10 @@ def test_references_missing_files_and_interrupted_publication_are_distinct(tmp_p
     assert result["status"] == "observed"
     assert result["missing_reference_count"] == 1
     assert sorted(item["category"] for item in result["files"]) == [
-        "referenced", "unmanaged", "unreferenced", "unreferenced"
+        "referenced",
+        "unmanaged",
+        "unreferenced",
+        "unreferenced",
     ]
     assert result["deletion_authorized"] is False
     assert result["consistency"] == "non_atomic_observation"
@@ -56,9 +59,7 @@ def test_truncation_never_claims_complete_missing_references(tmp_path, limited):
 
 
 def test_outside_reference_missing_root_and_clock_anomaly_fail_partial(tmp_path):
-    assert inventory_reports(tmp_path, [str(tmp_path.parent / "outside.pdf")])["reasons"] == [
-        "REFERENCE_OUTSIDE_ROOT"
-    ]
+    assert inventory_reports(tmp_path, [str(tmp_path.parent / "outside.pdf")])["reasons"] == ["REFERENCE_OUTSIDE_ROOT"]
     assert inventory_reports(tmp_path / "missing", [])["status"] == "partial"
     target = tmp_path / "report_future.pdf"
     target.write_bytes(b"fixture")

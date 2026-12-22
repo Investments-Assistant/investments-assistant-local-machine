@@ -54,9 +54,7 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
     async with async_session.begin() as session:
         lease = await acquire(session, user_id=user_id, name=name, lease_seconds=180)
         if lease is None:
-            prior = await session.scalar(
-                select(JobLease).where(JobLease.user_id == user_id, JobLease.name == name)
-            )
+            prior = await session.scalar(select(JobLease).where(JobLease.user_id == user_id, JobLease.name == name))
             return {
                 "status": "retry_wait" if prior and prior.failure_code else "leased_or_not_due",
                 "error_code": prior.failure_code if prior else None,
@@ -81,17 +79,13 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
         if failures:
             raise PublicFetchError(
                 "SOURCE_BATCH_INCOMPLETE",
-                retry_after=max(
-                    (failure.get("retry_after") or 0 for failure in failures), default=0
-                ),
+                retry_after=max((failure.get("retry_after") or 0 for failure in failures), default=0),
             )
         status = response.status if response else 200
         if status == 304 and (not previous.get("validated_at") or not headers):
             raise PublicFetchError("UNEXPECTED_NOT_MODIFIED")
         async with async_session.begin() as session:
-            row = await session.scalar(
-                select(JobLease).where(JobLease.id == lease[0]).with_for_update()
-            )
+            row = await session.scalar(select(JobLease).where(JobLease.id == lease[0]).with_for_update())
             now = await session.scalar(select(func.clock_timestamp()))
             if row.token != lease[1] or row.leased_at is None or row.leased_at > now or row.lease_until <= now:
                 raise PolicyDenied("STALE_JOB_LEASE")
@@ -99,7 +93,10 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
             if source_policy(config.settings, identity).fingerprint != policy.fingerprint:
                 raise PolicyDenied("SOURCE_POLICY_CHANGED_DURING_FETCH")
             inserted = await ingest_articles(
-                articles, db_session=session, source_policy=policy, source_identity=identity,
+                articles,
+                db_session=session,
+                source_policy=policy,
+                source_identity=identity,
             )
             metadata = response.headers if response else {}
             checkpoint = {
@@ -109,8 +106,7 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
                 "failures": 0,
                 "fetched": len(articles),
                 "inserted": inserted,
-                "etag": validator(metadata.get("etag"))
-                or (previous.get("etag") if status == 304 else None),
+                "etag": validator(metadata.get("etag")) or (previous.get("etag") if status == 304 else None),
                 "last_modified": validator(metadata.get("last-modified"))
                 or (previous.get("last_modified") if status == 304 else None),
             }
@@ -135,9 +131,7 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
         if not code.replace("_", "").isalnum() or len(code) > 64:
             code = "NEWS_SOURCE_FAILED"
         async with async_session.begin() as session:
-            row = await session.scalar(
-                select(JobLease).where(JobLease.id == lease[0]).with_for_update()
-            )
+            row = await session.scalar(select(JobLease).where(JobLease.id == lease[0]).with_for_update())
             now = await session.scalar(select(func.clock_timestamp()))
             if row.token != lease[1] or row.leased_at is None or row.leased_at > now or row.lease_until <= now:
                 return {
@@ -154,9 +148,7 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
                 lease_id=lease[0],
                 token=lease[1],
                 checkpoint={},
-                interval_seconds=min(
-                    86400, max(300 * 2 ** (failures - 1), getattr(exc, "retry_after", None) or 0)
-                ),
+                interval_seconds=min(86400, max(300 * 2 ** (failures - 1), getattr(exc, "retry_after", None) or 0)),
                 failure_code=code,
             )
             await emit(
@@ -192,18 +184,13 @@ async def run_sources(*, user_id, days_back=1):
 
         async def rss(source, url):
             async def fetch(headers):
-                return await source_work.arun(
-                    fetch_rss_source, source, url, headers=headers, timeout=25
-                )
+                return await source_work.arun(fetch_rss_source, source, url, headers=headers, timeout=25)
 
             return await run_source(user_id, "rss:" + url, fetch, interval_seconds=interval)
 
-        results.extend(
-            await asyncio.gather(*(rss(source, url) for source, url in feeds[offset : offset + 2]))
-        )
+        results.extend(await asyncio.gather(*(rss(source, url) for source, url in feeds[offset : offset + 2])))
     adapters = [
-        ("scrape:" + target[1], lambda selected=target: fetch_scraped(targets=[selected]))
-        for target in _SCRAPE_TARGETS
+        ("scrape:" + target[1], lambda selected=target: fetch_scraped(targets=[selected])) for target in _SCRAPE_TARGETS
     ]
     if config.settings.news_api_adapters_enabled and config.settings.guardian_api_key:
         adapters.extend(
@@ -221,12 +208,13 @@ async def run_sources(*, user_id, days_back=1):
         results.append(await run_source(user_id, name, batch, interval_seconds=interval))
     failures = [result for result in results if result["status"] in {"failed", "retry_wait", "blocked"}]
     return {
-        "status": "blocked" if results and all(r["status"] == "blocked" for r in results)
-        else "partial_failure" if failures else "complete",
+        "status": "blocked"
+        if results and all(r["status"] == "blocked" for r in results)
+        else "partial_failure"
+        if failures
+        else "complete",
         "fetched": sum(result["fetched"] for result in results),
         "inserted": sum(result["inserted"] for result in results),
         "source_failures": failures,
-        "sources_not_due": sum(
-            result["status"] in {"leased_or_not_due", "retry_wait"} for result in results
-        ),
+        "sources_not_due": sum(result["status"] in {"leased_or_not_due", "retry_wait"} for result in results),
     }

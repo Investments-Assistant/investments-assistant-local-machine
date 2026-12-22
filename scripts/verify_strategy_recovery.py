@@ -116,9 +116,7 @@ async def main():
         try:
             async with async_sessionmaker(restored_engine)() as session:
                 assert await session.scalar(text("SELECT current_database()")) == target
-                assert await session.scalar(
-                    text("SELECT version_num FROM alembic_version")
-                ) == "0020_broker_submission"
+                assert await session.scalar(text("SELECT version_num FROM alembic_version")) == "0020_broker_submission"
                 retained = await session.get(StrategyDecision, decision_id)
                 assert retained.evidence_hash == evidence_hash == digest(retained.evidence)
                 assert retained.evidence["result"]["status"] == "no_trade"

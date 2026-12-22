@@ -17,7 +17,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x72126a95d8
         from src.execution.autonomy import run_tick
         from src.execution.models import SimulatorInstrument, SimulatorOrder
         from src.execution.service import record_fill
-    
+
         args = await prepare(db_session)
         await approve_mandate(db_session, **args, human_event=True)
         mandate = await db_session.get(SimulatorMandate, args["mandate_id"])
@@ -55,7 +55,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x72126a95d8
         assert account.halted and account.halt_reason == "MARKED_LOSS_LIMIT"
 >       assert account.mandate["risk_observation"]["daily_pnl"] == "-50.1000000000000000000000000000"
 E       AssertionError: assert '-50.10000000...0000000000000' == '-50.10000000...0000000000000'
-E         
+E
 E         - -50.1000000000000000000000000000
 E         ?                              ---
 E         + -50.1000000000000000000000000

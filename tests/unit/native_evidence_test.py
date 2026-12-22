@@ -15,33 +15,72 @@ async def test_oversized_native_result_preserves_event_and_returns_structured_co
     serialized = json.dumps(payload, ensure_ascii=False)
     dispatch = AsyncMock(return_value=serialized)
     monkeypatch.setattr(client, "dispatch_tool", dispatch)
-    monkeypatch.setattr(client, "settings", Settings(_env_file=None, llm_native_tool_calling=True,
-                        agent_max_tokens=128, agent_max_tool_rounds=2, agent_max_tool_result_chars=1000))
+    monkeypatch.setattr(
+        client,
+        "settings",
+        Settings(
+            _env_file=None,
+            llm_native_tool_calling=True,
+            agent_max_tokens=128,
+            agent_max_tool_rounds=2,
+            agent_max_tool_result_chars=1000,
+        ),
+    )
     calls = 0
 
     async def completion(messages, tools, max_tokens=None, response_schema=None, preserve_context=False):
         nonlocal calls
         if response_schema:
-            yield {"choices": [{"delta": {"content": json.dumps({
-                "status": "abstain", "observations": [], "missing_data": ["price_context"]
-            })}, "finish_reason": "stop"}]}
+            yield {
+                "choices": [
+                    {
+                        "delta": {
+                            "content": json.dumps(
+                                {"status": "abstain", "observations": [], "missing_data": ["price_context"]}
+                            )
+                        },
+                        "finish_reason": "stop",
+                    }
+                ]
+            }
             return
         calls += 1
         if calls == 1:
-            yield {"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "fixture-budget",
-                   "function": {"name": "get_latest_news", "arguments": "{}"}}]},
-                   "finish_reason": "tool_calls"}]}
+            yield {
+                "choices": [
+                    {
+                        "delta": {
+                            "tool_calls": [
+                                {
+                                    "index": 0,
+                                    "id": "fixture-budget",
+                                    "function": {"name": "get_latest_news", "arguments": "{}"},
+                                }
+                            ]
+                        },
+                        "finish_reason": "tool_calls",
+                    }
+                ]
+            }
         else:
             evidence = json.loads(next(m["content"] for m in reversed(messages) if m["role"] == "tool"))
             assert evidence["status"] == "evidence_budget_exceeded"
             assert evidence["original_characters"] == len(serialized)
             assert "articles" not in evidence
-            yield {"choices": [{"delta": {"content": "Narrow the news request to fit the evidence budget."},
-                                "finish_reason": "stop"}]}
+            yield {
+                "choices": [
+                    {
+                        "delta": {"content": "Narrow the news request to fit the evidence budget."},
+                        "finish_reason": "stop",
+                    }
+                ]
+            }
 
     local._stream_completion = completion
-    events = [event async for event in local.stream_response(
-        [{"role": "user", "content": "Show latest stored news."}], "fixture")]
+    events = [
+        event
+        async for event in local.stream_response([{"role": "user", "content": "Show latest stored news."}], "fixture")
+    ]
     result = next(event for event in events if event["type"] == "tool_result")
     assert result["result"] == serialized
     assert json.loads(result["result"]) == payload

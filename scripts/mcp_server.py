@@ -46,9 +46,7 @@ def _to_mcp_tools(definitions: list[dict]) -> list:
     ]
 
 
-async def _call_tool(
-    base_url: str, tool_name: str, arguments: dict, verify_ssl: bool, auth_token: str
-) -> str:
+async def _call_tool(base_url: str, tool_name: str, arguments: dict, verify_ssl: bool, auth_token: str) -> str:
     """POST to the Pi's /api/tools/invoke and return the raw result string."""
     async with httpx.AsyncClient(verify=verify_ssl, timeout=60.0) as client:
         headers = {"Authorization": f"Bearer {auth_token}"} if auth_token else {}

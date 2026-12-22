@@ -19,26 +19,26 @@ persisted_halted = False, persisted_orders = [], rejected = True
         persisted = {"halted": persisted_halted, "orders": persisted_orders}
         calls, terminated = [], []
         process = SimpleNamespace(poll=lambda: None)
-    
+
         def response(payload=None):
             return SimpleNamespace(
                 status_code=200, raise_for_status=lambda: None,
                 json=lambda: dict(payload or {}),
             )
-    
+
         class Client:
             def __init__(self):
                 self.headers = {}
                 self.cookies = {"ia_csrf": "synthetic"}
                 self.closed = False
-    
+
             def get(self, path, **_kwargs):
                 calls.append(("GET", path))
                 if path == "/api/health":
                     return response()
                 assert path == account_path
                 return response(persisted)
-    
+
             def post(self, path, **_kwargs):
                 calls.append(("POST", path))
                 if path == account_path + "/halt":
@@ -47,10 +47,10 @@ persisted_halted = False, persisted_orders = [], rejected = True
                     return response(persisted)
                 assert path == "/api/auth/login"
                 return response()
-    
+
             def close(self):
                 self.closed = True
-    
+
         client = Client()
         monkeypatch.setattr(soak.subprocess, "Popen", lambda *args, **kwargs: process)
         monkeypatch.setattr(soak.httpx, "Client", lambda **kwargs: client)
@@ -81,26 +81,26 @@ persisted_halted = True, persisted_orders = [], rejected = False
         persisted = {"halted": persisted_halted, "orders": persisted_orders}
         calls, terminated = [], []
         process = SimpleNamespace(poll=lambda: None)
-    
+
         def response(payload=None):
             return SimpleNamespace(
                 status_code=200, raise_for_status=lambda: None,
                 json=lambda: dict(payload or {}),
             )
-    
+
         class Client:
             def __init__(self):
                 self.headers = {}
                 self.cookies = {"ia_csrf": "synthetic"}
                 self.closed = False
-    
+
             def get(self, path, **_kwargs):
                 calls.append(("GET", path))
                 if path == "/api/health":
                     return response()
                 assert path == account_path
                 return response(persisted)
-    
+
             def post(self, path, **_kwargs):
                 calls.append(("POST", path))
                 if path == account_path + "/halt":
@@ -109,10 +109,10 @@ persisted_halted = True, persisted_orders = [], rejected = False
                     return response(persisted)
                 assert path == "/api/auth/login"
                 return response()
-    
+
             def close(self):
                 self.closed = True
-    
+
         client = Client()
         monkeypatch.setattr(soak.subprocess, "Popen", lambda *args, **kwargs: process)
         monkeypatch.setattr(soak.httpx, "Client", lambda **kwargs: client)
@@ -132,7 +132,7 @@ persisted_halted = True, persisted_orders = [], rejected = False
             ("GET", account_path),
         ]
 E       AssertionError: assert [('GET', '/ap.../auth/login')] == [('GET', '/ap...sisted-halt')]
-E         
+E
 E         Right contains one more item: ('GET', '/api/simulator/accounts/synthetic-persisted-halt')
 E         Use -v to get more diff
 
@@ -158,26 +158,26 @@ rejected = True
         persisted = {"halted": persisted_halted, "orders": persisted_orders}
         calls, terminated = [], []
         process = SimpleNamespace(poll=lambda: None)
-    
+
         def response(payload=None):
             return SimpleNamespace(
                 status_code=200, raise_for_status=lambda: None,
                 json=lambda: dict(payload or {}),
             )
-    
+
         class Client:
             def __init__(self):
                 self.headers = {}
                 self.cookies = {"ia_csrf": "synthetic"}
                 self.closed = False
-    
+
             def get(self, path, **_kwargs):
                 calls.append(("GET", path))
                 if path == "/api/health":
                     return response()
                 assert path == account_path
                 return response(persisted)
-    
+
             def post(self, path, **_kwargs):
                 calls.append(("POST", path))
                 if path == account_path + "/halt":
@@ -186,10 +186,10 @@ rejected = True
                     return response(persisted)
                 assert path == "/api/auth/login"
                 return response()
-    
+
             def close(self):
                 self.closed = True
-    
+
         client = Client()
         monkeypatch.setattr(soak.subprocess, "Popen", lambda *args, **kwargs: process)
         monkeypatch.setattr(soak.httpx, "Client", lambda **kwargs: client)

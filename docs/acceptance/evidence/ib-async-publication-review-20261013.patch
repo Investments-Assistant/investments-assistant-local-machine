@@ -17,20 +17,20 @@ index 6c1608c..75cdb9d 100644
  | Jobs and notifications | scheduler/jobs.py | Implemented and tested: scoped leases, in-app coherent latest-evidence dedup/ack and bounded local delivery recovery, bounded simulation/PDF workers, short restart/model contention smoke and0018 clock/token fencing tests; 24-hour observation and OS/Docker interruption pending (SOAK.md) |
 -| Container/network/CI | Dockerfile, docker-compose.yml, .github/workflows | CPU build path retained; manual x86_64 validation replaces automatic Pi deployment; Docker host build blocked by daemon availability |
 +| Container/network/CI | Dockerfile, docker-compose.yml, .github/workflows | CPU build path retained; manual x86_64 validation replaces automatic Pi deployment; updated ib_async image build and isolated non-root import smoke pass (`evidence/container-build-ibasync-20261013.txt`) |
- 
+
  ## Authority and data separation
- 
+
 @@ -34,7 +34,7 @@ no simulator order can reach a broker SDK.
- 
+
  The external SDK write boundary is closed in `execution/external.py`. A configuration
  flag, model schema, port 4002, test success, or six-share SPYL example grants no write
 -capability. Direct ib_insync and the HTTP MCP bridge are separate layers; ChatGPT
 +capability. Direct ib_async and the HTTP MCP bridge are separate layers; ChatGPT
  connector credentials are neither discovered nor reused by this application.
- 
+
  IBKR readonly calls bind an actual managed account and preserve contract/currency
 @@ -46,8 +46,8 @@ account evidence remain required before external writes could be considered.
- 
+
  - [IBKR API](https://www.interactivebrokers.com/docs/tws-api/doc/introduction)
  - [IBKR order placement](https://www.interactivebrokers.com/campus/trading-lessons/python-placing-orders/)
 -- [ib_insync API and event semantics](https://ib-insync.readthedocs.io/api.html)
@@ -47,7 +47,7 @@ index 8636c00..144bbf1 100644
 @@ -42,6 +42,13 @@ do not establish a paper/live response field for this adapter's handshake. The
  external-paper gate therefore still needs separately authorized account/environment
  verification; no local fixture result is substituted for that observation.
- 
+
 +Rechecked 2026-10-13 against the current connection documentation: `isConnected()`
 +reports socket/API connection state, while the initial handshake returns accessible
 +account IDs and `nextValidId` is the documented signal that setup is complete before
@@ -72,7 +72,7 @@ index 8636c00..144bbf1 100644
  broker-refresh-authority.txt (12PASS). Continuous subscriptions, complete external
  reconciliation, execution authority and observed external-paper acceptance are
  still incomplete; this journal alone does not satisfy L04 or L15.
- 
+
 +## Maintained IBKR client decision (2026-10-13)
 +
 +Current [IBKR third-party package guidance](https://www.interactivebrokers.com/docs/tws-api/doc/third-party-api-platforms/non-standard-tws-api-languages-and-packages/ib-insync-and-ib-async)
@@ -97,7 +97,7 @@ index 8636c00..144bbf1 100644
  It never adds conflicting/corrected quantities as extra fills. A paired window is
 @@ -97,7 +124,7 @@ EUR/USD without FX. Missing cash is incomplete, not zero. Duplicate contract or
  currency rows are rejected rather than silently overwritten.
- 
+
  [IBKR per-currency prefixes](https://www.interactivebrokers.com/docs/tws-api/doc/tws-settings/per-currency-account-value-prefix)
 -explain the optional $LEDGER- namespace. The installed ib_insync0.9.86
 +explain the optional $LEDGER- namespace. The installed ib_async2.1.0
@@ -113,7 +113,7 @@ index 8636c00..144bbf1 100644
 +and [maintained ib_async API](https://github.com/ib-api-reloaded/ib_async)
 +were also consulted. The dependency migration is described above; no broker
 +connection or order was made.
- 
+
  Evidence: `broker-order-review-reproduction.txt`4FAIL exposed ignored order evidence;
  `broker-order-review-verified.txt`41PASS3.66s includes marked PostgreSQL late-fill
 @@ -315,7 +343,7 @@ The finite coordinator stops on its next bounded drain, detaches callbacks,
@@ -123,7 +123,7 @@ index 8636c00..144bbf1 100644
 -ib_insync library has its own1102account-summary refresh behavior; this is not
 +ib_async library has its own1102account-summary refresh behavior; this is not
  external reconciliation or evidence of completed human reauthentication.
- 
+
  `broker-upstream-reproduction.txt` records4failing regressions before the fix.
 diff --git a/docs/acceptance/CONTAINERS.md b/docs/acceptance/CONTAINERS.md
 index 3af9b74..3fa3029 100644
@@ -132,7 +132,7 @@ index 3af9b74..3fa3029 100644
 @@ -6,6 +6,13 @@ The actual amd64 image build passed: `container-build-20261010-ad17fb8e.json`,
  Its source hashes and exported image digest are recorded. This is a local build;
  the remote workflow has not run against the uncommitted checkout.
- 
+
 +The current `ib_async==2.1.0` candidate also builds successfully as
 +`investment-assistant:local`; a network-disabled, non-root image smoke confirms
 +the package and read-only adapter imports. Evidence:
@@ -219,7 +219,7 @@ index 1680814..3f9d92c 100644
 +validation, checkpoint, and evidence changes remain dirty and are preserved.
 +No new commit or push is authorized for the current two-file soak-fixture fix.
 +Existing functionality is retained.
- 
+
  Sequence (continue while safe productive work remains):
  1. Reproduce authorization and numerical defects; fix deterministic boundaries.
 @@ -28,23 +29,29 @@ No aggregate gate is promoted solely on a subset of regression tests.
@@ -244,9 +244,9 @@ index 1680814..3f9d92c 100644
  | L15 External paper | BLOCKED | No explicit approved and verified paper account; no connection attempted |
 -| L16 Live readiness | BLOCKED | No versioned live mandate or accepted prerequisites; remains disabled |
 +| L16 Live readiness | PASS (NO-GO; safely disabled) | `.env` keeps `LIVE_TRADING_ENABLED=false`; external SDK writes are unconditionally denied. `tests/unit/acceptance_authority_test.py` passes 9/9, including a test that even a true live flag cannot authorize route/cancel. Evidence: [live-disabled gate](evidence/live-disabled-gate-20261013.txt). No live mandate or trading was created. |
- 
+
  ## Decision log
- 
+
 -- Keep direct adapter library while verifying its contracts; no unapproved migration.
 +- Use maintained `ib_async` 2.1.0 after current IBKR documentation confirmed
 +  `ib_insync` is based on a legacy TWS API release and no longer updated. Its
@@ -264,7 +264,7 @@ index 9a45846..e6992b9 100644
 +++ b/docs/acceptance/QUALITY.md
 @@ -1,11 +1,17 @@
  # Quality and dependency review — 2026-10-11
- 
+
 +Current status (2026-10-13): the user accepted the four reviewed findings. Sonar
 +records RESOLVED/WONTFIX and the quality gate is now OK, including 82.6% coverage.
 +These are accepted review decisions, not code fixes. The prior failed CI job is
@@ -275,10 +275,10 @@ index 9a45846..e6992b9 100644
  696 unit tests pass; its quality gate fails reliability3/security4/newcoverage56
  against unchanged thresholds1/1/80. Later test jobs are skipped. No remote issue
  has been dismissed and no threshold/exclusion was changed.
- 
+
 -## Pipeline correction prepared locally
 +## Published pipeline correction
- 
+
  Partial unit and integration scans previously overwrote the same branch analysis.
  Their early gates could prevent the combined coverage run from being reached.
 @@ -15,7 +21,9 @@ Standalone unit/integration workflows now report their test tier only. Source:
@@ -289,13 +289,13 @@ index 9a45846..e6992b9 100644
 +The user approved the exact15-file bundle, published as cd049bf. Remote38185591707
 +unit, integration and Chromium/ingress jobs pass; combined1086 tests pass; the mandatory quality gate fails on four remaining
 +findings documented in SONAR_REVIEW.md.
- 
+
  ## Findings
- 
+
 @@ -50,11 +58,11 @@ regression passes. No application uses PyJWT to authenticate browser sessions;
  retained broker/MCP dependencies still warranted the update. Reference:
  [upstream empty-key advisory](https://github.com/jpadilla/pyjwt/security/advisories/GHSA-pxh4-856f-4h89).
- 
+
 -Fifteen packages have reviewed lock updates; 78 of 81 recorded alerts meet their
 -published patched-version floors. This is a local version comparison, not remote
 -alert closure. Backend/browser/build verification remains required for the final
@@ -316,18 +316,18 @@ index 9a45846..e6992b9 100644
 -not claims that upstream advisories or remote alerts are closed.
 +not claims that every upstream advisory is fixed. The later repository query
 +records80 automatic closures and1 remaining diskcache alert.
- 
+
  ## Clock evidence
- 
+
 @@ -81,7 +90,7 @@ clock-quality-probe.json captured a backward wall step1.3107s versus forward
  monotonic0.0104s. This supports a clock-related explanation but does not establish
  the exact cause of every earlier failure. The later20.623s probe saw no jumps;
  browser-security-coverage-v2 passes. Production clock/lease safeguards remain
 -unchanged. The next backend run records clock movement for its entire duration.
 +unchanged. The following full backend run records six backward wall steps during211.4s.
- 
+
  ## Browser coverage
- 
+
 @@ -99,7 +108,7 @@ one integration cancellation/recovery case failsSTALE_JOB_LEASE. The concurrent
  clock monitor captured six backward steps~0.54–0.63s. No guard was relaxed.
  The final browser-security-coverage-v3 run passes all23flows on both viewports,
@@ -336,10 +336,10 @@ index 9a45846..e6992b9 100644
 +linecoverage82.68% includes measured browser routes; no remotequalityPASS claimed.
  A separate60s probe saw no regressions, which does not invalidate the earlier
  under-test clock failures. Reproduce bounded clock observations with:
- 
+
 @@ -108,6 +117,27 @@ under-test clock failures. Reproduce bounded clock observations with:
  ```
- 
+
  Use a new output filename. The command only reads time and writes its report; it
 -returns1 on backward wall steps. Docker rebuild remains pending because the
 -DockerDesktop Linuxengine pipe is unavailable. No trading, production deployment,
@@ -373,7 +373,7 @@ index 6b5e94e..6cfc06a 100644
 +++ b/poetry.lock
 @@ -1,5 +1,20 @@
  # This file is automatically @generated by Poetry 2.3.4 and should not be changed by hand.
- 
+
 +[[package]]
 +name = "aeventkit"
 +version = "2.1.0"
@@ -395,7 +395,7 @@ index 6b5e94e..6cfc06a 100644
 @@ -1282,21 +1297,6 @@ files = [
      {file = "diskcache-5.6.3.tar.gz", hash = "sha256:2c3a3fa2743d8535d832ec61c2054a1641f41775aa7c556758a109941e33e4fc"},
  ]
- 
+
 -[[package]]
 -name = "eventkit"
 -version = "1.0.3"
@@ -416,7 +416,7 @@ index 6b5e94e..6cfc06a 100644
  version = "4.13.2"
 @@ -1890,20 +1890,21 @@ files = [
  ]
- 
+
  [[package]]
 -name = "ib-insync"
 -version = "0.9.86"
@@ -433,18 +433,18 @@ index 6b5e94e..6cfc06a 100644
 +    {file = "ib_async-2.1.0-py3-none-any.whl", hash = "sha256:f6d8b991bdbd6dd38e700c61b3dced06ebe0f14be4e5263e2ef10ba10b88d434"},
 +    {file = "ib_async-2.1.0.tar.gz", hash = "sha256:6a03a87d6c06acacb0217a5bea60a8a168ecd5b5a7e86e1c73678d5b48cbc796"},
  ]
- 
+
  [package.dependencies]
 -eventkit = "*"
 -nest-asyncio = "*"
 +aeventkit = ">=2.1.0,<3.0.0"
 +nest_asyncio = "*"
 +tzdata = ">=2025.2,<2026.0"
- 
+
  [[package]]
  name = "idna"
 @@ -5023,14 +5024,14 @@ typing-extensions = ">=4.12.0"
- 
+
  [[package]]
  name = "tzdata"
 -version = "2026.1"
@@ -459,7 +459,7 @@ index 6b5e94e..6cfc06a 100644
 +    {file = "tzdata-2025.3-py2.py3-none-any.whl", hash = "sha256:06a47e5700f3081aab02b2e513160914ff0694bce9947d6b76ebd6bf57cfc5d1"},
 +    {file = "tzdata-2025.3.tar.gz", hash = "sha256:de39c2ca5dc7b0344f2eba86f49d614019d29f060fc4ebc8a417896a620b56a7"},
  ]
- 
+
  [[package]]
 @@ -5617,4 +5618,4 @@ mcp = ["mcp"]
  [metadata]
@@ -472,20 +472,20 @@ index f0bb420..ea53faf 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -71,7 +71,7 @@ lxml = ">=6.1.0"
- 
+
  # ── Brokerages ────────────────────────────────────────────────────────────────
  alpaca-py = ">=0.35.0"
 -ib_insync = ">=0.9.86"
 +ib_async = "==2.1.0"
  coinbase-advanced-py = ">=1.7.0"
  python-binance = ">=1.0.19"
- 
+
 diff --git a/src/execution/broker_stream.py b/src/execution/broker_stream.py
 index 186f099..515b4f7 100644
 --- a/src/execution/broker_stream.py
 +++ b/src/execution/broker_stream.py
 @@ -54,7 +54,7 @@ async def capture_observations(*, user_id, account_id, duration_seconds=60, batc
- 
+
          def drain(ib, actual, *, initial=False, final=False):
              if initial:
 -                from ib_insync import ExecutionFilter
@@ -500,7 +500,7 @@ index c65baf6..5764213 100644
 @@ -1,4 +1,4 @@
 -"""Explicit-account read-only IBKR adapter via ib_insync.
 +"""Explicit-account read-only IBKR adapter via the maintained ib_async package.
- 
+
  The worker owns its event loop and always disconnects. Live/paper writes remain
  unavailable pending independent external-account and durable broker acceptance.
 @@ -51,7 +51,7 @@ def _connection(account: BrokerAccountConfig | None):
@@ -509,16 +509,16 @@ index c65baf6..5764213 100644
      try:
 -        from ib_insync import IB
 +        from ib_async import IB
- 
+
          ib = IB()
          ib.RequestTimeout = 10
 @@ -221,7 +221,7 @@ def get_ibkr_orders(account: BrokerAccountConfig | None = None) -> list[dict]:
- 
+
  def qualify_stock(ib, *, symbol: str, exchange: str, currency: str) -> dict:
      """Explicit stock contract resolution; a symbol or port never selects a market."""
 -    from ib_insync import Stock
 +    from ib_async import Stock
- 
+
      if not symbol or not exchange or len(currency) != 3:
          raise ValueError("INCOMPLETE_CONTRACT")
 diff --git a/src/tools/brokers/ibkr_observations.py b/src/tools/brokers/ibkr_observations.py
@@ -527,11 +527,11 @@ index 02f9468..5b81606 100644
 +++ b/src/tools/brokers/ibkr_observations.py
 @@ -190,7 +190,7 @@ def collect_ibkr_observations(account):
      from src.tools.brokers.ibkr_session import ReadSessionWorker, route_read
- 
+
      def collect(ib, actual):
 -        from ib_insync import ExecutionFilter
 +        from ib_async import ExecutionFilter
- 
+
          if not ib.isConnected():
              raise PolicyDenied("BROKER_NOT_CONNECTED")
 diff --git a/tests/integration/broker_stream_test.py b/tests/integration/broker_stream_test.py
@@ -594,7 +594,7 @@ index 409f398..1737132 100644
 @@ -123,7 +123,7 @@ def test_snapshot_read_keeps_continuous_subscription_attached(monkeypatch):
      def connected(_):
          yield sdk, "synthetic"
- 
+
 -    monkeypatch.setitem(sys.modules, "ib_insync", SimpleNamespace(ExecutionFilter=lambda **_: "fixture-account-filter"))
 +    monkeypatch.setitem(sys.modules, "ib_async", SimpleNamespace(ExecutionFilter=lambda **_: "fixture-account-filter"))
      worker = ReadSessionWorker(selected, connection_factory=connected,
@@ -605,7 +605,7 @@ index 8a1ad8e..0818307 100644
 --- a/tests/unit/ibkr_session_test.py
 +++ b/tests/unit/ibkr_session_test.py
 @@ -133,7 +133,7 @@ def test_default_connection_owns_its_event_loop_and_disconnects_without_sdk_writ
- 
+
      sdk.connect, sdk.disconnect = connect, disconnect
      sdk.managedAccounts = lambda: ["SYNTHETIC-SESSION"]
 -    monkeypatch.setitem(sys.modules, "ib_insync", SimpleNamespace(IB=lambda: sdk))
@@ -615,7 +615,7 @@ index 8a1ad8e..0818307 100644
      try:
 @@ -215,7 +215,7 @@ def test_existing_snapshot_collector_runs_on_owned_session_and_removes_handlers(
              self.trace.append(("disconnect", threading.get_ident()))
- 
+
      sdk = ConnectedSDK()
 -    monkeypatch.setitem(sys.modules, "ib_insync", SimpleNamespace(
 +    monkeypatch.setitem(sys.modules, "ib_async", SimpleNamespace(
@@ -628,7 +628,7 @@ index 366bc3b..4e256ff 100644
 +++ b/wiki/Architecture.md
 @@ -37,7 +37,7 @@ control-plane complexity has no benefit at this scale.
  ## Why Python?
- 
+
  - **Ecosystem**: every data science and brokerage library we need (`yfinance`, `ta`,
 -  `alpaca-py`, `ib_insync`, `binance`) has a Python SDK. Writing the same integrations in
 +  `alpaca-py`, `ib_async`, `binance`) has a Python SDK. Writing the same integrations in
@@ -649,15 +649,15 @@ index da5dacb..ddbc689 100644
 --- a/wiki/Broker-Integrations.md
 +++ b/wiki/Broker-Integrations.md
 @@ -78,7 +78,8 @@ orders, the tool would need a `time_in_force` parameter added.
- 
+
  ## Interactive Brokers (`src/tools/brokers/ibkr.py`)
- 
+
 -**SDK**: `ib_insync` (third-party async wrapper around IB's TWS API)
 +**SDK**: `ib_async` (maintained third-party async wrapper around IB's TWS API;
 +`ib_insync` is no longer updated and follows a legacy API release)
- 
+
  **What it supports**: stocks, options, futures, forex, bonds — the full IB universe
- 
+
 @@ -89,7 +90,7 @@ or a similar platform. Alpaca only supports equities.
  **Architecture difference vs other brokers**: IBKR does not have a REST API. Instead:
  - You run **IB Gateway** or **Trader Workstation (TWS)** on a computer (or in a Docker
@@ -665,7 +665,7 @@ index da5dacb..ddbc689 100644
 -- `ib_insync` connects to it via a TCP socket (`ibkr_host:ibkr_port`)
 +- `ib_async` connects to it via a TCP socket (`ibkr_host:ibkr_port`)
  - Each function connects, executes, then disconnects — a new connection per call
- 
+
  This "connect → do → disconnect" pattern avoids keeping a persistent connection alive,
 diff --git a/tests/unit/ib_async_compatibility_test.py b/tests/unit/ib_async_compatibility_test.py
 new file mode 100644

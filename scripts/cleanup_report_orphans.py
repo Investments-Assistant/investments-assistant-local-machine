@@ -22,8 +22,9 @@ async def main():
     args = parser.parse_args()
     try:
         async with asyncio.timeout(15), async_session() as session, session.begin():
-            result = await cleanup_orphans(session, settings.reports_dir, before=args.before,
-                                          confirm_sha256=args.confirm_sha256, limit=args.limit)
+            result = await cleanup_orphans(
+                session, settings.reports_dir, before=args.before, confirm_sha256=args.confirm_sha256, limit=args.limit
+            )
     except Exception as exc:
         # DB URLs, filesystem paths, titles and driver diagnostics stay private.
         result = {"status": "refused", "reason": type(exc).__name__}

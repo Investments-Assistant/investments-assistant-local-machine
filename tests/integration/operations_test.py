@@ -30,9 +30,7 @@ async def test_leases_deduplicate_and_reject_stale_completion(db_session):
     lease_id, token = await acquire(db_session, user_id=owner, name="fixture_scan")
     assert await acquire(db_session, user_id=owner, name="fixture_scan") is None
     with pytest.raises(PolicyDenied, match="STALE_JOB_LEASE"):
-        await complete(
-            db_session, lease_id=lease_id, token="old-worker", checkpoint={}, interval_seconds=60
-        )
+        await complete(db_session, lease_id=lease_id, token="old-worker", checkpoint={}, interval_seconds=60)
     await complete(
         db_session,
         lease_id=lease_id,
@@ -55,9 +53,7 @@ async def test_expired_lease_recovery_does_not_accept_previous_worker(db_session
     _, token = await acquire(db_session, user_id=owner, name="fixture_scan")
     assert token != old_token
     with pytest.raises(PolicyDenied, match="STALE_JOB_LEASE"):
-        await complete(
-            db_session, lease_id=lease_id, token=old_token, checkpoint={}, interval_seconds=60
-        )
+        await complete(db_session, lease_id=lease_id, token=old_token, checkpoint={}, interval_seconds=60)
     await complete(
         db_session,
         lease_id=lease_id,
@@ -86,12 +82,10 @@ async def test_clock_regression_and_completed_token_cannot_commit_work(db_sessio
 
     monkeypatch.setattr(db_session, "scalar", clock)
     if clock_case == "completed_token_replay":
-        await complete(db_session, lease_id=lease_id, token=token,
-                       checkpoint={"first": True}, interval_seconds=60)
+        await complete(db_session, lease_id=lease_id, token=token, checkpoint={"first": True}, interval_seconds=60)
         observed -= timedelta(seconds=1)
     with pytest.raises(PolicyDenied, match="STALE_JOB_LEASE"):
-        await complete(db_session, lease_id=lease_id, token=token,
-                       checkpoint={"unsafe": True}, interval_seconds=60)
+        await complete(db_session, lease_id=lease_id, token=token, checkpoint={"unsafe": True}, interval_seconds=60)
     await db_session.refresh(row)
     assert row.checkpoint == ({"first": True} if clock_case == "completed_token_replay" else {})
 
@@ -117,8 +111,9 @@ async def test_unknown_legacy_acquisition_is_reacquired_without_replaying_missed
     assert token != old_token
     with pytest.raises(PolicyDenied, match="STALE_JOB_LEASE"):
         await complete(db_session, lease_id=lease_id, token=old_token, checkpoint={}, interval_seconds=60)
-    await complete(db_session, lease_id=lease_id, token=token,
-                   checkpoint={"current_observation": True}, interval_seconds=60)
+    await complete(
+        db_session, lease_id=lease_id, token=token, checkpoint={"current_observation": True}, interval_seconds=60
+    )
     assert await acquire(db_session, user_id=owner, name="legacy_clock_fixture") is None
     await db_session.refresh(row)
     assert row.last_success == observed and row.next_due == observed + timedelta(seconds=60)
@@ -143,8 +138,9 @@ async def test_broker_read_clock_regression_cannot_overwrite_running_state(db_se
 
     monkeypatch.setattr(db_session, "scalar", clock)
     with pytest.raises(PolicyDenied, match="STALE_JOB_LEASE"):
-        await finish_refresh(db_session, lease=lease, user_id=owner,
-                             summary={"status": "complete"}, keep_lease=keep_lease)
+        await finish_refresh(
+            db_session, lease=lease, user_id=owner, summary={"status": "complete"}, keep_lease=keep_lease
+        )
     assert row.checkpoint == before and row.failure_code is None
 
 
@@ -166,13 +162,8 @@ async def test_alert_dedup_ack_reopen_and_delivery_failure(db_session):
     assert await deliver_local(db_session, user_id=owner, alert_id=alert_id, sink=bad) == "failed"
     assert row.delivery_error == "LOCAL_SINK_FAILED"
     sink = AsyncMock()
-    assert (
-        await deliver_local(db_session, user_id=owner, alert_id=alert_id, sink=sink) == "delivered"
-    )
-    assert (
-        await deliver_local(db_session, user_id=owner, alert_id=alert_id, sink=sink)
-        == "deduplicated"
-    )
+    assert await deliver_local(db_session, user_id=owner, alert_id=alert_id, sink=sink) == "delivered"
+    assert await deliver_local(db_session, user_id=owner, alert_id=alert_id, sink=sink) == "deduplicated"
     sink.assert_awaited_once()
     assert await acknowledge(db_session, user_id=owner, alert_id=alert_id) == "acknowledged"
     assert await emit(db_session, **args) == alert_id

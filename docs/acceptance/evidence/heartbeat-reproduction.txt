@@ -13,7 +13,7 @@ _______ test_scheduler_registers_bounded_coalesced_heartbeat_observation _______
 
     def test_scheduler_registers_bounded_coalesced_heartbeat_observation():
         from src.scheduler import jobs
-    
+
         with patch.object(jobs, "scheduler") as scheduler:
             jobs.setup_scheduler()
         registered = {call.kwargs["id"]: call for call in scheduler.add_job.call_args_list}

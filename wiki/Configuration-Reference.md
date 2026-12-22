@@ -247,6 +247,7 @@ Settings are loaded once at import time via `@lru_cache(maxsize=1)`:
 def get_settings() -> Settings:
     return Settings()
 
+
 settings = get_settings()
 ```
 

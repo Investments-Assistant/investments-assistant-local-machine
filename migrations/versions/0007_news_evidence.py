@@ -12,9 +12,7 @@ depends_on = None
 def upgrade():
     op.add_column("news_articles", sa.Column("available_at", sa.DateTime(timezone=True)))
     op.add_column("news_articles", sa.Column("content_hash", sa.String(64)))
-    op.add_column(
-        "news_articles", sa.Column("provenance", sa.JSON(), nullable=False, server_default="{}")
-    )
+    op.add_column("news_articles", sa.Column("provenance", sa.JSON(), nullable=False, server_default="{}"))
     op.create_index("ix_news_articles_content_hash", "news_articles", ["content_hash"])
     op.create_table(
         "news_revisions",

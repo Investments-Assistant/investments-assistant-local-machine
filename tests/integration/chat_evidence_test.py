@@ -62,19 +62,13 @@ async def chat_fixture(integration_engine, monkeypatch):
     monkeypatch.setattr(module, "load_user_broker_accounts", AsyncMock(return_value=[]))
     async with factory.begin() as session:
         for user_id in (owner, other):
-            session.add(
-                User(id=user_id, username=uuid.uuid4().hex, password_hash="fixture", is_active=True)
-            )
+            session.add(User(id=user_id, username=uuid.uuid4().hex, password_hash="fixture", is_active=True))
     try:
         yield factory, owner, other, conversation
     finally:
         async with factory.begin() as session:
-            await session.execute(
-                delete(ChatMessage).where(ChatMessage.user_id.in_([owner, other]))
-            )
-            await session.execute(
-                delete(Conversation).where(Conversation.user_id.in_([owner, other]))
-            )
+            await session.execute(delete(ChatMessage).where(ChatMessage.user_id.in_([owner, other])))
+            await session.execute(delete(Conversation).where(Conversation.user_id.in_([owner, other])))
             await session.execute(delete(User).where(User.id.in_([owner, other])))
 
 
@@ -85,9 +79,7 @@ async def stored(factory, owner):
         )
 
 
-async def test_completed_turn_saved_before_done_and_restored_with_redacted_evidence(
-    chat_fixture, monkeypatch
-):
+async def test_completed_turn_saved_before_done_and_restored_with_redacted_evidence(chat_fixture, monkeypatch):
     factory, owner, other, conversation = chat_fixture
     agent = module.InvestmentsAssistantOrchestrator(conversation, owner)
     events = []
@@ -106,14 +98,10 @@ async def test_completed_turn_saved_before_done_and_restored_with_redacted_evide
     await fresh.load_history_from_db()
     assert "Historical evidence" in fresh.history[-1]["content"]
     assert "not proof of broker submission or fills" in fresh.history[-1]["content"]
-    monkeypatch.setattr(
-        chat_routes, "require_authenticated", AsyncMock(return_value=SimpleNamespace(user_id=owner))
-    )
+    monkeypatch.setattr(chat_routes, "require_authenticated", AsyncMock(return_value=SimpleNamespace(user_id=owner)))
     response = await chat_routes.evidence(row.id, None)
     assert json.loads(response.body)["state"] == "complete"
-    monkeypatch.setattr(
-        chat_routes, "require_authenticated", AsyncMock(return_value=SimpleNamespace(user_id=other))
-    )
+    monkeypatch.setattr(chat_routes, "require_authenticated", AsyncMock(return_value=SimpleNamespace(user_id=other)))
     with pytest.raises(HTTPException) as error:
         await chat_routes.evidence(row.id, None)
     assert error.value.status_code == 404

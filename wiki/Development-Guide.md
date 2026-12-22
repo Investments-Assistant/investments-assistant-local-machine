@@ -184,6 +184,7 @@ automatically exposed via the MCP server.
    ```python
    if backend == "my_backend":
        from src.agent.clients.my_backend_client import get_my_backend_client
+
        return get_my_backend_client()
    ```
 5. Add the new backend's package to `pyproject.toml` as an optional dependency

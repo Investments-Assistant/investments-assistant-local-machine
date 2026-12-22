@@ -165,9 +165,9 @@ E             statement = await self._protocol.prepare(
 E                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E           File "asyncpg/protocol/protocol.pyx", line 165, in prepare
 E         asyncpg.exceptions.UndefinedTableError: relation "alembic_version" does not exist
-E         
+E
 E         The above exception was the direct cause of the following exception:
-E         
+E
 E         Traceback (most recent call last):
 E           File "/home/lulu/investments-assistant/investments-assistant-local-machine/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
 E             self.dialect.do_execute(
@@ -188,9 +188,9 @@ E             self._adapt_connection._handle_exception(error)
 E           File "/home/lulu/investments-assistant/investments-assistant-local-machine/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 797, in _handle_exception
 E             raise translated_error from error
 E         sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.ProgrammingError: <class 'asyncpg.exceptions.UndefinedTableError'>: relation "alembic_version" does not exist
-E         
+E
 E         The above exception was the direct cause of the following exception:
-E         
+E
 E         Traceback (most recent call last):
 E           File "<string>", line 3, in <module>
 E           File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
@@ -251,7 +251,7 @@ E             raise translated_error from error
 E         sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) <class 'asyncpg.exceptions.UndefinedTableError'>: relation "alembic_version" does not exist
 E         [SQL: SELECT version_num FROM alembic_version]
 E         (Background on this error at: https://sqlalche.me/e/20/f405)
-E         
+E
 E       assert 1 == 0
 E        +  where 1 = <Process 1074154>.returncode
 
@@ -275,7 +275,7 @@ expected_exit = 1
         import json
         import uuid
         from pathlib import Path
-    
+
         root = Path(__file__).resolve().parents[2]
         output = root / ".qa" / ("soak-cli-" + uuid.uuid4().hex)
         process = await asyncio.create_subprocess_exec(
@@ -303,12 +303,12 @@ expected_exit = 1
 >       state = json.loads((output / "checkpoint.json").read_text())
                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/soak_guard_test.py:88: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/soak_guard_test.py:88:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /usr/lib/python3.12/pathlib.py:1029: in read_text
     with self.open(mode='r', encoding=encoding, errors=errors) as f:
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = PosixPath('/home/lulu/investments-assistant/investments-assistant-local-machine/.qa/soak-cli-bb93d7f5f174473ea7cdf82708e27d69/checkpoint.json')
 mode = 'r', buffering = -1, encoding = 'locale', errors = None, newline = None
@@ -344,7 +344,7 @@ restart_seconds = 5, expected_status = 'SMOKE_PASS', expected_exit = 0
         import json
         import uuid
         from pathlib import Path
-    
+
         root = Path(__file__).resolve().parents[2]
         output = root / ".qa" / ("soak-cli-" + uuid.uuid4().hex)
         process = await asyncio.create_subprocess_exec(
@@ -372,12 +372,12 @@ restart_seconds = 5, expected_status = 'SMOKE_PASS', expected_exit = 0
 >       state = json.loads((output / "checkpoint.json").read_text())
                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/soak_guard_test.py:88: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/soak_guard_test.py:88:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /usr/lib/python3.12/pathlib.py:1029: in read_text
     with self.open(mode='r', encoding=encoding, errors=errors) as f:
          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = PosixPath('/home/lulu/investments-assistant/investments-assistant-local-machine/.qa/soak-cli-1ece7ea8d2d04897a36219592e940652/checkpoint.json')
 mode = 'r', buffering = -1, encoding = 'locale', errors = None, newline = None

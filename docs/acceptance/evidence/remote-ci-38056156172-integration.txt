@@ -1,4 +1,4 @@
-﻿2026-10-10T13:34:07.6678163Z Current runner version: '2.337.0'
+2026-10-10T13:34:07.6678163Z Current runner version: '2.337.0'
 2026-10-10T13:34:07.6697644Z ##[group]Runner Image Provisioner
 2026-10-10T13:34:07.6698250Z Hosted Compute Agent
 2026-10-10T13:34:07.6698602Z Version: 20261002.596
@@ -269,43 +269,43 @@
 2026-10-10T13:34:37.2778777Z   VIRTUALENVS_IN_PROJECT: true
 2026-10-10T13:34:37.2778930Z   VIRTUALENVS_PATH: {cache-dir}/virtualenvs
 2026-10-10T13:34:37.2779090Z   INSTALLER_PARALLEL: true
-2026-10-10T13:34:37.2779222Z   INSTALLATION_ARGUMENTS: 
-2026-10-10T13:34:37.2779360Z   POETRY_PLUGINS: 
+2026-10-10T13:34:37.2779222Z   INSTALLATION_ARGUMENTS:
+2026-10-10T13:34:37.2779360Z   POETRY_PLUGINS:
 2026-10-10T13:34:37.2779498Z ##[endgroup]
-2026-10-10T13:34:37.4440409Z 
+2026-10-10T13:34:37.4440409Z
 2026-10-10T13:34:37.4441315Z [33mSetting Poetry installation path as /home/runner/.local[0m
-2026-10-10T13:34:37.4441661Z 
+2026-10-10T13:34:37.4441661Z
 2026-10-10T13:34:37.4441805Z [33mInstalling Poetry 👷[0m
-2026-10-10T13:34:37.4441917Z 
+2026-10-10T13:34:37.4441917Z
 2026-10-10T13:34:47.2078239Z Retrieving Poetry metadata
-2026-10-10T13:34:47.2078468Z 
+2026-10-10T13:34:47.2078468Z
 2026-10-10T13:34:47.2078567Z # Welcome to Poetry!
-2026-10-10T13:34:47.2078667Z 
+2026-10-10T13:34:47.2078667Z
 2026-10-10T13:34:47.2078765Z This will download and install the latest version of Poetry,
 2026-10-10T13:34:47.2078982Z a dependency and package manager for Python.
-2026-10-10T13:34:47.2079098Z 
+2026-10-10T13:34:47.2079098Z
 2026-10-10T13:34:47.2079248Z It will add the `poetry` command to Poetry's bin directory, located at:
-2026-10-10T13:34:47.2079470Z 
+2026-10-10T13:34:47.2079470Z
 2026-10-10T13:34:47.2079546Z /home/runner/.local/bin
-2026-10-10T13:34:47.2079683Z 
+2026-10-10T13:34:47.2079683Z
 2026-10-10T13:34:47.2079877Z You can uninstall at any time by executing this script with the --uninstall option,
 2026-10-10T13:34:47.2080274Z and these changes will be reverted.
-2026-10-10T13:34:47.2080419Z 
+2026-10-10T13:34:47.2080419Z
 2026-10-10T13:34:47.2080501Z Installing Poetry (2.3.4)
 2026-10-10T13:34:47.2080768Z Installing Poetry (2.3.4): Creating environment
 2026-10-10T13:34:47.2080994Z Installing Poetry (2.3.4): Installing Poetry
 2026-10-10T13:34:47.2081179Z Installing Poetry (2.3.4): Creating script
 2026-10-10T13:34:47.2081333Z Installing Poetry (2.3.4): Done
-2026-10-10T13:34:47.2081418Z 
+2026-10-10T13:34:47.2081418Z
 2026-10-10T13:34:47.2081476Z Poetry (2.3.4) is installed now. Great!
-2026-10-10T13:34:47.2081571Z 
+2026-10-10T13:34:47.2081571Z
 2026-10-10T13:34:47.2081650Z You can test that everything is set up by executing:
-2026-10-10T13:34:47.2081769Z 
+2026-10-10T13:34:47.2081769Z
 2026-10-10T13:34:47.2081819Z `poetry --version`
-2026-10-10T13:34:47.2081890Z 
-2026-10-10T13:34:49.3528971Z 
+2026-10-10T13:34:47.2081890Z
+2026-10-10T13:34:49.3528971Z
 2026-10-10T13:34:49.3530119Z [33mDone ✅[0m
-2026-10-10T13:34:49.3530301Z 
+2026-10-10T13:34:49.3530301Z
 2026-10-10T13:34:49.3531138Z [33mIf you are creating a venv in your project, you can activate it by running 'source .venv/bin/activate'. If you're running this in an OS matrix, you can use 'source $VENV' instead, as an OS agnostic option[0m
 2026-10-10T13:34:49.3545888Z ##[end-action id=__snok_install-poetry.__run;outcome=success;conclusion=success;duration_ms=12099]
 2026-10-10T13:34:49.4577843Z ##[group]Run actions/cache@v4
@@ -349,7 +349,7 @@
 2026-10-10T13:34:52.2542976Z   VENV: .venv/bin/activate
 2026-10-10T13:34:52.2543113Z ##[endgroup]
 2026-10-10T13:34:52.8089449Z Installing dependencies from lock file
-2026-10-10T13:34:53.0374399Z 
+2026-10-10T13:34:53.0374399Z
 2026-10-10T13:34:53.0374770Z No dependencies to install or update
 2026-10-10T13:34:53.1610762Z ##[group]Run until pg_isready -h localhost -p 5432 -U postgres; do
 2026-10-10T13:34:53.1611081Z [36;1muntil pg_isready -h localhost -p 5432 -U postgres; do[0m
@@ -411,7 +411,7 @@
 2026-10-10T13:34:54.7120679Z plugins: asyncio-1.3.0, anyio-4.13.0, cov-7.1.0
 2026-10-10T13:34:54.7120997Z asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
 2026-10-10T13:34:58.4148080Z collecting ... collected 372 items
-2026-10-10T13:34:58.4148356Z 
+2026-10-10T13:34:58.4148356Z
 2026-10-10T13:34:58.7948019Z tests/integration/account_events_test.py::test_flow_persisted_and_reconciled_without_inventing_profit_or_policy PASSED [  0%]
 2026-10-10T13:34:58.9230406Z tests/integration/account_events_test.py::test_cash_flow_rejects_scope_conflict_and_reserved_cash PASSED [  0%]
 2026-10-10T13:34:59.0146051Z tests/integration/account_events_test.py::test_tampered_cash_flow_evidence_is_unverified PASSED [  0%]
@@ -784,11 +784,11 @@
 2026-10-10T13:36:55.7840741Z tests/integration/valuation_snapshots_test.py::test_future_bookings_and_invalid_fx_cannot_create_historical_marks PASSED [ 99%]
 2026-10-10T13:36:55.9467926Z tests/integration/valuation_snapshots_test.py::test_capacity_and_corrupt_boundary_do_not_invent_period_pnl PASSED [ 99%]
 2026-10-10T13:36:59.6037714Z tests/integration/valuation_snapshots_test.py::test_opening_foreign_holding_attributes_interaction_to_closing_rate_price PASSED [100%]
-2026-10-10T13:36:59.6038276Z 
+2026-10-10T13:36:59.6038276Z
 2026-10-10T13:36:59.6038669Z - generated xml file: /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine/junit-integration.xml -
 2026-10-10T13:36:59.6039259Z ================================ tests coverage ================================
 2026-10-10T13:36:59.6039672Z _______________ coverage: platform linux, python 3.12.15-final-0 _______________
-2026-10-10T13:36:59.6039936Z 
+2026-10-10T13:36:59.6039936Z
 2026-10-10T13:36:59.6040065Z Name                                      Stmts   Miss   Cover   Missing
 2026-10-10T13:36:59.6040406Z ------------------------------------------------------------------------
 2026-10-10T13:36:59.6040752Z src/__init__.py                               1      0 100.00%
@@ -1016,7 +1016,7 @@
 2026-10-10T13:37:04.0084547Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
 2026-10-10T13:37:04.0084739Z   VENV: .venv/bin/activate
 2026-10-10T13:37:04.0086054Z   GITHUB_TOKEN: ***
-2026-10-10T13:37:04.0086183Z   SONAR_TOKEN: 
+2026-10-10T13:37:04.0086183Z   SONAR_TOKEN:
 2026-10-10T13:37:04.0086304Z ##[endgroup]
 2026-10-10T13:37:04.0088866Z ##[start-action display=Deprecation warning;id=__SonarSource_sonarcloud-github-action.__run]
 2026-10-10T13:37:04.0100205Z ##[group]Run echo "::warning title=SonarScanner::This action is deprecated and will be removed in a future release. Please use the sonarqube-scan-action action instead. The sonarqube-scan-action is a drop-in replacement for this action."
@@ -1031,7 +1031,7 @@
 2026-10-10T13:37:04.0155605Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
 2026-10-10T13:37:04.0155795Z   VENV: .venv/bin/activate
 2026-10-10T13:37:04.0157090Z   GITHUB_TOKEN: ***
-2026-10-10T13:37:04.0157215Z   SONAR_TOKEN: 
+2026-10-10T13:37:04.0157215Z   SONAR_TOKEN:
 2026-10-10T13:37:04.0157336Z ##[endgroup]
 2026-10-10T13:37:04.0236301Z ##[warning]This action is deprecated and will be removed in a future release. Please use the sonarqube-scan-action action instead. The sonarqube-scan-action is a drop-in replacement for this action.
 2026-10-10T13:37:04.0240064Z ##[end-action id=__SonarSource_sonarcloud-github-action.__run;outcome=success;conclusion=success;duration_ms=15]
@@ -1051,7 +1051,7 @@
 2026-10-10T13:37:04.0284837Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
 2026-10-10T13:37:04.0285027Z   VENV: .venv/bin/activate
 2026-10-10T13:37:04.0286336Z   GITHUB_TOKEN: ***
-2026-10-10T13:37:04.0286461Z   SONAR_TOKEN: 
+2026-10-10T13:37:04.0286461Z   SONAR_TOKEN:
 2026-10-10T13:37:04.0286580Z ##[endgroup]
 2026-10-10T13:37:04.0289916Z ##[start-action display=Sanity checks;id=__SonarSource_sonarcloud-github-action.__SonarSource_sonarqube-scan-action.__run]
 2026-10-10T13:37:04.0300394Z ##[group]Run ${GITHUB_ACTION_PATH}/scripts/sanity-checks.sh
@@ -1066,8 +1066,8 @@
 2026-10-10T13:37:04.0352866Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
 2026-10-10T13:37:04.0353056Z   VENV: .venv/bin/activate
 2026-10-10T13:37:04.0354333Z   GITHUB_TOKEN: ***
-2026-10-10T13:37:04.0354454Z   SONAR_TOKEN: 
-2026-10-10T13:37:04.0354580Z   INPUT_PROJECTBASEDIR: 
+2026-10-10T13:37:04.0354454Z   SONAR_TOKEN:
+2026-10-10T13:37:04.0354580Z   INPUT_PROJECTBASEDIR:
 2026-10-10T13:37:04.0354717Z ##[endgroup]
 2026-10-10T13:37:04.0430915Z ##[warning]Running this GitHub Action without SONAR_TOKEN is not recommended
 2026-10-10T13:37:04.0437682Z ##[end-action id=__SonarSource_sonarcloud-github-action.__SonarSource_sonarqube-scan-action.__run;outcome=success;conclusion=success;duration_ms=14]
@@ -1089,7 +1089,7 @@
 2026-10-10T13:37:04.0466286Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
 2026-10-10T13:37:04.0466473Z   VENV: .venv/bin/activate
 2026-10-10T13:37:04.0467738Z   GITHUB_TOKEN: ***
-2026-10-10T13:37:04.0467867Z   SONAR_TOKEN: 
+2026-10-10T13:37:04.0467867Z   SONAR_TOKEN:
 2026-10-10T13:37:04.0467994Z   SEGMENT_DOWNLOAD_TIMEOUT_MINS: 1
 2026-10-10T13:37:04.0468144Z ##[endgroup]
 2026-10-10T13:37:04.1193960Z (node:5226) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
@@ -1109,7 +1109,7 @@
 2026-10-10T13:37:04.2585409Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
 2026-10-10T13:37:04.2585751Z   VENV: .venv/bin/activate
 2026-10-10T13:37:04.2587110Z   GITHUB_TOKEN: ***
-2026-10-10T13:37:04.2587247Z   SONAR_TOKEN: 
+2026-10-10T13:37:04.2587247Z   SONAR_TOKEN:
 2026-10-10T13:37:04.2587374Z   INPUT_SCANNERVERSION: 7.0.2.4839
 2026-10-10T13:37:04.2587630Z   INPUT_SCANNERBINARIESURL: https://binaries.sonarsource.com/Distribution/sonar-scanner-cli
 2026-10-10T13:37:04.2587880Z ##[endgroup]
@@ -1139,7 +1139,7 @@
 2026-10-10T13:37:05.4931804Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
 2026-10-10T13:37:05.4931989Z   VENV: .venv/bin/activate
 2026-10-10T13:37:05.4933462Z   GITHUB_TOKEN: ***
-2026-10-10T13:37:05.4933587Z   SONAR_TOKEN: 
+2026-10-10T13:37:05.4933587Z   SONAR_TOKEN:
 2026-10-10T13:37:05.4933863Z ##[endgroup]
 2026-10-10T13:37:05.5009645Z ##[end-action id=__SonarSource_sonarcloud-github-action.__SonarSource_sonarqube-scan-action.__run_3;outcome=success;conclusion=success;duration_ms=14]
 2026-10-10T13:37:05.5013056Z ##[start-action display=Run SonarScanner;id=__SonarSource_sonarcloud-github-action.__SonarSource_sonarqube-scan-action.__run_4]
@@ -1155,8 +1155,8 @@
 2026-10-10T13:37:05.5078731Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.15/x64/lib
 2026-10-10T13:37:05.5078914Z   VENV: .venv/bin/activate
 2026-10-10T13:37:05.5080184Z   GITHUB_TOKEN: ***
-2026-10-10T13:37:05.5080305Z   SONAR_TOKEN: 
-2026-10-10T13:37:05.5080429Z   INPUT_PROJECTBASEDIR: 
+2026-10-10T13:37:05.5080305Z   SONAR_TOKEN:
+2026-10-10T13:37:05.5080429Z   INPUT_PROJECTBASEDIR:
 2026-10-10T13:37:05.5080647Z   SONAR_SCANNER_JRE: /home/runner/work/_temp/sonar-scanner-cli-7.0.2.4839-Linux-X64/jre
 2026-10-10T13:37:05.5080878Z ##[endgroup]
 2026-10-10T13:37:05.5158114Z + sonar-scanner -Dsonar.python.coverage.reportPaths=coverage-integration.xml -Dsonar.testExecutionReportPaths=junit-integration.xml
@@ -1184,7 +1184,7 @@
 2026-10-10T13:37:11.3044349Z 13:37:11.303 INFO  Found an active CI vendor: 'Github Actions'
 2026-10-10T13:37:11.5038923Z 13:37:11.503 ERROR Error retrieving feature flags, using default analyzer behavior
 2026-10-10T13:37:11.5039442Z Not authorized. Please check the 'sonar.token' property or the 'SONAR_TOKEN' environment variable, or contact the project administrator to verify the token's permissions.
-2026-10-10T13:37:11.5039777Z 
+2026-10-10T13:37:11.5039777Z
 2026-10-10T13:37:11.5124718Z 13:37:11.512 INFO  Process project properties
 2026-10-10T13:37:11.5259878Z 13:37:11.525 INFO  Project key: Investments-Assistant_investments-assistant
 2026-10-10T13:37:11.5260565Z 13:37:11.525 INFO  Base dir: /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine
@@ -1230,13 +1230,13 @@
 2026-10-10T13:37:12.6105212Z  initdb: warning: enabling "trust" authentication for local connections
 2026-10-10T13:37:12.6106582Z  initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
 2026-10-10T13:37:12.6107107Z  This user must also own the server process.
-2026-10-10T13:37:12.6107450Z  
+2026-10-10T13:37:12.6107450Z
 2026-10-10T13:37:12.6107727Z  The database cluster will be initialized with locale "en_US.utf8".
 2026-10-10T13:37:12.6108138Z  The default database encoding has accordingly been set to "UTF8".
 2026-10-10T13:37:12.6108510Z  The default text search configuration will be set to "english".
-2026-10-10T13:37:12.6108754Z  
+2026-10-10T13:37:12.6108754Z
 2026-10-10T13:37:12.6108876Z  Data page checksums are disabled.
-2026-10-10T13:37:12.6109027Z  
+2026-10-10T13:37:12.6109027Z
 2026-10-10T13:37:12.6109221Z  fixing permissions on existing directory /var/lib/postgresql/data ... ok
 2026-10-10T13:37:12.6109449Z  creating subdirectories ... ok
 2026-10-10T13:37:12.6109644Z  selecting dynamic shared memory implementation ... posix
@@ -1247,12 +1247,12 @@
 2026-10-10T13:37:12.6110534Z  running bootstrap script ... ok
 2026-10-10T13:37:12.6110715Z  performing post-bootstrap initialization ... ok
 2026-10-10T13:37:12.6110897Z  syncing data to disk ... ok
-2026-10-10T13:37:12.6111037Z  
-2026-10-10T13:37:12.6111139Z  
+2026-10-10T13:37:12.6111037Z
+2026-10-10T13:37:12.6111139Z
 2026-10-10T13:37:12.6111280Z  Success. You can now start the database server using:
-2026-10-10T13:37:12.6111460Z  
+2026-10-10T13:37:12.6111460Z
 2026-10-10T13:37:12.6111605Z      pg_ctl -D /var/lib/postgresql/data -l logfile start
-2026-10-10T13:37:12.6111780Z  
+2026-10-10T13:37:12.6111780Z
 2026-10-10T13:37:12.6112149Z  waiting for server to start....2026-10-10 13:34:23.135 UTC [48] LOG:  starting PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
 2026-10-10T13:37:12.6112911Z  2026-10-10 13:34:23.520 UTC [1] LOG:  starting PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
 2026-10-10T13:37:12.6113312Z  2026-10-10 13:34:23.520 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
@@ -1286,8 +1286,8 @@
 2026-10-10T13:37:12.6125050Z  2026-10-10 13:36:12.924 UTC [1289] FATAL:  role "root" does not exist
 2026-10-10T13:37:12.6125298Z  2026-10-10 13:36:16.756 UTC [1312] ERROR:  canceling statement due to lock timeout
 2026-10-10T13:37:12.6125607Z  2026-10-10 13:36:16.756 UTC [1312] CONTEXT:  while locking tuple (28,4) in relation "simulator_accounts"
-2026-10-10T13:37:12.6126571Z  2026-10-10 13:36:16.756 UTC [1312] STATEMENT:  SELECT simulator_accounts.id, simulator_accounts.user_id, simulator_accounts.currency, simulator_accounts.cash, simulator_accounts.reserved, simulator_accounts.initial_capital, simulator_accounts.max_order, simulator_accounts.loss_limit, simulator_accounts.realized_pnl, simulator_accounts.halted, simulator_accounts.halt_reason, simulator_accounts.mandate 
-2026-10-10T13:37:12.6127386Z  	FROM simulator_accounts 
+2026-10-10T13:37:12.6126571Z  2026-10-10 13:36:16.756 UTC [1312] STATEMENT:  SELECT simulator_accounts.id, simulator_accounts.user_id, simulator_accounts.currency, simulator_accounts.cash, simulator_accounts.reserved, simulator_accounts.initial_capital, simulator_accounts.max_order, simulator_accounts.loss_limit, simulator_accounts.realized_pnl, simulator_accounts.halted, simulator_accounts.halt_reason, simulator_accounts.mandate
+2026-10-10T13:37:12.6127386Z  	FROM simulator_accounts
 2026-10-10T13:37:12.6127634Z  	WHERE simulator_accounts.id = $1::VARCHAR AND simulator_accounts.user_id = $2::VARCHAR FOR UPDATE
 2026-10-10T13:37:12.6127947Z  2026-10-10 13:36:21.046 UTC [62] LOG:  checkpoint starting: immediate force wait
 2026-10-10T13:37:12.6128537Z  2026-10-10 13:36:21.050 UTC [62] LOG:  checkpoint complete: wrote 184 buffers (1.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.003 s, sync=0.001 s, total=0.005 s; sync files=73, longest=0.001 s, average=0.001 s; distance=6030 kB, estimate=9410 kB; lsn=0/2891150, redo lsn=0/2891118
@@ -1310,10 +1310,10 @@
 2026-10-10T13:37:12.6136151Z   done
 2026-10-10T13:37:12.6136266Z  server started
 2026-10-10T13:37:12.6136390Z  CREATE DATABASE
-2026-10-10T13:37:12.6136512Z  
-2026-10-10T13:37:12.6136619Z  
+2026-10-10T13:37:12.6136512Z
+2026-10-10T13:37:12.6136619Z
 2026-10-10T13:37:12.6136807Z  /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
-2026-10-10T13:37:12.6137031Z  
+2026-10-10T13:37:12.6137031Z
 2026-10-10T13:37:12.6137236Z  waiting for server to shut down...2026-10-10 13:34:23.304 UTC [48] LOG:  received fast shutdown request
 2026-10-10T13:37:12.6137536Z  .2026-10-10 13:34:23.305 UTC [48] LOG:  aborting any active transactions
 2026-10-10T13:37:12.6137872Z  2026-10-10 13:34:23.307 UTC [48] LOG:  background worker "logical replication launcher" (PID 54) exited with exit code 1
@@ -1323,9 +1323,9 @@
 2026-10-10T13:37:12.6139563Z  2026-10-10 13:34:23.416 UTC [48] LOG:  database system is shut down
 2026-10-10T13:37:12.6139750Z   done
 2026-10-10T13:37:12.6139862Z  server stopped
-2026-10-10T13:37:12.6139982Z  
+2026-10-10T13:37:12.6139982Z
 2026-10-10T13:37:12.6140125Z  PostgreSQL init process complete; ready for start up.
-2026-10-10T13:37:12.6140301Z  
+2026-10-10T13:37:12.6140301Z
 2026-10-10T13:37:12.6144224Z Stop and remove container: 872b004dbc7643408edeb55eb617d309_postgres16_7cd4c5
 2026-10-10T13:37:12.6147887Z ##[command]/usr/bin/docker rm --force 4f30d95c3315d40263eac3f5d5a80dedb20193aca22e675963dc6c4962e8aee9
 2026-10-10T13:37:15.2859729Z 4f30d95c3315d40263eac3f5d5a80dedb20193aca22e675963dc6c4962e8aee9

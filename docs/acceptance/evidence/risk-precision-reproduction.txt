@@ -16,7 +16,7 @@ account = <src.execution.models.SimulatorAccount object at 0x7d1602b005c0>
 
     async def enforce_account_risk(session, account, *, now=None):
         """Account lock is held by the caller; no model or external network is involved.
-    
+
         loss_limit caps both marked loss versus initial synthetic capital and loss
         since the first UTC-day observation, excluding verified synthetic cash flows.
         Missing valuation is a durable halt, never a fabricated zero mark.
@@ -27,19 +27,19 @@ account = <src.execution.models.SimulatorAccount object at 0x7d1602b005c0>
         now = now.astimezone(UTC)
         if account.halted:
             raise PolicyDenied("OPERATOR_HALTED")
-    
+
         async def breach(reason):
             from src.execution.service import halt
-    
+
             await halt(session, user_id=account.user_id, account_id=account.id, reason=reason)
             raise RiskDenied(reason)
-    
+
         try:
 >           initial_capital, loss_limit = positive(account.initial_capital), positive(account.loss_limit)
                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-src/execution/risk.py:37: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/execution/risk.py:37:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 value = Decimal('1000.0000000000')
 
@@ -66,7 +66,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7d1602aa7b
         from src.execution.models import SimulatorInstrument
         from src.execution.risk import enforce_account_risk
         from tests.integration.simulator_sales_test import owned
-    
+
         ids, account, _ = await owned(db_session)
         instrument = await db_session.get(SimulatorInstrument, ids[2])
         instrument.price = Decimal('120.0000000001')
@@ -76,17 +76,17 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7d1602aa7b
 >           observed = await enforce_account_risk(db_session, account)
                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/manual_risk_test.py:130: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/manual_risk_test.py:130:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/execution/risk.py:42: in enforce_account_risk
     await breach("RISK_BUDGET_UNAVAILABLE")
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 reason = 'RISK_BUDGET_UNAVAILABLE'
 
     async def breach(reason):
         from src.execution.service import halt
-    
+
         await halt(session, user_id=account.user_id, account_id=account.id, reason=reason)
 >       raise RiskDenied(reason)
 E       src.execution.risk.RiskDenied: RISK_BUDGET_UNAVAILABLE

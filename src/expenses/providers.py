@@ -28,9 +28,7 @@ class BankProvider(Protocol):
     name: str
 
     async def token(self, credentials: dict) -> dict: ...
-    async def consent(
-        self, credentials: dict, *, institution: str, redirect: str, reference: str
-    ) -> dict: ...
+    async def consent(self, credentials: dict, *, institution: str, redirect: str, reference: str) -> dict: ...
     async def accounts(self, credentials: dict) -> list[str]: ...
     async def transactions(self, credentials: dict, *, since: date) -> list[dict]: ...
 
@@ -55,20 +53,19 @@ class GoCardless:
         if token:
             headers["Authorization"] = "Bearer " + token
         try:
-            async with httpx.AsyncClient(
-                transport=self.transport, timeout=10, follow_redirects=False, trust_env=False
-            ) as client, client.stream(
-                method, self.BASE + path, headers=headers, json=payload, params=params
-            ) as response:
+            async with (
+                httpx.AsyncClient(
+                    transport=self.transport, timeout=10, follow_redirects=False, trust_env=False
+                ) as client,
+                client.stream(method, self.BASE + path, headers=headers, json=payload, params=params) as response,
+            ):
                 if response.status_code in {401, 403}:
                     raise ProviderError("CONSENT_OR_TOKEN_REQUIRED")
                 if response.status_code == 402:
                     raise ProviderError("PROVIDER_ACCESS_REQUIRES_DECISION")
                 if response.status_code == 429:
                     raw = response.headers.get("Retry-After", "3600")
-                    raise ProviderError(
-                        "PROVIDER_RATE_LIMIT", int(raw) if raw.isdigit() else 3600
-                    )
+                    raise ProviderError("PROVIDER_RATE_LIMIT", int(raw) if raw.isdigit() else 3600)
                 if response.status_code >= 500:
                     raise ProviderError("PROVIDER_UNAVAILABLE", 300)
                 if response.status_code not in {200, 201}:
@@ -92,16 +89,10 @@ class GoCardless:
         now = datetime.now(UTC)
         result = dict(credentials)
         expiry = result.get("access_until")
-        if (
-            result.get("access")
-            and expiry
-            and datetime.fromisoformat(expiry) > now + timedelta(seconds=30)
-        ):
+        if result.get("access") and expiry and datetime.fromisoformat(expiry) > now + timedelta(seconds=30):
             return result
         if result.get("refresh"):
-            raw = await self._request(
-                "POST", "token/refresh/", payload={"refresh": result["refresh"]}
-            )
+            raw = await self._request("POST", "token/refresh/", payload={"refresh": result["refresh"]})
         elif result.get("secret_id") and result.get("secret_key"):
             raw = await self._request(
                 "POST",
@@ -113,9 +104,7 @@ class GoCardless:
             result["refresh"] = raw["refresh"]
             # Initial response shapes may omit access. Exchange the refresh token explicitly.
             if not raw.get("access"):
-                raw = await self._request(
-                    "POST", "token/refresh/", payload={"refresh": raw["refresh"]}
-                )
+                raw = await self._request("POST", "token/refresh/", payload={"refresh": raw["refresh"]})
         else:
             raise ProviderError("CONSENT_OR_TOKEN_REQUIRED")
         if not isinstance(raw.get("access"), str) or not raw["access"]:
@@ -156,9 +145,7 @@ class GoCardless:
 
     async def accounts(self, credentials):
         requisition = identifier(credentials.get("requisition_id"))
-        raw = await self._request(
-            "GET", f"requisitions/{requisition}/", token=credentials["access"]
-        )
+        raw = await self._request("GET", f"requisitions/{requisition}/", token=credentials["access"])
         if raw.get("reference") != credentials.get("reference"):
             raise ProviderError("CONSENT_REFERENCE_MISMATCH")
         if raw.get("status") != "LN":

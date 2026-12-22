@@ -152,8 +152,7 @@ TOOL_DEFINITIONS = [
     {
         "name": "get_market_overview",
         "description": (
-            "Get a snapshot of major market indices, VIX (fear index), "
-            "treasury yields, and commodity prices."
+            "Get a snapshot of major market indices, VIX (fear index), treasury yields, and commodity prices."
         ),
         "input_schema": {
             "type": "object",
@@ -308,10 +307,7 @@ TOOL_DEFINITIONS = [
                 },
                 "account_id": {
                     "type": "string",
-                    "description": (
-                        "Optional account ID; required when the user has multiple "
-                        "matching accounts."
-                    ),
+                    "description": ("Optional account ID; required when the user has multiple matching accounts."),
                 },
             },
             "required": ["broker"],
@@ -329,10 +325,7 @@ TOOL_DEFINITIONS = [
                 },
                 "account_id": {
                     "type": "string",
-                    "description": (
-                        "Optional account ID; required when the user has multiple "
-                        "matching accounts."
-                    ),
+                    "description": ("Optional account ID; required when the user has multiple matching accounts."),
                 },
                 "days": {
                     "type": "integer",
@@ -361,8 +354,7 @@ TOOL_DEFINITIONS = [
                     "type": "string",
                     "enum": ["alpaca", "ibkr", "coinbase", "binance"],
                     "description": (
-                        "Which broker to route the order through. "
-                        "Use ibkr for stocks, options, and forex pairs."
+                        "Which broker to route the order through. Use ibkr for stocks, options, and forex pairs."
                     ),
                 },
                 "account_id": {
@@ -374,10 +366,7 @@ TOOL_DEFINITIONS = [
                 },
                 "symbol": {
                     "type": "string",
-                    "description": (
-                        "Ticker or trading pair, e.g. 'AAPL', 'BTC-USD', 'BTCUSDT', "
-                        "'EUR/USD', 'GBPUSD'"
-                    ),
+                    "description": ("Ticker or trading pair, e.g. 'AAPL', 'BTC-USD', 'BTCUSDT', 'EUR/USD', 'GBPUSD'"),
                 },
                 "asset_type": {
                     "type": "string",
@@ -631,8 +620,9 @@ TOOL_DEFINITIONS = [
 
 
 # Catalog reduction is defense in depth; dispatcher checks remain authoritative.
-TOOL_DEFINITIONS = [tool for tool in TOOL_DEFINITIONS
-                    if tool["name"] not in {"confirm_trade", "cancel_order", "set_trading_mode"}]
+TOOL_DEFINITIONS = [
+    tool for tool in TOOL_DEFINITIONS if tool["name"] not in {"confirm_trade", "cancel_order", "set_trading_mode"}
+]
 
 
 def to_openai_tools(definitions: list[dict]) -> list[dict]:

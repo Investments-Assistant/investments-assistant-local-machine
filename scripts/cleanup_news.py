@@ -34,7 +34,8 @@ async def main():
             await session.execute(text("SET LOCAL statement_timeout = '5s'"))
             await session.execute(text("SET LOCAL lock_timeout = '2s'"))
             arguments = {
-                "identity": args.source_identity, "owner_user_id": args.private_owner,
+                "identity": args.source_identity,
+                "owner_user_id": args.private_owner,
                 "as_of": args.as_of or datetime.now(UTC),
             }
             if args.confirm_sha256:
@@ -46,8 +47,14 @@ async def main():
         print(json.dumps(result, sort_keys=True, indent=2))
         return 0
     except Exception as exc:
-        print(json.dumps({"status": "failed", "reason_code": exc.code if isinstance(exc, PolicyDenied)
-                          else "NEWS_CLEANUP_UNAVAILABLE"}))
+        print(
+            json.dumps(
+                {
+                    "status": "failed",
+                    "reason_code": exc.code if isinstance(exc, PolicyDenied) else "NEWS_CLEANUP_UNAVAILABLE",
+                }
+            )
+        )
         return 2
     finally:
         await engine.dispose()

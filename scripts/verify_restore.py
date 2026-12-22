@@ -22,9 +22,7 @@ from src.operations.report_cleanup import report_directory_lock
 
 
 async def inventory(connection):
-    tables = await connection.fetch(
-        "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename"
-    )
+    tables = await connection.fetch("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")
     result = {}
     for record in tables:
         table = record["tablename"]
@@ -50,8 +48,11 @@ async def main():
     parser.add_argument("--library-path", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--archive-dir", type=Path, default=Path("/tmp"))
-    parser.add_argument("--standalone-retention", action="store_true",
-                        help="Explicitly classify this database archive as independent of any filesystem/key bundle")
+    parser.add_argument(
+        "--standalone-retention",
+        action="store_true",
+        help="Explicitly classify this database archive as independent of any filesystem/key bundle",
+    )
     args = parser.parse_args()
     token = os.environ.get("TEST_DATABASE_DISPOSABLE_TOKEN")
     if (
@@ -154,9 +155,7 @@ async def main():
                 "archive": str(archive),
                 "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
                 "production_data": False,
-                "limitations": [
-                    "Database only; reports/model/vault-key filesystem recovery is separate."
-                ],
+                "limitations": ["Database only; reports/model/vault-key filesystem recovery is separate."],
             }
             args.output.write_text(json.dumps(result, indent=2) + "\n")
             print(

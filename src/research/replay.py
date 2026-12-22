@@ -70,16 +70,13 @@ DEFAULT_COSTS = Costs()
 
 
 def canonical_hash(value):
-    return hashlib.sha256(
-        json.dumps(value, default=str, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
-
+    return hashlib.sha256(json.dumps(value, default=str, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def engine_fingerprint():
-    return hashlib.sha256(b"".join(
-        (Path(__file__).parent / name).read_bytes() for name in ("portfolio.py", "replay.py", "dividends.py")
-    )).hexdigest()
+    return hashlib.sha256(
+        b"".join((Path(__file__).parent / name).read_bytes() for name in ("portfolio.py", "replay.py", "dividends.py"))
+    ).hexdigest()
 
 
 def validate(bars, costs, capital, base_currency):
@@ -98,17 +95,11 @@ def validate(bars, costs, capital, base_currency):
             raise ValueError("Costs must be finite and nonnegative")
     if not 0 < costs.volume_participation <= 1 or costs.lot <= 0:
         raise ValueError("Invalid participation/lot")
-    if any(
-        value > 10000
-        for value in (costs.commission_bps, costs.spread_bps, costs.slippage_bps, costs.fx_bps)
-    ):
+    if any(value > 10000 for value in (costs.commission_bps, costs.spread_bps, costs.slippage_bps, costs.fx_bps)):
         raise ValueError("Invalid bps")
     if costs.spread_bps / 2 + costs.slippage_bps >= 10000:
         raise ValueError("Combined execution impact must be less than 10000 bps")
-    if (
-        min(costs.signal_latency_seconds, costs.max_fx_age_seconds, costs.max_signal_age_seconds)
-        < 0
-    ):
+    if min(costs.signal_latency_seconds, costs.max_fx_age_seconds, costs.max_signal_age_seconds) < 0:
         raise ValueError("Negative time policy")
     # This version evaluates one qualified instrument; multi-asset FX/netting must
     # be explicitly implemented before claiming portfolio research equivalence.
@@ -116,25 +107,14 @@ def validate(bars, costs, capital, base_currency):
         raise ValueError("One qualified instrument/currency is required per replay")
     previous = None
     for bar in bars:
-        if any(
-            t.tzinfo is None or t.utcoffset() is None
-            for t in (bar.open_at, bar.close_at, bar.fx_as_of)
-        ):
+        if any(t.tzinfo is None or t.utcoffset() is None for t in (bar.open_at, bar.close_at, bar.fx_as_of)):
             raise ValueError("Timezone-aware source timestamps required")
         if bar.open_at >= bar.close_at or previous and bar.open_at <= previous:
             raise ValueError("Sessions must be ordered and non-overlapping")
         previous = bar.close_at
-        if any(
-            not value.is_finite() or value <= 0
-            for value in (bar.open, bar.close, bar.fx_to_base, bar.split)
-        ):
+        if any(not value.is_finite() or value <= 0 for value in (bar.open, bar.close, bar.fx_to_base, bar.split)):
             raise ValueError("Positive finite prices/FX/split required")
-        if (
-            not bar.volume.is_finite()
-            or bar.volume < 0
-            or not bar.dividend.is_finite()
-            or bar.dividend < 0
-        ):
+        if not bar.volume.is_finite() or bar.volume < 0 or not bar.dividend.is_finite() or bar.dividend < 0:
             raise ValueError("Invalid volume/dividend")
         if bar.currency == base_currency and bar.fx_to_base != ONE:
             raise ValueError("Base-currency FX must equal one")
@@ -212,24 +192,18 @@ def replay(
                 # Spread is full bid/ask width; crossing costs half the width.
                 impact = (costs.spread_bps / 2 + costs.slippage_bps) / 10000
                 px = bar.open * (1 + impact if action == "buy" else 1 - impact) * bar.fx_to_base
-                fee_rate = (
-                    costs.commission_bps + (costs.fx_bps if bar.currency != base_currency else ZERO)
-                ) / 10000
+                fee_rate = (costs.commission_bps + (costs.fx_bps if bar.currency != base_currency else ZERO)) / 10000
                 maximum = bar.volume * costs.volume_participation
                 desired = (
                     max(ZERO, (cash - costs.minimum_commission) / (px * (1 + fee_rate)))
                     if action == "buy"
                     else quantity
                 )
-                filled = (min(maximum, desired) / costs.lot).to_integral_value(
-                    rounding=ROUND_DOWN
-                ) * costs.lot
+                filled = (min(maximum, desired) / costs.lot).to_integral_value(rounding=ROUND_DOWN) * costs.lot
                 notional = filled * px
                 fee = max(costs.minimum_commission, notional * fee_rate)
                 if filled <= 0 or action == "sell" and notional <= fee:
-                    rejected.append(
-                        {"at": bar.open_at.isoformat(), "reason": "NO_EXECUTABLE_LIQUIDITY_OR_SIZE"}
-                    )
+                    rejected.append({"at": bar.open_at.isoformat(), "reason": "NO_EXECUTABLE_LIQUIDITY_OR_SIZE"})
                 else:
                     if action == "buy":
                         cash -= notional + fee
@@ -292,9 +266,7 @@ def replay(
             pending = ("sell", bar.close_at, source_ids)
     if pending:
         rejected.append({"at": bars[-1].close_at.isoformat(), "reason": "NO_LATER_SESSION"})
-    returns = [float(equity[0] / capital - 1)] + [
-        float(equity[i] / equity[i - 1] - 1) for i in range(1, len(equity))
-    ]
+    returns = [float(equity[0] / capital - 1)] + [float(equity[i] / equity[i - 1] - 1) for i in range(1, len(equity))]
     peak = capital
     drawdown = ZERO
     for value in equity:
@@ -319,9 +291,7 @@ def replay(
         "total_return_pct": float((equity[-1] / capital - 1) * 100),
         "max_drawdown_pct": float(drawdown * 100),
         "annual_volatility_pct": volatility * math.sqrt(252) * 100,
-        "sharpe_zero_rf_252": statistics.mean(returns) / volatility * math.sqrt(252)
-        if volatility
-        else None,
+        "sharpe_zero_rf_252": statistics.mean(returns) / volatility * math.sqrt(252) if volatility else None,
         "average_exposure": float(statistics.mean(exposures)),
         "turnover": str(volume_notional / capital),
         "trade_count": len(trades),
@@ -334,10 +304,7 @@ def replay(
         "quantity": str(quantity),
         "trades": trades,
         "rejected": rejected,
-        "equity": [
-            {"at": b.close_at.isoformat(), "value": str(v)}
-            for b, v in zip(bars, equity, strict=True)
-        ],
+        "equity": [{"at": b.close_at.isoformat(), "value": str(v)} for b, v in zip(bars, equity, strict=True)],
         "conventions": {
             "dividends": "gross entitlement at ex-open; cash only at evidenced payment time; no withholding assumed",
             "annual_sessions": 252,
@@ -352,9 +319,7 @@ def replay(
             ),
             "costs": asdict(costs),
             "open_positions": "marked, not silently liquidated",
-            "universe": (
-                "one supplied instrument; survivorship/delisting completeness not established"
-            ),
+            "universe": ("one supplied instrument; survivorship/delisting completeness not established"),
         },
         "input_hash": canonical_hash(
             {

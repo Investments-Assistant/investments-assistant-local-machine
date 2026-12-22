@@ -1,4 +1,4 @@
-﻿2026-10-11T00:12:20.1931002Z Current runner version: '2.337.0'
+2026-10-11T00:12:20.1931002Z Current runner version: '2.337.0'
 2026-10-11T00:12:20.1955129Z ##[group]Runner Image Provisioner
 2026-10-11T00:12:20.1955980Z Hosted Compute Agent
 2026-10-11T00:12:20.1956573Z Version: 20261002.596
@@ -162,43 +162,43 @@
 2026-10-11T00:12:23.9045486Z   VIRTUALENVS_IN_PROJECT: true
 2026-10-11T00:12:23.9045837Z   VIRTUALENVS_PATH: {cache-dir}/virtualenvs
 2026-10-11T00:12:23.9046248Z   INSTALLER_PARALLEL: true
-2026-10-11T00:12:23.9046555Z   INSTALLATION_ARGUMENTS: 
-2026-10-11T00:12:23.9046898Z   POETRY_PLUGINS: 
+2026-10-11T00:12:23.9046555Z   INSTALLATION_ARGUMENTS:
+2026-10-11T00:12:23.9046898Z   POETRY_PLUGINS:
 2026-10-11T00:12:23.9047209Z ##[endgroup]
-2026-10-11T00:12:24.1245089Z 
+2026-10-11T00:12:24.1245089Z
 2026-10-11T00:12:24.1246251Z [33mSetting Poetry installation path as /home/runner/.local[0m
-2026-10-11T00:12:24.1246774Z 
+2026-10-11T00:12:24.1246774Z
 2026-10-11T00:12:24.1247037Z [33mInstalling Poetry 👷[0m
-2026-10-11T00:12:24.1247391Z 
+2026-10-11T00:12:24.1247391Z
 2026-10-11T00:12:36.6873767Z Retrieving Poetry metadata
-2026-10-11T00:12:36.6874339Z 
+2026-10-11T00:12:36.6874339Z
 2026-10-11T00:12:36.6874565Z # Welcome to Poetry!
-2026-10-11T00:12:36.6874764Z 
+2026-10-11T00:12:36.6874764Z
 2026-10-11T00:12:36.6875042Z This will download and install the latest version of Poetry,
 2026-10-11T00:12:36.6875592Z a dependency and package manager for Python.
-2026-10-11T00:12:36.6875896Z 
+2026-10-11T00:12:36.6875896Z
 2026-10-11T00:12:36.6876192Z It will add the `poetry` command to Poetry's bin directory, located at:
-2026-10-11T00:12:36.6876602Z 
+2026-10-11T00:12:36.6876602Z
 2026-10-11T00:12:36.6876789Z /home/runner/.local/bin
-2026-10-11T00:12:36.6877001Z 
+2026-10-11T00:12:36.6877001Z
 2026-10-11T00:12:36.6877289Z You can uninstall at any time by executing this script with the --uninstall option,
 2026-10-11T00:12:36.6877774Z and these changes will be reverted.
-2026-10-11T00:12:36.6878005Z 
+2026-10-11T00:12:36.6878005Z
 2026-10-11T00:12:36.6878141Z Installing Poetry (2.3.4)
 2026-10-11T00:12:36.6878669Z Installing Poetry (2.3.4): Creating environment
 2026-10-11T00:12:36.6879385Z Installing Poetry (2.3.4): Installing Poetry
 2026-10-11T00:12:36.6879779Z Installing Poetry (2.3.4): Creating script
 2026-10-11T00:12:36.6880146Z Installing Poetry (2.3.4): Done
-2026-10-11T00:12:36.6880367Z 
+2026-10-11T00:12:36.6880367Z
 2026-10-11T00:12:36.6880514Z Poetry (2.3.4) is installed now. Great!
-2026-10-11T00:12:36.6880749Z 
+2026-10-11T00:12:36.6880749Z
 2026-10-11T00:12:36.6880913Z You can test that everything is set up by executing:
-2026-10-11T00:12:36.6881203Z 
+2026-10-11T00:12:36.6881203Z
 2026-10-11T00:12:36.6881612Z `poetry --version`
-2026-10-11T00:12:36.6881782Z 
-2026-10-11T00:12:39.2332768Z 
+2026-10-11T00:12:36.6881782Z
+2026-10-11T00:12:39.2332768Z
 2026-10-11T00:12:39.2333897Z [33mDone ✅[0m
-2026-10-11T00:12:39.2334199Z 
+2026-10-11T00:12:39.2334199Z
 2026-10-11T00:12:39.2335630Z [33mIf you are creating a venv in your project, you can activate it by running 'source .venv/bin/activate'. If you're running this in an OS matrix, you can use 'source $VENV' instead, as an OS agnostic option[0m
 2026-10-11T00:12:39.2355315Z ##[end-action id=__snok_install-poetry.__run;outcome=success;conclusion=success;duration_ms=15362]
 2026-10-11T00:12:39.3804354Z ##[group]Run actions/cache@v4
@@ -244,7 +244,7 @@
 2026-10-11T00:12:43.0381004Z   VENV: .venv/bin/activate
 2026-10-11T00:12:43.0381322Z ##[endgroup]
 2026-10-11T00:12:44.4055212Z Installing dependencies from lock file
-2026-10-11T00:12:44.6806672Z 
+2026-10-11T00:12:44.6806672Z
 2026-10-11T00:12:44.6807145Z No dependencies to install or update
 2026-10-11T00:12:44.8177214Z ##[group]Run poetry run pytest tests/unit \
 2026-10-11T00:12:44.8177685Z [36;1mpoetry run pytest tests/unit \[0m
@@ -274,7 +274,7 @@
 2026-10-11T00:12:47.3695675Z plugins: asyncio-1.3.0, anyio-4.13.0, cov-7.1.0
 2026-10-11T00:12:47.3696783Z asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
 2026-10-11T00:12:54.6733853Z collecting ... collected 696 items
-2026-10-11T00:12:54.6734452Z 
+2026-10-11T00:12:54.6734452Z
 2026-10-11T00:12:54.6990940Z tests/unit/acceptance_authority_test.py::test_model_cannot_approve_its_own_same_session_proposal PASSED [  0%]
 2026-10-11T00:12:54.7068978Z tests/unit/acceptance_authority_test.py::test_caller_estimate_never_authorizes_excess_notional[1] PASSED [  0%]
 2026-10-11T00:12:54.7138137Z tests/unit/acceptance_authority_test.py::test_caller_estimate_never_authorizes_excess_notional[100000] PASSED [  0%]
@@ -971,11 +971,11 @@
 2026-10-11T00:13:04.2349998Z tests/unit/web_routes_test.py::TestRequireAllowedIp::test_development_mode_bypasses_ip_check PASSED [ 99%]
 2026-10-11T00:13:04.2500793Z tests/unit/workloads_test.py::test_cancelled_worker_retains_capacity_until_it_actually_finishes PASSED [ 99%]
 2026-10-11T00:13:08.2452925Z tests/unit/workloads_test.py::test_timeout_preserves_context_and_synchronous_admission_boundary PASSED [100%]
-2026-10-11T00:13:08.2453621Z 
+2026-10-11T00:13:08.2453621Z
 2026-10-11T00:13:08.2454310Z - generated xml file: /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine/junit-unit.xml -
 2026-10-11T00:13:08.2455303Z ================================ tests coverage ================================
 2026-10-11T00:13:08.2455981Z _______________ coverage: platform linux, python 3.12.15-final-0 _______________
-2026-10-11T00:13:08.2456368Z 
+2026-10-11T00:13:08.2456368Z
 2026-10-11T00:13:08.2456610Z Name                                      Stmts   Miss   Cover   Missing
 2026-10-11T00:13:08.2457443Z ------------------------------------------------------------------------
 2026-10-11T00:13:08.2458070Z src/__init__.py                               1      0 100.00%
@@ -1738,7 +1738,7 @@
 2026-10-11T00:14:09.8322718Z ##[endgroup]
 2026-10-11T00:14:21.0906201Z ..
 2026-10-11T00:14:21.8352891Z [31m✖ Quality Gate has FAILED.[0m
-2026-10-11T00:14:21.8353291Z 
+2026-10-11T00:14:21.8353291Z
 2026-10-11T00:14:21.8353948Z Detailed information can be found at: https://sonarcloud.io/dashboard?id=Investments-Assistant_investments-assistant&branch=main
 2026-10-11T00:14:21.8355047Z [0m
 2026-10-11T00:14:21.8366789Z ##[error]Process completed with exit code 1.

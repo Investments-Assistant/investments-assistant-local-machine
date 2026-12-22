@@ -27,7 +27,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7059d994fe
             "95", "90", "Critical at 95", "critical"
         )
 E       AssertionError: assert ('95', '75', ...0', 'warning') == ('95', '90', ...', 'critical')
-E         
+E
 E         At index 1 diff: '75' != '90'
 E         Use -v to get more diff
 
@@ -49,7 +49,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7059d9891d
         await db_session.refresh(row)
 >       assert row.status == "resolved" and row.resolved_at == resolved_at
 E       AssertionError: assert ('open' == 'resolved'
-E         
+E
 E         - resolved
 E         + open)
 

@@ -18,7 +18,7 @@ soak_database = None
         import json
         import uuid
         from pathlib import Path
-    
+
         root = Path(__file__).resolve().parents[2]
         output = root / ".qa" / ("soak-gap-" + uuid.uuid4().hex)
         code = r'''
@@ -58,7 +58,7 @@ soak_database = None
 >       assert state["status"] == "FAILED", (stdout.decode(), stderr.decode(), state)
 E       AssertionError: ('{"status": "RUNNING", "cycles": 1, "current_window_seconds": 2.273240177994012, "control_p95_ms": 38.36257100920193,...74ff20fd3d92fd953d86b03a5d1a74499a0ec5ddc3086126b1e81', 'continuity': 'continuous', 'control_p95_budget_ms': 250, ...})
 E       assert 'PASS_24H' == 'FAILED'
-E         
+E
 E         - FAILED
 E         + PASS_24H
 

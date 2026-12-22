@@ -203,9 +203,7 @@ async def websocket_chat(websocket: WebSocket, session_id: str) -> None:
                 await websocket.send_json(
                     {
                         "type": "error",
-                        "message": (
-                            f"Message is limited to {settings.max_chat_message_chars} characters."
-                        ),
+                        "message": (f"Message is limited to {settings.max_chat_message_chars} characters."),
                     }
                 )
                 continue
@@ -372,9 +370,7 @@ async def login(request: Request) -> JSONResponse:
                 user = result.scalar_one_or_none()
         except Exception as exc:
             logger.error("User lookup failed during login: %s", type(exc).__name__)
-            raise HTTPException(
-                status_code=503, detail="Authentication service unavailable"
-            ) from exc
+            raise HTTPException(status_code=503, detail="Authentication service unavailable") from exc
 
     from src.web.auth import credential_work
     from src.operations.workloads import WorkloadBusy
@@ -382,20 +378,24 @@ async def login(request: Request) -> JSONResponse:
     verified_hash = user.password_hash if user is not None else None
     verified_user_id = user.id if user is not None else None
     try:
-        valid = user is not None and await credential_work.arun(
-            verify_password, password, verified_hash, timeout=30
-        )
+        valid = user is not None and await credential_work.arun(verify_password, password, verified_hash, timeout=30)
     except (WorkloadBusy, TimeoutError) as exc:
         raise HTTPException(status_code=503, detail="Authentication service busy") from exc
     if valid:
         try:
             async with async_session() as session:
-                current = (await session.execute(
-                    select(User).where(
-                        User.id == verified_user_id, User.username_matches(username),
-                        User.is_active.is_(True),
-                    ).with_for_update().execution_options(populate_existing=True)
-                )).scalar_one_or_none()
+                current = (
+                    await session.execute(
+                        select(User)
+                        .where(
+                            User.id == verified_user_id,
+                            User.username_matches(username),
+                            User.is_active.is_(True),
+                        )
+                        .with_for_update()
+                        .execution_options(populate_existing=True)
+                    )
+                ).scalar_one_or_none()
                 if current is not None and current.password_hash == verified_hash:
                     # Hold the row lock through cookie issuance so a concurrent
                     # password rotation cannot overtake the freshness check.
@@ -484,9 +484,9 @@ async def auth_me(request: Request) -> dict:
     if principal.user_id:
         try:
             async with async_session() as session:
-                user = (await session.execute(
-                    select(User).where(User.id == principal.user_id, User.is_active.is_(True))
-                )).scalar_one_or_none()
+                user = (
+                    await session.execute(select(User).where(User.id == principal.user_id, User.is_active.is_(True)))
+                ).scalar_one_or_none()
                 if user is None:
                     raise HTTPException(status_code=401, detail="Authentication required")
                 username = user.username
@@ -581,9 +581,7 @@ async def update_profile(request: Request) -> dict:
     try:
         encoded_preferences = json.dumps(preferences, ensure_ascii=False)
     except (TypeError, ValueError) as exc:
-        raise HTTPException(
-            status_code=400, detail="preferences must be JSON serialisable"
-        ) from exc
+        raise HTTPException(status_code=400, detail="preferences must be JSON serialisable") from exc
     if len(encoded_preferences) > 8_000 or len(preferences) > 64:
         raise HTTPException(status_code=400, detail="preferences are too large")
 
@@ -891,13 +889,9 @@ def _portfolio_account(account: dict) -> dict:
         usd_balances = [
             balance
             for balance in balances
-            if isinstance(balance, dict)
-            and str(balance.get("currency") or balance.get("asset") or "").upper() == "USD"
+            if isinstance(balance, dict) and str(balance.get("currency") or balance.get("asset") or "").upper() == "USD"
         ]
-        balance_values = [
-            _first_portfolio_number(balance, "available", "free", "amount")
-            for balance in usd_balances
-        ]
+        balance_values = [_first_portfolio_number(balance, "available", "free", "amount") for balance in usd_balances]
         usable_values = [value for value in balance_values if value is not None]
         cash = round(sum(usable_values), 2) if usable_values else None
     return {
@@ -909,9 +903,7 @@ def _portfolio_account(account: dict) -> dict:
             account,
         ),
         "cash_usd": usd_value(cash, account),
-        "unrealized_pnl_usd": usd_value(
-            _first_portfolio_number(account, "unrealized_pnl", "unrealized_pl"), account
-        ),
+        "unrealized_pnl_usd": usd_value(_first_portfolio_number(account, "unrealized_pnl", "unrealized_pl"), account),
         "status": "connected",
     }
 
@@ -990,22 +982,12 @@ async def portfolio_snapshot(request: Request) -> dict:
             "value_usd": value,
             "percentage": round((value / allocation_total) * 100, 1) if allocation_total else 0.0,
         }
-        for symbol, value in sorted(
-            allocation_by_symbol.items(), key=lambda item: item[1], reverse=True
-        )
+        for symbol, value in sorted(allocation_by_symbol.items(), key=lambda item: item[1], reverse=True)
     ]
-    cash_values = [
-        account["cash_usd"] for account in account_metrics if account.get("cash_usd") is not None
-    ]
-    equity_values = [
-        account["equity_usd"]
-        for account in account_metrics
-        if account.get("equity_usd") is not None
-    ]
+    cash_values = [account["cash_usd"] for account in account_metrics if account.get("cash_usd") is not None]
+    equity_values = [account["equity_usd"] for account in account_metrics if account.get("equity_usd") is not None]
     cash = sum(cash_values) if cash_values and len(cash_values) == len(account_metrics) else None
-    equity = (
-        sum(equity_values) if equity_values and len(equity_values) == len(account_metrics) else None
-    )
+    equity = sum(equity_values) if equity_values and len(equity_values) == len(account_metrics) else None
     if equity is None and market_value is not None and cash is not None:
         equity = market_value + cash
 
@@ -1063,9 +1045,7 @@ def _conversation_payload(
         "preview": preview,
         "created_at": conversation.created_at.isoformat(),
         "updated_at": conversation.updated_at.isoformat(),
-        "last_message_at": (
-            conversation.last_message_at.isoformat() if conversation.last_message_at else None
-        ),
+        "last_message_at": (conversation.last_message_at.isoformat() if conversation.last_message_at else None),
     }
 
 
@@ -1093,9 +1073,7 @@ async def _conversation_rows(
             ChatMessage.user_id == user_id,
             ChatMessage.content.ilike(term),
         )
-        query = query.where(
-            or_(Conversation.title.ilike(term), Conversation.id.in_(matching_messages))
-        )
+        query = query.where(or_(Conversation.title.ilike(term), Conversation.id.in_(matching_messages)))
     query = query.order_by(
         Conversation.last_message_at.desc().nullslast(),
         Conversation.updated_at.desc(),
@@ -1148,9 +1126,7 @@ async def _owned_project(session, user_id: str, project_id: str | None) -> Proje
         return None
     if not _valid_session_id(project_id):
         raise HTTPException(status_code=400, detail="Invalid project ID")
-    project = await session.scalar(
-        select(Project).where(Project.id == project_id, Project.user_id == user_id)
-    )
+    project = await session.scalar(select(Project).where(Project.id == project_id, Project.user_id == user_id))
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
     return project
@@ -1176,9 +1152,7 @@ async def list_projects(request: Request, search: str = "") -> dict:
                     )
                 ).scalars()
             )
-            conversations = await _conversation_rows(
-                session, principal.user_id, search=search, limit=500
-            )
+            conversations = await _conversation_rows(session, principal.user_id, search=search, limit=500)
             grouped: dict[str, list[dict]] = {}
             unassigned: list[dict] = []
             for conversation in conversations:
@@ -1398,8 +1372,7 @@ async def get_conversation(conversation_id: str, request: Request) -> dict:
                 select(Conversation, Project.name)
                 .outerjoin(
                     Project,
-                    (Project.id == Conversation.project_id)
-                    & (Project.user_id == principal.user_id),
+                    (Project.id == Conversation.project_id) & (Project.user_id == principal.user_id),
                 )
                 .where(
                     Conversation.id == conversation_id,
@@ -1491,9 +1464,7 @@ async def update_conversation(conversation_id: str, request: Request) -> dict:
             await session.commit()
             project_name = None
             if conversation.project_id:
-                project = await session.scalar(
-                    select(Project).where(Project.id == conversation.project_id)
-                )
+                project = await session.scalar(select(Project).where(Project.id == conversation.project_id))
                 project_name = project.name if project else None
             return _conversation_payload(conversation, project_name)
     except HTTPException:
@@ -1519,7 +1490,8 @@ async def delete_conversation(conversation_id: str, request: Request) -> dict:
     try:
         async with async_session() as session:
             conversation = await session.scalar(
-                select(Conversation).where(
+                select(Conversation)
+                .where(
                     Conversation.id == conversation_id,
                     Conversation.user_id == principal.user_id,
                 )
@@ -1553,11 +1525,7 @@ async def chat_history(request: Request, session_id: str, limit: int = 200) -> l
     if not _valid_session_id(session_id):
         raise HTTPException(status_code=400, detail="Invalid session")
     limit = min(max(1, limit), 200)
-    user_filter = (
-        ChatMessage.user_id == principal.user_id
-        if principal.user_id
-        else ChatMessage.user_id.is_(None)
-    )
+    user_filter = ChatMessage.user_id == principal.user_id if principal.user_id else ChatMessage.user_id.is_(None)
     try:
         async with async_session() as session:
             result = await session.execute(
@@ -1618,26 +1586,18 @@ def _expense_date(value: str, label: str) -> datetime:
     return parsed.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def _expense_window(
-    period: str, from_date: str | None, to_date: str | None
-) -> tuple[datetime, datetime]:
+def _expense_window(period: str, from_date: str | None, to_date: str | None) -> tuple[datetime, datetime]:
     now = datetime.now(UTC)
     if from_date or to_date:
         start = _expense_date(from_date, "from_date") if from_date else now - timedelta(days=30)
-        end = (
-            _expense_date(to_date, "to_date") + timedelta(days=1)
-            if to_date
-            else now + timedelta(days=1)
-        )
+        end = _expense_date(to_date, "to_date") + timedelta(days=1) if to_date else now + timedelta(days=1)
         if start >= end:
             raise HTTPException(status_code=400, detail="from_date must be before to_date")
         return start, end
 
     period_days = {"7d": 7, "30d": 30, "90d": 90, "year": 365}
     if period == "month":
-        return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0), now + timedelta(
-            days=1
-        )
+        return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0), now + timedelta(days=1)
     if period not in period_days:
         raise HTTPException(status_code=400, detail="period must be month, 7d, 30d, 90d, or year")
     return now - timedelta(days=period_days[period]), now + timedelta(days=1)
@@ -1776,16 +1736,12 @@ async def list_expenses(
     currencies = {row.currency for row in rows}
     mixed_currency = len(currencies) > 1
     expenses = [
-        row
-        for row in rows
-        if row.transaction_type == "expense" and not row.pending and row.lifecycle != "deleted"
+        row for row in rows if row.transaction_type == "expense" and not row.pending and row.lifecycle != "deleted"
     ]
     income = [
         row
         for row in rows
-        if row.transaction_type in {"income", "refund"}
-        and not row.pending
-        and row.lifecycle != "deleted"
+        if row.transaction_type in {"income", "refund"} and not row.pending and row.lifecycle != "deleted"
     ]
     transfers = [row for row in rows if row.transaction_type == "transfer"]
     total_expenses = sum((Decimal(str(row.amount)) for row in expenses), Decimal(0))
@@ -1793,9 +1749,7 @@ async def list_expenses(
     category_buckets: dict[str, dict[str, float | int]] = {}
     day_buckets: dict[str, float] = {}
     for row in expenses:
-        bucket = category_buckets.setdefault(
-            row.category, {"amount": Decimal(0), "transaction_count": 0}
-        )
+        bucket = category_buckets.setdefault(row.category, {"amount": Decimal(0), "transaction_count": 0})
         bucket["amount"] += Decimal(str(row.amount))
         bucket["transaction_count"] = int(bucket["transaction_count"]) + 1
         day_key = row.occurred_at.date().isoformat()
@@ -1806,13 +1760,9 @@ async def list_expenses(
             "label": category_label(key),
             "amount": values["amount"],
             "transaction_count": values["transaction_count"],
-            "percentage": round((float(values["amount"] / total_expenses)) * 100, 1)
-            if total_expenses
-            else 0.0,
+            "percentage": round((float(values["amount"] / total_expenses)) * 100, 1) if total_expenses else 0.0,
         }
-        for key, values in sorted(
-            category_buckets.items(), key=lambda item: float(item[1]["amount"]), reverse=True
-        )
+        for key, values in sorted(category_buckets.items(), key=lambda item: float(item[1]["amount"]), reverse=True)
     ]
     currency = next(iter(currencies)) if len(currencies) == 1 else None
     provider_payload = _expense_provider_payload()
@@ -1926,9 +1876,7 @@ async def import_expenses(request: Request) -> dict:
         raise HTTPException(status_code=400, detail="Invalid JSON body")
     provider = str(body.get("provider") or "bank_feed").strip().lower()
     if not re.fullmatch(r"[a-z0-9_-]{2,32}", provider):
-        raise HTTPException(
-            status_code=400, detail="provider must be 2-32 letters, numbers, _ or -"
-        )
+        raise HTTPException(status_code=400, detail="provider must be 2-32 letters, numbers, _ or -")
     transactions = body.get("transactions")
     if not isinstance(transactions, list) or not transactions or len(transactions) > 500:
         raise HTTPException(status_code=400, detail="transactions must contain 1-500 items")
@@ -1945,10 +1893,9 @@ async def import_expenses(request: Request) -> dict:
     try:
         async with async_session() as session:
             from src.expenses.persistence import upsert_transaction
+
             for item in normalised:
-                outcome = await upsert_transaction(
-                    session, user_id=principal.user_id, item=item, received_at=synced_at
-                )
+                outcome = await upsert_transaction(session, user_id=principal.user_id, item=item, received_at=synced_at)
                 if outcome is None:
                     suppressed += 1
                 elif outcome:
@@ -2134,9 +2081,7 @@ def _validate_simulation_body(body: object) -> dict:
     if not isinstance(strategy, dict):
         raise HTTPException(status_code=400, detail="strategy must be an object")
     strategy_type = str(strategy.get("type", "")).strip()
-    if strategy_type not in {
-        "buy_and_hold", "sma_crossover", "rsi_mean_reversion", "momentum", "cash"
-    }:
+    if strategy_type not in {"buy_and_hold", "sma_crossover", "rsi_mean_reversion", "momentum", "cash"}:
         raise HTTPException(status_code=400, detail="Unsupported simulation strategy")
     params = strategy.get("params", {})
     if not isinstance(params, dict):
@@ -2180,17 +2125,12 @@ async def list_simulations(request: Request) -> list[dict]:
     """List saved fake-money simulations for the authenticated user."""
     principal = await require_authenticated(request)
     user_filter = (
-        SimulationResult.user_id == principal.user_id
-        if principal.user_id
-        else SimulationResult.user_id.is_(None)
+        SimulationResult.user_id == principal.user_id if principal.user_id else SimulationResult.user_id.is_(None)
     )
     try:
         async with async_session() as session:
             result = await session.execute(
-                select(SimulationResult)
-                .where(user_filter)
-                .order_by(SimulationResult.created_at.desc())
-                .limit(30)
+                select(SimulationResult).where(user_filter).order_by(SimulationResult.created_at.desc()).limit(30)
             )
             return [_simulation_payload(row) for row in result.scalars().all()]
     except Exception as exc:
@@ -2251,9 +2191,7 @@ async def create_simulation(request: Request) -> dict:
 async def list_reports(request: Request) -> list[dict]:
     """List all generated reports."""
     principal = await require_authenticated(request)
-    report_filter = (
-        Report.user_id == principal.user_id if principal.user_id else Report.user_id.is_(None)
-    )
+    report_filter = Report.user_id == principal.user_id if principal.user_id else Report.user_id.is_(None)
     try:
         async with async_session() as session:
             result = await session.execute(
@@ -2289,14 +2227,10 @@ async def list_reports(request: Request) -> list[dict]:
 async def download_report_pdf(report_id: str, request: Request) -> FileResponse:
     """Download a report as PDF."""
     principal = await require_authenticated(request)
-    report_filter = (
-        Report.user_id == principal.user_id if principal.user_id else Report.user_id.is_(None)
-    )
+    report_filter = Report.user_id == principal.user_id if principal.user_id else Report.user_id.is_(None)
     try:
         async with async_session() as session:
-            result = await session.execute(
-                select(Report).where(Report.id == report_id, report_filter)
-            )
+            result = await session.execute(select(Report).where(Report.id == report_id, report_filter))
             report = result.scalar_one_or_none()
             if not report:
                 raise HTTPException(status_code=404, detail="Report not found")
@@ -2329,9 +2263,7 @@ async def list_trades(request: Request, limit: int = 50) -> list[dict]:
     """List recent trades recorded in the database."""
     principal = await require_authenticated(request)
     limit = min(max(1, limit), 100)
-    user_filter = (
-        Trade.user_id == principal.user_id if principal.user_id else Trade.user_id.is_(None)
-    )
+    user_filter = Trade.user_id == principal.user_id if principal.user_id else Trade.user_id.is_(None)
     try:
         async with async_session() as session:
             result = await session.execute(

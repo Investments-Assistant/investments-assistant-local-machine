@@ -34,15 +34,15 @@ change = 'rebind', reason = 'BROKER_ACCOUNT_CHANGED_DURING_READ'
     ):
         from types import SimpleNamespace
         from unittest.mock import AsyncMock
-    
+
         from src.execution import broker_monitor
         from src.execution.broker_observations import OBSERVATION
-    
+
         factory = async_sessionmaker(integration_engine, expire_on_commit=False)
         async with factory.begin() as session:
             user, account = await seed(session)
         event = OBSERVATION.validate_python(execution())
-    
+
         async def read(_function, selected, *, timeout):
             assert selected.user_id == user.id and selected.id == account.id and timeout == 40
             async with factory.begin() as session:
@@ -70,7 +70,7 @@ change = 'rebind', reason = 'BROKER_ACCOUNT_CHANGED_DURING_READ'
                 execution_authority="none",
                 late_commissions_complete=False,
             )
-    
+
         monkeypatch.setattr(broker_monitor, "async_session", factory)
         monkeypatch.setattr(broker_monitor, "broker_read_work", SimpleNamespace(arun=AsyncMock(side_effect=read)))
         try:
@@ -117,15 +117,15 @@ change = 'revoke', reason = 'IBKR_READ_CONSENT_REQUIRED'
     ):
         from types import SimpleNamespace
         from unittest.mock import AsyncMock
-    
+
         from src.execution import broker_monitor
         from src.execution.broker_observations import OBSERVATION
-    
+
         factory = async_sessionmaker(integration_engine, expire_on_commit=False)
         async with factory.begin() as session:
             user, account = await seed(session)
         event = OBSERVATION.validate_python(execution())
-    
+
         async def read(_function, selected, *, timeout):
             assert selected.user_id == user.id and selected.id == account.id and timeout == 40
             async with factory.begin() as session:
@@ -153,7 +153,7 @@ change = 'revoke', reason = 'IBKR_READ_CONSENT_REQUIRED'
                 execution_authority="none",
                 late_commissions_complete=False,
             )
-    
+
         monkeypatch.setattr(broker_monitor, "async_session", factory)
         monkeypatch.setattr(broker_monitor, "broker_read_work", SimpleNamespace(arun=AsyncMock(side_effect=read)))
         try:
@@ -200,15 +200,15 @@ change = 'disable_account', reason = 'BROKER_ACCOUNT_INACTIVE'
     ):
         from types import SimpleNamespace
         from unittest.mock import AsyncMock
-    
+
         from src.execution import broker_monitor
         from src.execution.broker_observations import OBSERVATION
-    
+
         factory = async_sessionmaker(integration_engine, expire_on_commit=False)
         async with factory.begin() as session:
             user, account = await seed(session)
         event = OBSERVATION.validate_python(execution())
-    
+
         async def read(_function, selected, *, timeout):
             assert selected.user_id == user.id and selected.id == account.id and timeout == 40
             async with factory.begin() as session:
@@ -236,7 +236,7 @@ change = 'disable_account', reason = 'BROKER_ACCOUNT_INACTIVE'
                 execution_authority="none",
                 late_commissions_complete=False,
             )
-    
+
         monkeypatch.setattr(broker_monitor, "async_session", factory)
         monkeypatch.setattr(broker_monitor, "broker_read_work", SimpleNamespace(arun=AsyncMock(side_effect=read)))
         try:

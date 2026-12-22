@@ -118,9 +118,7 @@ def get_alpaca_positions(account: BrokerAccountConfig | None = None) -> list[dic
         _close_client(client)
 
 
-def get_alpaca_orders(
-    days: int = 30, account: BrokerAccountConfig | None = None
-) -> list[dict]:
+def get_alpaca_orders(days: int = 30, account: BrokerAccountConfig | None = None) -> list[dict]:
     if not _configured(account):
         return [_not_configured(account)]
     client = None
@@ -225,9 +223,7 @@ def submit_alpaca_order(
 
 
 @disabled_external_write
-def cancel_alpaca_order(
-    order_id: str, account: BrokerAccountConfig | None = None
-) -> dict:
+def cancel_alpaca_order(order_id: str, account: BrokerAccountConfig | None = None) -> dict:
     if not _configured(account):
         return _not_configured(account)
     try:

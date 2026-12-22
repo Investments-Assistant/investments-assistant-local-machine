@@ -113,7 +113,7 @@ Dockerfile:16
   33 | >>>     pkg-config \
   34 | >>>     shared-mime-info \
   35 | >>>     && apt-get clean && rm -rf /var/lib/apt/lists/*
-  36 |     
+  36 |
 --------------------
 ERROR: failed to build: failed to solve: process "/bin/sh -c rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*     && cp /tmp/ia-debian.sources /etc/apt/sources.list.d/debian.sources     && rm /tmp/ia-debian.sources     && apt-get update && apt-get install -y --no-install-recommends     build-essential     ca-certificates     cmake     libopenblas-dev     libpq-dev     libffi-dev     libxml2-dev     libxslt1-dev     libcairo2     libpango-1.0-0     libpangocairo-1.0-0     libgdk-pixbuf-2.0-0     libfontconfig1     pkg-config     shared-mime-info     && apt-get clean && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100
 966482 v0.37.2 /usr/local/lib/docker/cli-plugins/docker-buildx buildx build --pull=false --network none -t investment-assistant:read-followup-20261015 .
@@ -193,4 +193,3 @@ github.com/moby/buildkit/solver/llbsolver/ops.(*ExecOp).Exec
 	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/llbsolver/ops/exec.go:559
 github.com/moby/buildkit/solver.(*sharedOp).Exec.func2
 	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/jobs.go:1254
-

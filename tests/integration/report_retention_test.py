@@ -27,9 +27,15 @@ async def seed(session, root):
         path = root / f"report_{uuid.uuid4().hex}.pdf"
         path.write_bytes(b"synthetic private report")
         row = Report(
-            user_id=owner, title="Private fixture title", html_content="private fixture HTML",
-            pdf_path=str(path), generation_status="complete", generation_errors=[], total_pnl_usd=10,
-            period_start=now - timedelta(days=days), period_end=now - timedelta(days=days - 1),
+            user_id=owner,
+            title="Private fixture title",
+            html_content="private fixture HTML",
+            pdf_path=str(path),
+            generation_status="complete",
+            generation_errors=[],
+            total_pnl_usd=10,
+            period_start=now - timedelta(days=days),
+            period_end=now - timedelta(days=days - 1),
             created_at=now - timedelta(days=days),
         )
         session.add(row)
@@ -43,7 +49,11 @@ async def test_owned_retention_keeps_tombstone_and_other_reports(db_session, tmp
     plan, _ = await report_plan(db_session, user_id=owners[0], policy=policy, now=now)
     assert plan["count"] == 1 and "private fixture" not in str(plan)
     ids = await prepare_retention(
-        db_session, user_id=owners[0], policy=policy, expected_plan=plan["plan_sha256"], now=now,
+        db_session,
+        user_id=owners[0],
+        policy=policy,
+        expected_plan=plan["plan_sha256"],
+        now=now,
     )
     assert ids == [rows[0].id]
     await db_session.refresh(rows[0])
@@ -63,13 +73,21 @@ async def test_owner_hash_expiry_and_deactivation_reject_erasure(db_session, tmp
     plan, _ = await report_plan(db_session, user_id=owners[0], policy=policy, now=now)
     with pytest.raises(PolicyDenied, match="RETENTION_PLAN_CHANGED"):
         await prepare_retention(
-            db_session, user_id=owners[1], policy=policy, expected_plan=plan["plan_sha256"], now=now,
+            db_session,
+            user_id=owners[1],
+            policy=policy,
+            expected_plan=plan["plan_sha256"],
+            now=now,
         )
     rows[0].html_content = "changed content"
     await db_session.flush()
     with pytest.raises(PolicyDenied, match="RETENTION_PLAN_CHANGED"):
         await prepare_retention(
-            db_session, user_id=owners[0], policy=policy, expected_plan=plan["plan_sha256"], now=now,
+            db_session,
+            user_id=owners[0],
+            policy=policy,
+            expected_plan=plan["plan_sha256"],
+            now=now,
         )
     with pytest.raises(PolicyDenied, match="RETENTION_PREVIEW_EXPIRED"):
         await report_plan(db_session, user_id=owners[0], policy=policy, now=now + timedelta(minutes=11))
@@ -121,7 +139,11 @@ async def test_committed_tombstone_recovers_after_interrupted_file_completion(in
         async with factory.begin() as session:
             plan, _ = await report_plan(session, user_id=owners[0], policy=policy, now=now)
             await prepare_retention(
-                session, user_id=owners[0], policy=policy, expected_plan=plan["plan_sha256"], now=now,
+                session,
+                user_id=owners[0],
+                policy=policy,
+                expected_plan=plan["plan_sha256"],
+                now=now,
             )
         # A separate process/transaction can observe only the committed tombstone.
         async with factory.begin() as session:
@@ -133,7 +155,11 @@ async def test_committed_tombstone_recovers_after_interrupted_file_completion(in
         async with factory.begin() as session:
             plan, _ = await report_plan(session, user_id=owners[0], policy=policy, now=now)
             await prepare_retention(
-                session, user_id=owners[0], policy=policy, expected_plan=plan["plan_sha256"], now=now,
+                session,
+                user_id=owners[0],
+                policy=policy,
+                expected_plan=plan["plan_sha256"],
+                now=now,
             )
         async with factory.begin() as session:
             result = await finish_retention(session, user_id=owners[0], report_id=rows[0].id, root=tmp_path)

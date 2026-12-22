@@ -19,14 +19,22 @@ def simulation_answer(result):
     except (KeyError, InvalidOperation, ValueError, TypeError):
         return unavailable
     symbols = result.get("symbols")
-    if (not isinstance(symbols, list) or not symbols or not all(isinstance(s, str) and s for s in symbols)
-            or not result.get("period_start") or not result.get("period_end")):
+    if (
+        not isinstance(symbols, list)
+        or not symbols
+        or not all(isinstance(s, str) and s for s in symbols)
+        or not result.get("period_start")
+        or not result.get("period_end")
+    ):
         return unavailable
     currency = result.get("base_currency", "USD")  # The legacy tool contract has explicit USD capital.
     if not isinstance(currency, str) or len(currency) != 3 or not currency.isalpha() or not currency.isupper():
         return unavailable
-    status = ("Simulation calculated; persistence incomplete"
-              if result.get("status") == "partial_failure" else "Simulation complete")
+    status = (
+        "Simulation calculated; persistence incomplete"
+        if result.get("status") == "partial_failure"
+        else "Simulation complete"
+    )
     return (
         f"# {status} — {result.get('name', 'Historical simulation')}\n\n"
         f"- **Symbols:** {', '.join(result['symbols'])}\n"

@@ -17,21 +17,21 @@ payload = {'id': '9c4eeb04-ded3-49e7-87dc-3b6f8d2a4a63', 'message': 'Local fixtu
         try:
 >           await never.wait()
 
-tests/integration/alert_evidence_test.py:67: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/alert_evidence_test.py:67:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <asyncio.locks.Event object at 0x78af0daaf770 [unset]>
 
     async def wait(self):
         """Block until the internal flag is true.
-    
+
         If the internal flag is true on entry, return True
         immediately.  Otherwise, block until another coroutine calls
         set() to set the flag to true, then return True.
         """
         if self._value:
             return True
-    
+
         fut = self._get_loop().create_future()
         self._waiters.append(fut)
         try:
@@ -51,24 +51,24 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x78af0da690a0>
                          threshold="0", message="Local fixture", evidence_at=datetime.now(UTC))
         cancelled = asyncio.Event()
         never = asyncio.Event()
-    
+
         async def stalled(payload):
             try:
                 await never.wait()
             finally:
                 cancelled.set()
-    
+
         monkeypatch.setattr(alerts, "DELIVERY_TIMEOUT_SECONDS", 0.02, raising=False)
         # The outer bound makes the original unbounded implementation fail promptly.
 >       result = await asyncio.wait_for(
             alerts.deliver_local(db_session, user_id=owner, alert_id=key, sink=stalled), 0.5
         )
 
-tests/integration/alert_evidence_test.py:73: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/alert_evidence_test.py:73:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /usr/lib/python3.12/asyncio/tasks.py:519: in wait_for
     async with timeouts.timeout(timeout):
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <Timeout [expired]>
 exc_type = <class 'asyncio.exceptions.CancelledError'>
@@ -81,14 +81,14 @@ exc_val = CancelledError(), exc_tb = <traceback object at 0x78af0db6d100>
         exc_tb: Optional[TracebackType],
     ) -> Optional[bool]:
         assert self._state in (_State.ENTERED, _State.EXPIRING)
-    
+
         if self._timeout_handler is not None:
             self._timeout_handler.cancel()
             self._timeout_handler = None
-    
+
         if self._state is _State.EXPIRING:
             self._state = _State.EXPIRED
-    
+
             if self._task.uncancel() <= self._cancelling and exc_type is exceptions.CancelledError:
                 # Since there are no new cancel requests, we're
                 # handling this.

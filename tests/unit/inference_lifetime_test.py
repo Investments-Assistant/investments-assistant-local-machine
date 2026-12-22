@@ -108,16 +108,12 @@ async def test_missing_model_is_visible_and_deterministic_reads_remain_available
 
     with (
         patch.object(module, "_instance", None),
-        patch.object(
-            module, "LlamaCppClient", side_effect=OSError("fixture missing model")
-        ) as constructor,
+        patch.object(module, "LlamaCppClient", side_effect=OSError("fixture missing model")) as constructor,
     ):
         client = module.get_llama_cpp_client()
         assert module.get_llama_cpp_client() is client
         constructor.assert_called_once()
-    with patch.object(
-        module, "dispatch_tool", AsyncMock(return_value='{"status":"unavailable"}')
-    ) as read:
+    with patch.object(module, "dispatch_tool", AsyncMock(return_value='{"status":"unavailable"}')) as read:
         events = [
             event
             async for event in client.stream_response(
@@ -158,7 +154,8 @@ def test_repair_budget_preserves_tool_evidence_or_rejects(role):
     ]
     with pytest.raises(InferenceUnavailable, match="MODEL_CONTEXT_BUDGET_EXCEEDED"):
         fit_messages(messages, [], tokenize=list, context_tokens=1200, output_tokens=128, preserve_context=True)
-    assert fit_messages(
-        messages, [], tokenize=list, context_tokens=5000, output_tokens=128, preserve_context=True
-    ) == messages
+    assert (
+        fit_messages(messages, [], tokenize=list, context_tokens=5000, output_tokens=128, preserve_context=True)
+        == messages
+    )
     assert messages[2]["content"].endswith("x" * 2000)

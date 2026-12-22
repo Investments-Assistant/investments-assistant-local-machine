@@ -118,8 +118,9 @@ class TransportReceipt(BaseModel):
 
 
 class OfflineTransport(Protocol):
-    async def submit(self, request: SubmissionRequest, *, intent_id: str, attempt_id: str,
-                     order_ref: str) -> TransportReceipt:
+    async def submit(
+        self, request: SubmissionRequest, *, intent_id: str, attempt_id: str, order_ref: str
+    ) -> TransportReceipt:
         """Tests inject finite synthetic behavior. No runtime implementation exists."""
 
 
@@ -163,8 +164,12 @@ def _identity_candidates(request, reference_hash, rows, *, bound_permanent=None)
             reasons.add("SUBMISSION_IDENTITY_EVIDENCE_INVALID")
             continue
         same_reference = payload.get("order_ref_sha256") == reference_hash
-        same_order = (type(payload.get("client_id")) is int and type(payload.get("order_id")) is int
-                      and payload["client_id"] == request.client_id and payload["order_id"] == request.order_id)
+        same_order = (
+            type(payload.get("client_id")) is int
+            and type(payload.get("order_id")) is int
+            and payload["client_id"] == request.client_id
+            and payload["order_id"] == request.order_id
+        )
         if bound_permanent is not None and str(payload.get("permanent_id")) == bound_permanent and not same_order:
             reasons.add("SUBMISSION_IDENTITY_ORDER_CONFLICT")
         if not same_reference:
@@ -180,11 +185,15 @@ def _identity_candidates(request, reference_hash, rows, *, bound_permanent=None)
             continue
         try:
             multiplier = Decimal(payload["multiplier"])
-            contract_matches = (type(payload.get("con_id")) is int and payload["con_id"] == request.con_id
-                                and payload.get("security_type") == request.security_type
-                                and payload.get("currency") == request.currency
-                                and payload.get("side") == ("BOT" if request.side == "buy" else "SLD")
-                                and multiplier.is_finite() and multiplier == request.multiplier)
+            contract_matches = (
+                type(payload.get("con_id")) is int
+                and payload["con_id"] == request.con_id
+                and payload.get("security_type") == request.security_type
+                and payload.get("currency") == request.currency
+                and payload.get("side") == ("BOT" if request.side == "buy" else "SLD")
+                and multiplier.is_finite()
+                and multiplier == request.multiplier
+            )
         except (KeyError, TypeError, ValueError, ArithmeticError):
             contract_matches = False
         if not contract_matches:
@@ -213,8 +222,9 @@ def _view(intent):
         "environment_verified": None,
         "execution_authority": "none",
         "complete_reconciliation": False,
-        "broker_identity_resolution": ("permanent_id_bound" if intent.permanent_id is not None
-                                       else "permanent_id_unknown_no_callback_association"),
+        "broker_identity_resolution": (
+            "permanent_id_bound" if intent.permanent_id is not None else "permanent_id_unknown_no_callback_association"
+        ),
     }
 
 
@@ -237,11 +247,13 @@ def _compare_request(request, observations, review):
                 units_match = False
             try:
                 multiplier = Decimal(payload["multiplier"]) if payload.get("multiplier") is not None else None
-                mismatch = (payload.get("con_id") != request.con_id or payload.get("currency") != request.currency
-                            or payload.get("side") != ("BOT" if request.side == "buy" else "SLD")
-                            or (payload.get("security_type") is not None
-                                and payload["security_type"] != request.security_type)
-                            or (multiplier is not None and multiplier != request.multiplier))
+                mismatch = (
+                    payload.get("con_id") != request.con_id
+                    or payload.get("currency") != request.currency
+                    or payload.get("side") != ("BOT" if request.side == "buy" else "SLD")
+                    or (payload.get("security_type") is not None and payload["security_type"] != request.security_type)
+                    or (multiplier is not None and multiplier != request.multiplier)
+                )
                 if mismatch:
                     reasons.add("SUBMISSION_EXECUTION_CONTRACT_MISMATCH")
                     units_match = False
@@ -257,8 +269,10 @@ def _compare_request(request, observations, review):
                 reasons.add("SUBMISSION_EXECUTION_EVIDENCE_INVALID")
                 units_match = False
         counts = review["counts"]
-        ambiguous = any(counts[key] for key in (
-            "conflicting_execution_identities", "execution_correction_families", "invalid_evidence_hashes"))
+        ambiguous = any(
+            counts[key]
+            for key in ("conflicting_execution_identities", "execution_correction_families", "invalid_evidence_hashes")
+        )
         quantity = None
         if ambiguous:
             reasons.add("SUBMISSION_EXECUTION_QUANTITY_UNRESOLVED")
@@ -273,12 +287,17 @@ def _compare_request(request, observations, review):
             except (KeyError, TypeError, ValueError, ArithmeticError):
                 reasons.add("SUBMISSION_EXECUTION_EVIDENCE_INVALID")
         for order in review["order_lifecycle"].get("orders", []):
-            if (order["maximum_reported_filled"] is not None
-                    and Decimal(order["maximum_reported_filled"]) > request.quantity):
+            if (
+                order["maximum_reported_filled"] is not None
+                and Decimal(order["maximum_reported_filled"]) > request.quantity
+            ):
                 reasons.add("SUBMISSION_QUANTITY_EXCEEDED")
-    return {"status": "needs_review" if reasons else "unverified", "reason_codes": sorted(reasons),
-            "observed_execution_quantity": str(quantity) if quantity is not None else None,
-            "scope": "retained_linked_facts_against_frozen_request_not_complete_reconciliation"}
+    return {
+        "status": "needs_review" if reasons else "unverified",
+        "reason_codes": sorted(reasons),
+        "observed_execution_quantity": str(quantity) if quantity is not None else None,
+        "scope": "retained_linked_facts_against_frozen_request_not_complete_reconciliation",
+    }
 
 
 class BrokerSubmissionJournal:
@@ -293,72 +312,112 @@ class BrokerSubmissionJournal:
         """Prove the actual bound database, not merely a caller/environment label."""
         configured = os.environ.get("TEST_DATABASE_URL")
         marker = os.environ.get("TEST_DATABASE_DISPOSABLE_TOKEN")
-        if (not configured or not marker or not 16 <= len(marker) <= 256
-                or self.sessions.kw.get("bind") is not self.engine):
+        if (
+            not configured
+            or not marker
+            or not 16 <= len(marker) <= 256
+            or self.sessions.kw.get("bind") is not self.engine
+        ):
             raise PolicyDenied("OFFLINE_DISPOSABLE_DATABASE_REQUIRED")
         try:
             url = make_url(configured)
         except Exception:
             raise PolicyDenied("OFFLINE_DISPOSABLE_DATABASE_REQUIRED") from None
-        if (url != self.engine.url or url.drivername != "postgresql+asyncpg"
-                or not re.fullmatch(r"test_[a-z0-9_]+", url.database or "")):
+        if (
+            url != self.engine.url
+            or url.drivername != "postgresql+asyncpg"
+            or not re.fullmatch(r"test_[a-z0-9_]+", url.database or "")
+        ):
             raise PolicyDenied("OFFLINE_DISPOSABLE_DATABASE_REQUIRED")
         socket = url.query.get("host")
-        local = (isinstance(socket, str) and Path(socket).is_absolute()
-                 and Path(socket).resolve().is_relative_to(ROOT / ".qa")) if socket else (
-                     url.host in {"127.0.0.1", "::1", "localhost"})
+        local = (
+            (
+                isinstance(socket, str)
+                and Path(socket).is_absolute()
+                and Path(socket).resolve().is_relative_to(ROOT / ".qa")
+            )
+            if socket
+            else (url.host in {"127.0.0.1", "::1", "localhost"})
+        )
         if not local:
             raise PolicyDenied("OFFLINE_LOCAL_DATABASE_REQUIRED")
         try:
             async with self.engine.connect() as connection, connection.begin():
                 await connection.execute(text("SET LOCAL statement_timeout = '5s'"))
                 actual = await connection.scalar(text("SELECT current_database()"))
-                tokens = (await connection.execute(
-                    text("SELECT token FROM public.ia_disposable_marker"))).scalars().all()
+                tokens = (
+                    (await connection.execute(text("SELECT token FROM public.ia_disposable_marker"))).scalars().all()
+                )
                 revision = await connection.scalar(text("SELECT version_num FROM alembic_version"))
                 version = await connection.scalar(text("SELECT current_setting('server_version_num')::int"))
-            valid = (actual == url.database and len(tokens) == 1 and isinstance(tokens[0], str)
-                     and hmac.compare_digest(tokens[0].encode(), marker.encode()) and revision == SCHEMA
-                     and type(version) is int and version >= 100000)
+            valid = (
+                actual == url.database
+                and len(tokens) == 1
+                and isinstance(tokens[0], str)
+                and hmac.compare_digest(tokens[0].encode(), marker.encode())
+                and revision == SCHEMA
+                and type(version) is int
+                and version >= 100000
+            )
         except Exception:
             raise PolicyDenied("OFFLINE_DATABASE_IDENTITY_UNVERIFIED") from None
         if not valid:
             raise PolicyDenied("OFFLINE_DATABASE_IDENTITY_UNVERIFIED")
 
     async def _scope(self, session, user_id, account_id, request, *, dispatch=True):
-        config, binding = await selected_account(session, user_id=user_id, account_id=account_id,
-                                                require_consent=dispatch)
-        if dispatch and (config.get("environment") != "paper" or type(config.get("client_id")) is not int
-                or config["client_id"] != request.client_id):
+        config, binding = await selected_account(
+            session, user_id=user_id, account_id=account_id, require_consent=dispatch
+        )
+        if dispatch and (
+            config.get("environment") != "paper"
+            or type(config.get("client_id")) is not int
+            or config["client_id"] != request.client_id
+        ):
             raise PolicyDenied("SUBMISSION_ACCOUNT_BINDING_MISMATCH")
         return binding, digest(config)
 
     @staticmethod
     def _append(session, intent, key, kind, payload, *, observation_id=None):
         payload = dict(payload, scope="offline_contract", execution_authority="none")
-        session.add(BrokerSubmissionEvent(
-            intent_id=intent.id, event_key=key, kind=kind, payload=payload,
-            payload_sha256=digest(payload), observation_id=observation_id,
-        ))
+        session.add(
+            BrokerSubmissionEvent(
+                intent_id=intent.id,
+                event_key=key,
+                kind=kind,
+                payload=payload,
+                payload_sha256=digest(payload),
+                observation_id=observation_id,
+            )
+        )
 
     async def _load(self, session, *, user_id, account_id, intent_id, dispatch=True):
         # Lock order matches the existing principal/account boundary before intent.
-        candidate = await session.scalar(select(BrokerSubmissionIntent).where(
-            BrokerSubmissionIntent.id == _id(intent_id), BrokerSubmissionIntent.user_id == user_id,
-            BrokerSubmissionIntent.account_id == account_id,
-        ))
+        candidate = await session.scalar(
+            select(BrokerSubmissionIntent).where(
+                BrokerSubmissionIntent.id == _id(intent_id),
+                BrokerSubmissionIntent.user_id == user_id,
+                BrokerSubmissionIntent.account_id == account_id,
+            )
+        )
         if candidate is None:
             raise PolicyDenied("SUBMISSION_NOT_OWNED")
         request = _request(candidate.request)
         binding, configuration = await self._scope(session, user_id, account_id, request, dispatch=dispatch)
-        intent = await session.scalar(select(BrokerSubmissionIntent).where(
-            BrokerSubmissionIntent.id == candidate.id,
-        ).with_for_update().execution_options(populate_existing=True))
-        if (intent.account_binding != binding or (dispatch and intent.configuration_sha256 != configuration)):
+        intent = await session.scalar(
+            select(BrokerSubmissionIntent)
+            .where(
+                BrokerSubmissionIntent.id == candidate.id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if intent.account_binding != binding or (dispatch and intent.configuration_sha256 != configuration):
             raise PolicyDenied("SUBMISSION_ACCOUNT_CHANGED")
-        if (digest(intent.request) != intent.request_sha256
-                or request.model_dump(mode="json") != intent.request
-                or intent.broker_order_key != digest([request.client_id, request.order_id])):
+        if (
+            digest(intent.request) != intent.request_sha256
+            or request.model_dump(mode="json") != intent.request
+            or intent.broker_order_key != digest([request.client_id, request.order_id])
+        ):
             raise PolicyDenied("SUBMISSION_REQUEST_CHANGED")
         if intent.state not in {"staged", "handoff_started", "acknowledged", "rejected", "uncertain", "blocked"}:
             raise PolicyDenied("SUBMISSION_STATE_INVALID")
@@ -374,25 +433,40 @@ class BrokerSubmissionJournal:
         payload = request.model_dump(mode="json")
         async with self.sessions.begin() as session:
             binding, configuration = await self._scope(session, user_id, account_id, request)
-            existing = await session.scalar(select(BrokerSubmissionIntent).where(
-                BrokerSubmissionIntent.account_id == account_id, BrokerSubmissionIntent.account_binding == binding,
-                BrokerSubmissionIntent.idempotency_key == idempotency_key,
-            ).with_for_update())
+            existing = await session.scalar(
+                select(BrokerSubmissionIntent)
+                .where(
+                    BrokerSubmissionIntent.account_id == account_id,
+                    BrokerSubmissionIntent.account_binding == binding,
+                    BrokerSubmissionIntent.idempotency_key == idempotency_key,
+                )
+                .with_for_update()
+            )
             if existing is not None:
                 intent, _ = await self._load(session, user_id=user_id, account_id=account_id, intent_id=existing.id)
                 if intent.request_sha256 != digest(payload):
                     raise PolicyDenied("SUBMISSION_IDEMPOTENCY_CONFLICT")
                 return _view(intent)
             broker_key = digest([request.client_id, request.order_id])
-            if await session.scalar(select(BrokerSubmissionIntent.id).where(
-                BrokerSubmissionIntent.account_id == account_id, BrokerSubmissionIntent.account_binding == binding,
-                BrokerSubmissionIntent.broker_order_key == broker_key,
-            )):
+            if await session.scalar(
+                select(BrokerSubmissionIntent.id).where(
+                    BrokerSubmissionIntent.account_id == account_id,
+                    BrokerSubmissionIntent.account_binding == binding,
+                    BrokerSubmissionIntent.broker_order_key == broker_key,
+                )
+            ):
                 raise PolicyDenied("SUBMISSION_BROKER_ID_ALREADY_RESERVED")
             intent = BrokerSubmissionIntent(
-                id=str(uuid.uuid4()), user_id=user_id, account_id=account_id, account_binding=binding,
-                configuration_sha256=configuration, idempotency_key=idempotency_key, broker_order_key=broker_key,
-                request=payload, request_sha256=digest(payload), state="staged",
+                id=str(uuid.uuid4()),
+                user_id=user_id,
+                account_id=account_id,
+                account_binding=binding,
+                configuration_sha256=configuration,
+                idempotency_key=idempotency_key,
+                broker_order_key=broker_key,
+                request=payload,
+                request_sha256=digest(payload),
+                state="staged",
             )
             session.add(intent)
             await session.flush()
@@ -402,8 +476,9 @@ class BrokerSubmissionJournal:
     async def _outcome(self, *, user_id, account_id, intent_id, attempt_id, state, reason, receipt=None):
         await self._fixture()
         async with self.sessions.begin() as session:
-            intent, request = await self._load(session, user_id=user_id, account_id=account_id,
-                                               intent_id=intent_id, dispatch=False)
+            intent, request = await self._load(
+                session, user_id=user_id, account_id=account_id, intent_id=intent_id, dispatch=False
+            )
             if intent.state != "handoff_started" or intent.attempt_id != attempt_id:
                 return _view(intent)
             try:
@@ -416,20 +491,30 @@ class BrokerSubmissionJournal:
                 state, reason, receipt = "uncertain", "SUBMISSION_SCOPE_LOST_DURING_HANDOFF", None
             if receipt is not None and receipt.permanent_id is not None:
                 permanent = str(receipt.permanent_id)
-                collision = await session.scalar(select(BrokerSubmissionIntent.id).where(
-                    BrokerSubmissionIntent.account_id == account_id,
-                    BrokerSubmissionIntent.account_binding == intent.account_binding,
-                    BrokerSubmissionIntent.permanent_id == permanent,
-                    BrokerSubmissionIntent.id != intent.id,
-                ))
+                collision = await session.scalar(
+                    select(BrokerSubmissionIntent.id).where(
+                        BrokerSubmissionIntent.account_id == account_id,
+                        BrokerSubmissionIntent.account_binding == intent.account_binding,
+                        BrokerSubmissionIntent.permanent_id == permanent,
+                        BrokerSubmissionIntent.id != intent.id,
+                    )
+                )
                 if collision:
                     state, reason, receipt = "uncertain", "BROKER_PERMANENT_ID_CONFLICT", None
                 else:
                     intent.permanent_id = permanent
             intent.state = state
-            self._append(session, intent, "outcome:" + attempt_id, state,
-                         {"attempt_id": attempt_id, "reason_code": reason,
-                          "receipt_sha256": digest(receipt.model_dump(mode="json")) if receipt else None})
+            self._append(
+                session,
+                intent,
+                "outcome:" + attempt_id,
+                state,
+                {
+                    "attempt_id": attempt_id,
+                    "reason_code": reason,
+                    "receipt_sha256": digest(receipt.model_dump(mode="json")) if receipt else None,
+                },
+            )
             return _view(intent)
 
     def _track(self, task, token):
@@ -445,15 +530,24 @@ class BrokerSubmissionJournal:
 
         task.add_done_callback(finished)
 
-    async def dispatch_once(self, *, user_id, account_id, intent_id, transport: OfflineTransport | None = None,
-                            timeout_seconds=None):
+    async def dispatch_once(
+        self, *, user_id, account_id, intent_id, transport: OfflineTransport | None = None, timeout_seconds=None
+    ):
         if transport is None:
             # This path does not even connect to a database or inspect credentials.
-            return dict(external_write_denied("broker submission"), state="blocked", attempt_id=None,
-                        scope="offline_contract", execution_authority="none")
-        if (type(timeout_seconds) not in (int, float) or not math.isfinite(timeout_seconds)
-                or not 0 < timeout_seconds <= 30
-                or not inspect.iscoroutinefunction(getattr(transport, "submit", None))):
+            return dict(
+                external_write_denied("broker submission"),
+                state="blocked",
+                attempt_id=None,
+                scope="offline_contract",
+                execution_authority="none",
+            )
+        if (
+            type(timeout_seconds) not in (int, float)
+            or not math.isfinite(timeout_seconds)
+            or not 0 < timeout_seconds <= 30
+            or not inspect.iscoroutinefunction(getattr(transport, "submit", None))
+        ):
             raise PolicyDenied("INVALID_OFFLINE_TRANSPORT")
         await self._fixture()
         token, task = _admit(), None
@@ -464,10 +558,18 @@ class BrokerSubmissionJournal:
                     return _view(intent)
                 intent.attempt_id = str(uuid.uuid4())
                 intent.state = "handoff_started"
-                self._append(session, intent, "handoff", "handoff_started",
-                             {"attempt_id": intent.attempt_id, "request_sha256": intent.request_sha256,
-                              "order_ref_sha256": hash_order_reference(_attempt_reference(intent.attempt_id)),
-                              "timeout_seconds": timeout_seconds})
+                self._append(
+                    session,
+                    intent,
+                    "handoff",
+                    "handoff_started",
+                    {
+                        "attempt_id": intent.attempt_id,
+                        "request_sha256": intent.request_sha256,
+                        "order_ref_sha256": hash_order_reference(_attempt_reference(intent.attempt_id)),
+                        "timeout_seconds": timeout_seconds,
+                    },
+                )
                 attempt = intent.attempt_id
             # Commit before final scope check and handoff. A lost process here
             # leaves durable uncertainty, never an automatically retryable intent.
@@ -479,8 +581,9 @@ class BrokerSubmissionJournal:
             args = dict(user_id=user_id, account_id=account_id, intent_id=intent_id, attempt_id=attempt)
 
             async def invoke():
-                return await transport.submit(request, intent_id=intent_id, attempt_id=attempt,
-                                              order_ref=_attempt_reference(attempt))
+                return await transport.submit(
+                    request, intent_id=intent_id, attempt_id=attempt, order_ref=_attempt_reference(attempt)
+                )
 
             task = asyncio.create_task(invoke())
             self._track(task, token)
@@ -504,8 +607,9 @@ class BrokerSubmissionJournal:
                     return await self._outcome(**args, state="uncertain", reason="OFFLINE_RECEIPT_INVALID")
                 if receipt.client_id != request.client_id or receipt.order_id != request.order_id:
                     return await self._outcome(**args, state="uncertain", reason="OFFLINE_RECEIPT_INVALID")
-                return await self._outcome(**args, state=receipt.status, reason="OFFLINE_TRANSPORT_RECEIPT",
-                                           receipt=receipt)
+                return await self._outcome(
+                    **args, state=receipt.status, reason="OFFLINE_TRANSPORT_RECEIPT", receipt=receipt
+                )
             except asyncio.CancelledError:
                 task.cancel()
                 await asyncio.shield(self._outcome(**args, state="uncertain", reason="OFFLINE_HANDOFF_CANCELLED"))
@@ -518,12 +622,18 @@ class BrokerSubmissionJournal:
         """Conservatively close a lost handoff; never grants a retry or cancels it."""
         await self._fixture()
         async with self.sessions.begin() as session:
-            intent, _ = await self._load(session, user_id=user_id, account_id=account_id,
-                                          intent_id=intent_id, dispatch=False)
+            intent, _ = await self._load(
+                session, user_id=user_id, account_id=account_id, intent_id=intent_id, dispatch=False
+            )
             if intent.state == "handoff_started":
                 intent.state = "uncertain"
-                self._append(session, intent, "recovery:" + intent.attempt_id, "uncertain",
-                             {"reason_code": "HANDOFF_RECOVERY_UNCERTAIN", "attempt_id": intent.attempt_id})
+                self._append(
+                    session,
+                    intent,
+                    "recovery:" + intent.attempt_id,
+                    "uncertain",
+                    {"reason_code": "HANDOFF_RECOVERY_UNCERTAIN", "attempt_id": intent.attempt_id},
+                )
             return _view(intent)
 
     async def _review_identity(self, session, intent, request, *, start=False):
@@ -533,49 +643,83 @@ class BrokerSubmissionJournal:
         inference is accepted. A later contradiction invalidates correlation and
         leaves an append-only sticky conflict. Previously linked raw facts stay.
         """
-        events = (await session.scalars(select(BrokerSubmissionEvent).where(
-            BrokerSubmissionEvent.intent_id == intent.id,
-            BrokerSubmissionEvent.event_key.in_(("identity-review", "identity-correlated", "identity-conflict")),
-        ))).all()
+        events = (
+            await session.scalars(
+                select(BrokerSubmissionEvent).where(
+                    BrokerSubmissionEvent.intent_id == intent.id,
+                    BrokerSubmissionEvent.event_key.in_(
+                        ("identity-review", "identity-correlated", "identity-conflict")
+                    ),
+                )
+            )
+        ).all()
         if not start and not events:
             return None
         if intent.attempt_id is None or (not events and intent.state not in {"handoff_started", "uncertain"}):
             raise PolicyDenied("SUBMISSION_UNCERTAIN_ATTEMPT_REQUIRED")
         reference_hash = hash_order_reference(_attempt_reference(intent.attempt_id))
         if not events:
-            self._append(session, intent, "identity-review", "identity_review_started",
-                         {"attempt_id": intent.attempt_id, "order_ref_sha256": reference_hash})
+            self._append(
+                session,
+                intent,
+                "identity-review",
+                "identity_review_started",
+                {"attempt_id": intent.attempt_id, "order_ref_sha256": reference_hash},
+            )
         reasons = set()
-        handoff = await session.scalar(select(BrokerSubmissionEvent).where(
-            BrokerSubmissionEvent.intent_id == intent.id, BrokerSubmissionEvent.event_key == "handoff",
-        ))
-        if (handoff is None or digest(handoff.payload) != handoff.payload_sha256
-                or handoff.payload.get("attempt_id") != intent.attempt_id
-                or handoff.payload.get("request_sha256") != intent.request_sha256
-                or handoff.payload.get("order_ref_sha256") != reference_hash):
+        handoff = await session.scalar(
+            select(BrokerSubmissionEvent).where(
+                BrokerSubmissionEvent.intent_id == intent.id,
+                BrokerSubmissionEvent.event_key == "handoff",
+            )
+        )
+        if (
+            handoff is None
+            or digest(handoff.payload) != handoff.payload_sha256
+            or handoff.payload.get("attempt_id") != intent.attempt_id
+            or handoff.payload.get("request_sha256") != intent.request_sha256
+            or handoff.payload.get("order_ref_sha256") != reference_hash
+        ):
             reasons.add("SUBMISSION_IDENTITY_ATTEMPT_PROOF_INVALID")
         sticky = next((event for event in events if event.event_key == "identity-conflict"), None)
         for event in events:
-            if (digest(event.payload) != event.payload_sha256
-                    or event.payload.get("attempt_id") != intent.attempt_id
-                    or event.payload.get("order_ref_sha256") != reference_hash):
+            if (
+                digest(event.payload) != event.payload_sha256
+                or event.payload.get("attempt_id") != intent.attempt_id
+                or event.payload.get("order_ref_sha256") != reference_hash
+            ):
                 reasons.add("SUBMISSION_IDENTITY_EVIDENCE_INVALID")
         if sticky:
             reasons.update(sticky.payload.get("reason_codes", []))
             reasons.add("SUBMISSION_IDENTITY_STICKY_CONFLICT")
         payload = BrokerObservation.payload
-        matches = [payload["order_ref_sha256"].as_string() == reference_hash,
-                   and_(payload["client_id"].as_string() == str(request.client_id),
-                        payload["order_id"].as_string() == str(request.order_id))]
+        matches = [
+            payload["order_ref_sha256"].as_string() == reference_hash,
+            and_(
+                payload["client_id"].as_string() == str(request.client_id),
+                payload["order_id"].as_string() == str(request.order_id),
+            ),
+        ]
         if intent.permanent_id is not None:
             matches.append(payload["permanent_id"].as_string() == intent.permanent_id)
-        filters = (BrokerObservation.user_id == intent.user_id, BrokerObservation.account_id == intent.account_id,
-                   BrokerObservation.account_binding == intent.account_binding, BrokerObservation.kind == "execution",
-                   or_(*matches))
-        metadata = (await session.execute(select(
-            BrokerObservation.id, func.octet_length(cast(payload, Text)),
-        ).where(*filters).order_by(BrokerObservation.recorded_at, BrokerObservation.id)
-            .limit(MAX_OBSERVATIONS + 1))).all()
+        filters = (
+            BrokerObservation.user_id == intent.user_id,
+            BrokerObservation.account_id == intent.account_id,
+            BrokerObservation.account_binding == intent.account_binding,
+            BrokerObservation.kind == "execution",
+            or_(*matches),
+        )
+        metadata = (
+            await session.execute(
+                select(
+                    BrokerObservation.id,
+                    func.octet_length(cast(payload, Text)),
+                )
+                .where(*filters)
+                .order_by(BrokerObservation.recorded_at, BrokerObservation.id)
+                .limit(MAX_OBSERVATIONS + 1)
+            )
+        ).all()
         chosen, size = [], 0
         for identity, count in metadata[:MAX_OBSERVATIONS]:
             if size + count > READ_PAYLOAD_BUDGET:
@@ -584,134 +728,234 @@ class BrokerSubmissionJournal:
             size += count
         if len(chosen) != len(metadata):
             reasons.add("SUBMISSION_IDENTITY_EVIDENCE_TRUNCATED")
-        rows = (await session.scalars(select(BrokerObservation).where(
-            *filters, BrokerObservation.id.in_(chosen),
-        ))).all() if chosen else []
+        rows = (
+            (
+                await session.scalars(
+                    select(BrokerObservation).where(
+                        *filters,
+                        BrokerObservation.id.in_(chosen),
+                    )
+                )
+            ).all()
+            if chosen
+            else []
+        )
         candidates, contradictions, evidence_hash = _identity_candidates(
-            request, reference_hash, rows, bound_permanent=intent.permanent_id,
+            request,
+            reference_hash,
+            rows,
+            bound_permanent=intent.permanent_id,
         )
         reasons.update(contradictions)
         if intent.permanent_id is not None and candidates and candidates != {intent.permanent_id}:
             reasons.add("SUBMISSION_IDENTITY_PERMANENT_ID_CONFLICT")
         if len(candidates) == 1 and not reasons:
-            permanent, = candidates
-            collision = await session.scalar(select(BrokerSubmissionIntent.id).where(
-                BrokerSubmissionIntent.account_id == intent.account_id,
-                BrokerSubmissionIntent.account_binding == intent.account_binding,
-                BrokerSubmissionIntent.permanent_id == permanent, BrokerSubmissionIntent.id != intent.id,
-            ))
+            (permanent,) = candidates
+            collision = await session.scalar(
+                select(BrokerSubmissionIntent.id).where(
+                    BrokerSubmissionIntent.account_id == intent.account_id,
+                    BrokerSubmissionIntent.account_binding == intent.account_binding,
+                    BrokerSubmissionIntent.permanent_id == permanent,
+                    BrokerSubmissionIntent.id != intent.id,
+                )
+            )
             if collision:
                 reasons.add("SUBMISSION_IDENTITY_PERMANENT_ID_RESERVED")
         intent.state = "uncertain"
         if reasons:
             intent.permanent_id = None
             if sticky is None:
-                self._append(session, intent, "identity-conflict", "identity_conflict",
-                             {"attempt_id": intent.attempt_id, "order_ref_sha256": reference_hash,
-                              "reason_codes": sorted(reasons), "evidence_sha256": evidence_hash})
+                self._append(
+                    session,
+                    intent,
+                    "identity-conflict",
+                    "identity_conflict",
+                    {
+                        "attempt_id": intent.attempt_id,
+                        "order_ref_sha256": reference_hash,
+                        "reason_codes": sorted(reasons),
+                        "evidence_sha256": evidence_hash,
+                    },
+                )
             status = "sticky_unresolved"
         elif len(candidates) == 1:
-            intent.permanent_id, = candidates
+            (intent.permanent_id,) = candidates
             if not any(event.event_key == "identity-correlated" for event in events):
-                self._append(session, intent, "identity-correlated", "identity_correlated",
-                             {"attempt_id": intent.attempt_id, "order_ref_sha256": reference_hash,
-                              "permanent_id": intent.permanent_id, "evidence_sha256": evidence_hash})
+                self._append(
+                    session,
+                    intent,
+                    "identity-correlated",
+                    "identity_correlated",
+                    {
+                        "attempt_id": intent.attempt_id,
+                        "order_ref_sha256": reference_hash,
+                        "permanent_id": intent.permanent_id,
+                        "evidence_sha256": evidence_hash,
+                    },
+                )
             status = "correlated_evidence_only"
         else:
             intent.permanent_id = None
             status = "unresolved"
             reasons.add("SUBMISSION_IDENTITY_REFERENCE_NOT_OBSERVED")
-        return {"status": status, "permanent_id": intent.permanent_id, "reason_codes": sorted(reasons),
-                "evidence_sha256": evidence_hash, "observations_reviewed": len(rows), "payload_bytes": size,
-                "scope": "retained_execution_correlation_not_authentication_or_ownership",
-                "complete_reconciliation": False, "retry_allowed": False, "execution_authority": "none"}
+        return {
+            "status": status,
+            "permanent_id": intent.permanent_id,
+            "reason_codes": sorted(reasons),
+            "evidence_sha256": evidence_hash,
+            "observations_reviewed": len(rows),
+            "payload_bytes": size,
+            "scope": "retained_execution_correlation_not_authentication_or_ownership",
+            "complete_reconciliation": False,
+            "retry_allowed": False,
+            "execution_authority": "none",
+        }
 
     async def resolve_identity(self, *, user_id, account_id, intent_id):
         """Offline evidence resolution after lost acknowledgement; never resends."""
         await self._fixture()
         async with self.sessions.begin() as session:
-            intent, request = await self._load(session, user_id=user_id, account_id=account_id,
-                                               intent_id=intent_id, dispatch=False)
+            intent, request = await self._load(
+                session, user_id=user_id, account_id=account_id, intent_id=intent_id, dispatch=False
+            )
             identity = await self._review_identity(session, intent, request, start=True)
             return dict(_view(intent), identity_review=identity)
 
     async def attach_observation(self, *, user_id, account_id, intent_id, observation_id):
         await self._fixture()
         async with self.sessions.begin() as session:
-            intent, request = await self._load(session, user_id=user_id, account_id=account_id,
-                                               intent_id=intent_id, dispatch=False)
+            intent, request = await self._load(
+                session, user_id=user_id, account_id=account_id, intent_id=intent_id, dispatch=False
+            )
             identity = await self._review_identity(session, intent, request)
             if identity is not None and identity["status"] != "correlated_evidence_only":
                 # Return after commit so a discovered sticky conflict survives.
                 # This is a refused evidence link, never transport authority.
-                return dict(_view(intent), blocked=True, reason_code="SUBMISSION_IDENTITY_UNRESOLVED",
-                            identity_review=identity)
-            size = await session.scalar(select(func.octet_length(cast(BrokerObservation.payload, Text))).where(
-                BrokerObservation.id == _id(observation_id), BrokerObservation.user_id == user_id,
-                BrokerObservation.account_id == account_id, BrokerObservation.account_binding == intent.account_binding,
-            ))
+                return dict(
+                    _view(intent), blocked=True, reason_code="SUBMISSION_IDENTITY_UNRESOLVED", identity_review=identity
+                )
+            size = await session.scalar(
+                select(func.octet_length(cast(BrokerObservation.payload, Text))).where(
+                    BrokerObservation.id == _id(observation_id),
+                    BrokerObservation.user_id == user_id,
+                    BrokerObservation.account_id == account_id,
+                    BrokerObservation.account_binding == intent.account_binding,
+                )
+            )
             if size is None or size > READ_PAYLOAD_BUDGET:
                 raise PolicyDenied("SUBMISSION_OBSERVATION_NOT_BOUND")
-            row = await session.scalar(select(BrokerObservation).where(
-                BrokerObservation.id == _id(observation_id), BrokerObservation.user_id == user_id,
-                BrokerObservation.account_id == account_id, BrokerObservation.account_binding == intent.account_binding,
-            ))
+            row = await session.scalar(
+                select(BrokerObservation).where(
+                    BrokerObservation.id == _id(observation_id),
+                    BrokerObservation.user_id == user_id,
+                    BrokerObservation.account_id == account_id,
+                    BrokerObservation.account_binding == intent.account_binding,
+                )
+            )
             if row is None or digest(row.payload) != row.payload_sha256:
                 raise PolicyDenied("SUBMISSION_OBSERVATION_NOT_BOUND")
             payload = row.payload
             if row.kind in {"execution", "order_status"}:
-                if (intent.permanent_id is None or payload.get("permanent_id") != int(intent.permanent_id)
-                        or payload.get("client_id") != request.client_id
-                        or payload.get("order_id") != request.order_id):
+                if (
+                    intent.permanent_id is None
+                    or payload.get("permanent_id") != int(intent.permanent_id)
+                    or payload.get("client_id") != request.client_id
+                    or payload.get("order_id") != request.order_id
+                ):
                     raise PolicyDenied("SUBMISSION_STABLE_BROKER_ID_REQUIRED")
                 # Stable identity associates the evidence, not ownership or
                 # correctness. Contract/price/quantity outliers remain visible
                 # and are flagged by review_intent instead of being discarded.
             elif row.kind == "commission":
-                linked = await session.scalar(select(BrokerObservation.id).join(
-                    BrokerSubmissionEvent, BrokerSubmissionEvent.observation_id == BrokerObservation.id,
-                ).where(BrokerSubmissionEvent.intent_id == intent.id, BrokerObservation.kind == "execution",
-                        BrokerObservation.identity_sha256 == row.identity_sha256))
+                linked = await session.scalar(
+                    select(BrokerObservation.id)
+                    .join(
+                        BrokerSubmissionEvent,
+                        BrokerSubmissionEvent.observation_id == BrokerObservation.id,
+                    )
+                    .where(
+                        BrokerSubmissionEvent.intent_id == intent.id,
+                        BrokerObservation.kind == "execution",
+                        BrokerObservation.identity_sha256 == row.identity_sha256,
+                    )
+                )
                 if linked is None:
                     raise PolicyDenied("SUBMISSION_LINKED_EXECUTION_REQUIRED")
             else:
                 raise PolicyDenied("SUBMISSION_OBSERVATION_KIND_UNSUPPORTED")
             key = "observation:" + row.id
-            if not await session.scalar(select(BrokerSubmissionEvent.id).where(
-                BrokerSubmissionEvent.intent_id == intent.id, BrokerSubmissionEvent.event_key == key,
-            )):
-                self._append(session, intent, key, "observation_linked",
-                             {"payload_sha256": row.payload_sha256, "identity_sha256": row.identity_sha256},
-                             observation_id=row.id)
+            if not await session.scalar(
+                select(BrokerSubmissionEvent.id).where(
+                    BrokerSubmissionEvent.intent_id == intent.id,
+                    BrokerSubmissionEvent.event_key == key,
+                )
+            ):
+                self._append(
+                    session,
+                    intent,
+                    key,
+                    "observation_linked",
+                    {"payload_sha256": row.payload_sha256, "identity_sha256": row.identity_sha256},
+                    observation_id=row.id,
+                )
             return _view(intent)
 
     async def review_intent(self, *, user_id, account_id, intent_id):
         await self._fixture()
         async with self.sessions.begin() as session:
-            intent, request = await self._load(session, user_id=user_id, account_id=account_id,
-                                          intent_id=intent_id, dispatch=False)
+            intent, request = await self._load(
+                session, user_id=user_id, account_id=account_id, intent_id=intent_id, dispatch=False
+            )
             identity = await self._review_identity(session, intent, request)
             filters = (
-                BrokerSubmissionEvent.intent_id == intent.id, BrokerObservation.user_id == user_id,
-                BrokerObservation.account_id == account_id, BrokerObservation.account_binding == intent.account_binding,
+                BrokerSubmissionEvent.intent_id == intent.id,
+                BrokerObservation.user_id == user_id,
+                BrokerObservation.account_id == account_id,
+                BrokerObservation.account_binding == intent.account_binding,
             )
-            metadata = (await session.execute(select(
-                BrokerObservation.id, func.octet_length(cast(BrokerObservation.payload, Text)),
-            ).join(BrokerSubmissionEvent, BrokerSubmissionEvent.observation_id == BrokerObservation.id)
-                .where(*filters).order_by(BrokerObservation.recorded_at, BrokerObservation.id)
-                .limit(MAX_OBSERVATIONS + 1))).all()
+            metadata = (
+                await session.execute(
+                    select(
+                        BrokerObservation.id,
+                        func.octet_length(cast(BrokerObservation.payload, Text)),
+                    )
+                    .join(BrokerSubmissionEvent, BrokerSubmissionEvent.observation_id == BrokerObservation.id)
+                    .where(*filters)
+                    .order_by(BrokerObservation.recorded_at, BrokerObservation.id)
+                    .limit(MAX_OBSERVATIONS + 1)
+                )
+            ).all()
             chosen, size = [], 0
             for observation_id, count in metadata[:MAX_OBSERVATIONS]:
                 if size + count > READ_PAYLOAD_BUDGET:
                     break
                 chosen.append(observation_id)
                 size += count
-            rows = (await session.scalars(select(BrokerObservation).where(
-                BrokerObservation.id.in_(chosen), BrokerObservation.user_id == user_id,
-                BrokerObservation.account_id == account_id, BrokerObservation.account_binding == intent.account_binding,
-            ).order_by(BrokerObservation.recorded_at, BrokerObservation.id))).all() if chosen else []
-            observations = [{"kind": row.kind, "payload": row.payload, "identity_sha256": row.identity_sha256,
-                             "payload_sha256": row.payload_sha256} for row in rows]
+            rows = (
+                (
+                    await session.scalars(
+                        select(BrokerObservation)
+                        .where(
+                            BrokerObservation.id.in_(chosen),
+                            BrokerObservation.user_id == user_id,
+                            BrokerObservation.account_id == account_id,
+                            BrokerObservation.account_binding == intent.account_binding,
+                        )
+                        .order_by(BrokerObservation.recorded_at, BrokerObservation.id)
+                    )
+                ).all()
+                if chosen
+                else []
+            )
+            observations = [
+                {
+                    "kind": row.kind,
+                    "payload": row.payload,
+                    "identity_sha256": row.identity_sha256,
+                    "payload_sha256": row.payload_sha256,
+                }
+                for row in rows
+            ]
             review = review_observations(observations, truncated=len(chosen) < len(metadata))
             review.pop("evidence_sha256")
             comparison = _compare_request(request, observations, review)
@@ -722,6 +966,12 @@ class BrokerSubmissionJournal:
             if review["reason_codes"]:
                 review["status"] = "needs_review"
             review["evidence_sha256"] = digest(review)
-            return dict(_view(intent), review=review, linked_observations=len(rows), payload_bytes=size,
-                        identity_review=identity,
-                        strategy_order_ownership="not_established", current_broker_state="not_established")
+            return dict(
+                _view(intent),
+                review=review,
+                linked_observations=len(rows),
+                payload_bytes=size,
+                identity_review=identity,
+                strategy_order_ownership="not_established",
+                current_broker_state="not_established",
+            )

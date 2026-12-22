@@ -71,8 +71,7 @@ def observe_continuity(previous, interval):
     # they do not imply an application defect or authorize changing OS settings.
     require_gate(monotonic_delta <= interval + 30, "OBSERVATION_GAP")
     require_gate(
-        monotonic_delta >= 0 and wall_delta >= 0
-        and abs(wall_delta - monotonic_delta) <= 0.25,
+        monotonic_delta >= 0 and wall_delta >= 0 and abs(wall_delta - monotonic_delta) <= 0.25,
         "CLOCK_DISCONTINUITY",
     )
     return current
@@ -149,9 +148,7 @@ async def extend_synthetic_fixture_mandate(url, account_id, hours):
                 or mandate.get("environment") != "simulator"
             ):
                 raise RuntimeError("SOAK_ACCOUNT_NOT_SYNTHETIC_FIXTURE")
-            mandate["expires_at"] = (
-                datetime.now(UTC) + timedelta(hours=hours + 1)
-            ).isoformat()
+            mandate["expires_at"] = (datetime.now(UTC) + timedelta(hours=hours + 1)).isoformat()
             await connection.execute(
                 text("UPDATE simulator_accounts SET mandate = CAST(:mandate AS json) WHERE id = :account_id"),
                 {"account_id": account_id, "mandate": json.dumps(mandate)},

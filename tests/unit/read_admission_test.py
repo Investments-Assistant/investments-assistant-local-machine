@@ -41,7 +41,7 @@ async def test_cancelled_market_read_rejects_excess_work(monkeypatch):
         first.cancel()
         with pytest.raises(asyncio.CancelledError):
             await first
-        result = json.loads(await asyncio.wait_for(dispatcher.dispatch_tool("get_stock_data", {}), .2))
+        result = json.loads(await asyncio.wait_for(dispatcher.dispatch_tool("get_stock_data", {}), 0.2))
         assert result["error"] == "MARKET_READ_BUSY"
         assert result["available"] is False
         assert len(calls) == 1
@@ -53,7 +53,7 @@ async def test_cancelled_market_read_rejects_excess_work(monkeypatch):
 async def test_read_timeout_keeps_capacity_and_owner_context(monkeypatch):
     pool = WorkPool(1, "BROKER_QUERY")
     monkeypatch.setattr(dispatcher, "broker_query_work", pool, raising=False)
-    monkeypatch.setattr(dispatcher, "_READ_TIMEOUT_SECONDS", .03, raising=False)
+    monkeypatch.setattr(dispatcher, "_READ_TIMEOUT_SECONDS", 0.03, raising=False)
     monkeypatch.setattr(dispatcher, "_resolve_single_account", AsyncMock(return_value=(object(), None)))
     entered, release = Event(), Event()
     owners = []
@@ -67,9 +67,12 @@ async def test_read_timeout_keeps_capacity_and_owner_context(monkeypatch):
     monkeypatch.setattr(dispatcher, "get_account_info", blocked)
     try:
         with dispatcher.tool_context("fixture-session", "fixture-owner"):
-            result = json.loads(await asyncio.wait_for(
-                dispatcher.dispatch_tool("get_account_info", {"broker": "ibkr"}), .2,
-            ))
+            result = json.loads(
+                await asyncio.wait_for(
+                    dispatcher.dispatch_tool("get_account_info", {"broker": "ibkr"}),
+                    0.2,
+                )
+            )
             assert result["error"] == "TOOL_TIMEOUT"
             assert result["available"] is False
             result = json.loads(await dispatcher.dispatch_tool("get_account_info", {"broker": "ibkr"}))
@@ -84,7 +87,9 @@ async def test_portfolio_http_shares_broker_read_capacity(monkeypatch):
     monkeypatch.setattr(dispatcher, "broker_query_work", pool, raising=False)
     monkeypatch.setattr(routes, "broker_query_work", pool, raising=False)
     monkeypatch.setattr(
-        routes, "require_authenticated", AsyncMock(return_value=SimpleNamespace(user_id="fixture-owner")),
+        routes,
+        "require_authenticated",
+        AsyncMock(return_value=SimpleNamespace(user_id="fixture-owner")),
     )
     monkeypatch.setattr(routes, "ensure_broker_vault", lambda: None)
     monkeypatch.setattr(routes, "load_user_broker_accounts", AsyncMock(return_value=[]))
@@ -116,9 +121,13 @@ async def test_dispatch_error_does_not_disclose_provider_exception(monkeypatch, 
 
 
 async def test_vault_error_does_not_disclose_account_or_secret(monkeypatch, caplog):
-    monkeypatch.setattr(dispatcher, "load_user_broker_accounts", AsyncMock(
-        side_effect=dispatcher.BrokerVaultUnavailable("fixture-secret-123 account=fixture-account-789"),
-    ))
+    monkeypatch.setattr(
+        dispatcher,
+        "load_user_broker_accounts",
+        AsyncMock(
+            side_effect=dispatcher.BrokerVaultUnavailable("fixture-secret-123 account=fixture-account-789"),
+        ),
+    )
     with dispatcher.tool_context("fixture-session", "fixture-owner"):
         result = await dispatcher._dispatch_broker_read("get_portfolio_summary", {})
     assert result["error"] == "BROKER_VAULT_UNAVAILABLE"
@@ -140,8 +149,8 @@ async def test_dedicated_read_workers_do_not_wait_for_shared_executor():
     blocked = loop.run_in_executor(None, occupy_shared_worker)
     try:
         while not entered.is_set():
-            await asyncio.sleep(.001)
-        assert await asyncio.wait_for(pool.arun(lambda: "read completed"), .2) == "read completed"
+            await asyncio.sleep(0.001)
+        assert await asyncio.wait_for(pool.arun(lambda: "read completed"), 0.2) == "read completed"
     finally:
         release.set()
         await blocked
@@ -193,7 +202,11 @@ async def test_portfolio_does_not_publish_after_mid_read_revocation(monkeypatch,
         accounts.return_value = [account]
     if revocation == "config":
         changed = BrokerAccountConfig(
-            account.id, account.user_id, account.broker, account.display_name, {"paper": False},
+            account.id,
+            account.user_id,
+            account.broker,
+            account.display_name,
+            {"paper": False},
         )
         accounts.side_effect = [[account], [changed]]
     monkeypatch.setattr(routes, "load_user_broker_accounts", accounts)

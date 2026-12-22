@@ -63,4 +63,3 @@ Negative amounts are treated as expenses by default; providers can explicitly
 send `direction` as `debit`, `credit`, or `transfer`. Replaying the same
 provider transaction ID updates the existing row rather than creating a
 duplicate.
-

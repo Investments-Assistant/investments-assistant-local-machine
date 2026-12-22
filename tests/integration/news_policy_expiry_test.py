@@ -18,8 +18,10 @@ async def test_declared_policy_expiration_is_current_and_invalid_metadata_fails_
     url = "https://fixture.invalid/" + uuid.uuid4().hex
     policy = SourcePolicy(**news_policy_fixture())
     await ingest_articles(
-        [{"title": "Fixture evidence", "source": "Fixture", "url": url}], db_session=db_session,
-        source_policy=policy, source_identity="rss:fixture",
+        [{"title": "Fixture evidence", "source": "Fixture", "url": url}],
+        db_session=db_session,
+        source_policy=policy,
+        source_identity="rss:fixture",
     )
     row = await db_session.scalar(select(NewsArticle).where(NewsArticle.url == url))
     data = dict(row.provenance["source_policy"]["policy"])

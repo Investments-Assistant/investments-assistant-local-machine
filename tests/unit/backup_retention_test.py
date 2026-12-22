@@ -21,13 +21,19 @@ def archive(root, days, scope="source", name=None):
     when = NOW - timedelta(days=days)
     os.utime(path, (when.timestamp(), when.timestamp()))
     evidence = root / (name + ".json")
-    evidence.write_text(json.dumps({
-        "status": "PASS", "tier": "real-postgresql-disposable-backup-restore",
-        "retention_scope": "standalone_database",
-        "timestamp": when.isoformat(), "archive": str(path),
-        "archive_sha256": hashlib.sha256(content).hexdigest(),
-        "source_identity_sha256": hashlib.sha256(scope.encode()).hexdigest(),
-    }))
+    evidence.write_text(
+        json.dumps(
+            {
+                "status": "PASS",
+                "tier": "real-postgresql-disposable-backup-restore",
+                "retention_scope": "standalone_database",
+                "timestamp": when.isoformat(),
+                "archive": str(path),
+                "archive_sha256": hashlib.sha256(content).hexdigest(),
+                "source_identity_sha256": hashlib.sha256(scope.encode()).hexdigest(),
+            }
+        )
+    )
     return path, evidence
 
 
@@ -114,8 +120,10 @@ def test_partial_expiry_retains_newest_and_reports_actual_removal(tmp_path, oper
             raise OSError("private fixture")
         original(name, **kwargs)
 
-    with patch(f"src.operations.backup_retention.os.{operation}",
-               side_effect=unlink if operation == "unlink" else OSError("private fixture")):
+    with patch(
+        f"src.operations.backup_retention.os.{operation}",
+        side_effect=unlink if operation == "unlink" else OSError("private fixture"),
+    ):
         result = expiry(tmp_path, evidence, confirm_sha256=plan["plan_sha256"])
     assert result["status"] == "partial" and newest.exists()
     assert result["deleted"] == (1 if operation == "unlink" else 2)
@@ -128,12 +136,25 @@ def test_operator_cli_preview_and_confirmation(tmp_path):
 
     old, old_e = archive(tmp_path, 30)
     new, new_e = archive(tmp_path, 10)
-    command = [sys.executable, "scripts/expire_database_backups.py", "--archive-dir", str(tmp_path),
-               "--before", BEFORE.isoformat(), "--keep", "1", "--evidence", str(old_e), "--evidence", str(new_e)]
+    command = [
+        sys.executable,
+        "scripts/expire_database_backups.py",
+        "--archive-dir",
+        str(tmp_path),
+        "--before",
+        BEFORE.isoformat(),
+        "--keep",
+        "1",
+        "--evidence",
+        str(old_e),
+        "--evidence",
+        str(new_e),
+    ]
     preview = subprocess.run(command, capture_output=True, text=True, check=True)
     plan = json.loads(preview.stdout)
-    confirmed = subprocess.run(command + ["--confirm-sha256", plan["plan_sha256"]],
-                               capture_output=True, text=True, check=True)
+    confirmed = subprocess.run(
+        command + ["--confirm-sha256", plan["plan_sha256"]], capture_output=True, text=True, check=True
+    )
     assert json.loads(confirmed.stdout)["status"] == "complete"
     assert not old.exists() and new.exists()
 

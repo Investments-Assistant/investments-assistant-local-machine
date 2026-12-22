@@ -10,9 +10,7 @@ def test_nested_secrets_and_private_url_parameters_are_not_saved():
         "type": "tool_result",
         "name": "fixture",
         "result": {
-            "nested": [
-                {"api_key": "sensitive", "confirmation_nonce": "sensitive", "iban": "sensitive"}
-            ],
+            "nested": [{"api_key": "sensitive", "confirmation_nonce": "sensitive", "iban": "sensitive"}],
             "url": "https://user:password@fixture.invalid/report?token=sensitive#private",
             "quantity": "0.004",
             "currency": "EUR",

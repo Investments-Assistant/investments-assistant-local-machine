@@ -32,24 +32,18 @@ async def test_concurrent_import_counts_and_override_preservation(integration_en
         "Fixture",
     )
     async with factory.begin() as session:
-        session.add(
-            User(id=user_id, username=uuid.uuid4().hex, password_hash="fixture", is_active=True)
-        )
+        session.add(User(id=user_id, username=uuid.uuid4().hex, password_hash="fixture", is_active=True))
     try:
 
         async def write():
             async with factory.begin() as session:
-                return await upsert_transaction(
-                    session, user_id=user_id, item=item, received_at=datetime.now(UTC)
-                )
+                return await upsert_transaction(session, user_id=user_id, item=item, received_at=datetime.now(UTC))
 
         inserted = await asyncio.gather(write(), write())
         assert sorted(inserted) == [False, True]
         async with factory.begin() as session:
             row = (
-                await session.execute(
-                    select(ExpenseTransaction).where(ExpenseTransaction.user_id == user_id)
-                )
+                await session.execute(select(ExpenseTransaction).where(ExpenseTransaction.user_id == user_id))
             ).scalar_one()
             row.category, row.subcategory, row.category_override = "education", "books", True
         revised = dict(
@@ -61,24 +55,17 @@ async def test_concurrent_import_counts_and_override_preservation(integration_en
         )
         async with factory.begin() as session:
             assert (
-                await upsert_transaction(
-                    session, user_id=user_id, item=revised, received_at=datetime.now(UTC)
-                )
-                is False
+                await upsert_transaction(session, user_id=user_id, item=revised, received_at=datetime.now(UTC)) is False
             )
         async with factory() as session:
             row = (
-                await session.execute(
-                    select(ExpenseTransaction).where(ExpenseTransaction.user_id == user_id)
-                )
+                await session.execute(select(ExpenseTransaction).where(ExpenseTransaction.user_id == user_id))
             ).scalar_one()
             assert (row.category, row.subcategory) == ("education", "books")
             assert row.amount == Decimal("13.40") and row.lifecycle == "revised"
     finally:
         async with factory.begin() as session:
-            await session.execute(
-                delete(ExpenseTransaction).where(ExpenseTransaction.user_id == user_id)
-            )
+            await session.execute(delete(ExpenseTransaction).where(ExpenseTransaction.user_id == user_id))
             await session.execute(delete(User).where(User.id == user_id))
 
 
@@ -116,17 +103,11 @@ async def test_category_edit_is_scoped_and_audited_without_bank_payload(db_sessi
     await db_session.flush()
     monkeypatch.setattr("src.web.expense_routes.async_session", Factory())
     principal = SimpleNamespace(user_id=owner, mechanism="cookie")
-    monkeypatch.setattr(
-        "src.web.expense_routes.require_authenticated", AsyncMock(return_value=principal)
-    )
+    monkeypatch.setattr("src.web.expense_routes.require_authenticated", AsyncMock(return_value=principal))
     # Authentication itself is exercised in real Chromium; this test verifies the data boundary.
     await set_category(transaction.id, CategoryInput(category="work"), None)
     await set_category(transaction.id, CategoryInput(category="work"), None)
-    audits = (
-        (await db_session.execute(select(ExpenseAudit).where(ExpenseAudit.user_id == owner)))
-        .scalars()
-        .all()
-    )
+    audits = (await db_session.execute(select(ExpenseAudit).where(ExpenseAudit.user_id == owner))).scalars().all()
     assert len(audits) == 1
     assert audits[0].changes["after"]["category"] == "work"
     assert set(audits[0].changes["after"]) == {"category", "subcategory", "override"}

@@ -18,13 +18,13 @@ integration_engine = <sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x7cc3
 
     async def test_concurrent_import_waits_for_purge_then_is_suppressed(integration_engine):
         import asyncio
-    
+
         from sqlalchemy import delete
         from sqlalchemy.ext.asyncio import async_sessionmaker
-    
+
         from src.db.models import User
         from src.expenses.models import ExpenseAudit, ExpenseRetirement
-    
+
         factory = async_sessionmaker(integration_engine, expire_on_commit=False)
         owners = []
         try:
@@ -37,12 +37,12 @@ integration_engine = <sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x7cc3
                 }
                 plan, _ = await history_plan(session, user_id=owners[0], policy=policy, now=now)
             started = asyncio.Event()
-    
+
             async def reimport():
                 async with factory.begin() as session:
                     started.set()
                     return await upsert_transaction(session, user_id=owners[0], item=item, received_at=now)
-    
+
             async with factory.begin() as session:
 >               await purge_history(
                     session,
@@ -53,8 +53,8 @@ integration_engine = <sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x7cc3
                     now=now,
                 )
 
-tests/integration/expense_history_retention_test.py:144: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/expense_history_retention_test.py:144:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7cc33fbd9c40>
 

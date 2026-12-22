@@ -5,12 +5,12 @@ index e6786bf..62ad38b 100644
 @@ -42,7 +42,8 @@ Smoke evidence:
    halt p95 43.69 ms, local structured model tasks 3/3. Raw samples and code
    fingerprint saved in `.qa/soak-smoke-v2`. Status is `SMOKE_PASS`, not `PASS_24H`.
- 
+
 -No 24-hour observation has been launched or claimed. Ongoing source changes would
 +The first 24-hour attempt was stopped during setup after a continuity-check defect
 +was discovered (see below); no 24-hour pass is claimed. Ongoing source changes
  invalidate a window; start the full observation only against a stable candidate.
- 
+
  - `evidence/soak-smoke-v3.txt`:90.165seconds,49samples,four restarts, haltHTTPp95
 @@ -136,3 +137,39 @@ It opens no HTTP listening port, but runs actual login, CSRF and halt handlers
  through ASGI. This measures application processing, not network admission or
@@ -58,8 +58,8 @@ index 51151e0..efa3bf8 100644
 +++ b/scripts/soak_acceptance.py
 @@ -61,6 +61,23 @@ def require_gate(condition, code):
          raise RuntimeError(code)
- 
- 
+
+
 +def observe_continuity(previous, interval):
 +    """Reject gaps, including suspend on clocks that exclude suspended time."""
 +    current = (time.monotonic(), time.time())

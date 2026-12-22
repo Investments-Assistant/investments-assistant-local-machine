@@ -28,7 +28,7 @@ Compose, the process typically restarts within seconds.
 ### `market_data_refresh` — every N minutes (default: 5 min)
 
 ```python
-trigger=IntervalTrigger(minutes=settings.market_data_refresh_minutes)
+trigger = IntervalTrigger(minutes=settings.market_data_refresh_minutes)
 ```
 
 **What it does**: calls `get_market_overview()` (major indices, VIX, bonds, commodities)
@@ -49,10 +49,10 @@ skipped (the next interval will fire normally).
 ### `weekly_report` — Sunday at 18:00 UTC (configurable)
 
 ```python
-trigger=CronTrigger(
+trigger = CronTrigger(
     day_of_week=settings.weekly_report_day,  # 6 = Sunday
-    hour=settings.weekly_report_hour,         # 18
-    minute=settings.weekly_report_minute,     # 0
+    hour=settings.weekly_report_hour,  # 18
+    minute=settings.weekly_report_minute,  # 0
     timezone="UTC",
 )
 ```
@@ -77,7 +77,7 @@ WEEKLY_REPORT_MINUTE=0
 ### `autonomous_scan` — every hour (configurable)
 
 ```python
-trigger=IntervalTrigger(minutes=settings.autonomous_scan_interval_minutes)
+trigger = IntervalTrigger(minutes=settings.autonomous_scan_interval_minutes)
 ```
 
 The review runs in both trading modes when `AUTONOMOUS_SCANS_ENABLED=true`. It is a local
@@ -115,8 +115,8 @@ trade calls are blocked until the next calendar day.
 ### `news_ingestion` — every hour by default
 
 ```python
-trigger=IntervalTrigger(minutes=settings.news_ingestion_minutes)
-misfire_grace_time=120
+trigger = IntervalTrigger(minutes=settings.news_ingestion_minutes)
+misfire_grace_time = 120
 ```
 
 **What it does**: calls `run_ingestion(days_back=1)` which fetches articles from the RSS
@@ -136,7 +136,7 @@ missed fire is discarded.
 ### `newsletter_ingestion` — Saturday at 09:00 UTC
 
 ```python
-trigger=CronTrigger(
+trigger = CronTrigger(
     day_of_week="sat",
     hour=9,
     minute=0,
@@ -163,7 +163,7 @@ set in `.env`; silently skips if they're missing.
 # app.py lifespan
 async def lifespan(app):
     await create_all_tables()
-    setup_scheduler()   # registers all jobs and calls scheduler.start()
+    setup_scheduler()  # registers all jobs and calls scheduler.start()
     yield
     shutdown_scheduler()  # scheduler.shutdown(wait=False)
 ```

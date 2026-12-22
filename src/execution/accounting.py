@@ -134,8 +134,14 @@ def replay_fills(initial_cash: Decimal, fills: list[AccountingFill]) -> LedgerBa
 
 def replay_events(
     initial_cash: Decimal,
-    events: list[AccountingFill | AccountingCashFlow | AccountingSplit | AccountingDividendPayment
-                 | AccountingDividendEntitlement | AccountingDividendSettlement],
+    events: list[
+        AccountingFill
+        | AccountingCashFlow
+        | AccountingSplit
+        | AccountingDividendPayment
+        | AccountingDividendEntitlement
+        | AccountingDividendSettlement
+    ],
 ) -> LedgerBalance:
     """Replay ordered observed evidence, without authorizing any cash movement.
 
@@ -149,8 +155,17 @@ def replay_events(
         cash = amount(initial_cash)
         sequences, identities = set(), set()
         for fill in events:
-            if not isinstance(fill, (AccountingFill, AccountingCashFlow, AccountingSplit, AccountingDividendPayment,
-                                     AccountingDividendEntitlement, AccountingDividendSettlement)):
+            if not isinstance(
+                fill,
+                (
+                    AccountingFill,
+                    AccountingCashFlow,
+                    AccountingSplit,
+                    AccountingDividendPayment,
+                    AccountingDividendEntitlement,
+                    AccountingDividendSettlement,
+                ),
+            ):
                 raise ValueError("ACCOUNTING_UNSUPPORTED_EVENT")
             identity = fill.execution_id if isinstance(fill, AccountingFill) else fill.event_id
             if (
@@ -214,8 +229,14 @@ def replay_events(
                     raise ValueError("DIVIDEND_ENTITLEMENT_NOT_OUTSTANDING")
                 # Receipt transfers the fixed earned amount, even if the position
                 # was sold or split afterwards. No new income is invented here.
-                fill = AccountingDividendPayment(fill.event_id, fill.sequence, earned.instrument_id,
-                    earned.allocation_id, earned.gross_base, earned.withholding_base)
+                fill = AccountingDividendPayment(
+                    fill.event_id,
+                    fill.sequence,
+                    earned.instrument_id,
+                    earned.allocation_id,
+                    earned.gross_base,
+                    earned.withholding_base,
+                )
             if isinstance(fill, AccountingDividendPayment):
                 if (fill.allocation_id, fill.instrument_id) not in positions:
                     raise ValueError("DIVIDEND_OWNERSHIP_UNVERIFIED")

@@ -49,7 +49,7 @@ tmp_path = PosixPath('/tmp/pytest-of-lulu/pytest-0/test_real_collector_persists_
         from pathlib import Path
         from contextlib import asynccontextmanager
         from unittest.mock import AsyncMock
-    
+
         from src.db import database
         from src.agent import clients
         from src.tools import news, dispatcher, market_data, news_memory
@@ -57,30 +57,30 @@ tmp_path = PosixPath('/tmp/pytest-of-lulu/pytest-0/test_real_collector_persists_
         from src.db.models import Report
         from src.scheduler import reporter
         from src.tools.dispatcher import tool_context
-    
+
         ids, account, buy, start, end, fills = await period_fixture(db_session)
-    
+
         from src.execution.models import AccountLedgerEvent
         from src.execution.account_events import record_cash_flow
-    
+
         receipt = await record_cash_flow(db_session, user_id=ids[0], account_id=ids[1], event_key='report-flow',
             amount_base='250', currency='EUR', effective_at=start, source_reference='synthetic-report', fixture_event=True)
         flow = await db_session.get(AccountLedgerEvent, receipt['event_id'])
         flow.observed_at = start
         await db_session.flush()
-    
+
         class Factory:
             @asynccontextmanager
             async def __call__(self):
                 yield db_session
-    
+
             begin = __call__
-    
+
         class Client:
             async def stream_response(self, **kwargs):
                 yield {'type': 'final_answer', 'text': '{"status":"abstain","observations":[]}'}
                 yield {'type': 'done'}
-    
+
         monkeypatch.setattr(database, 'async_session', Factory())
         monkeypatch.setattr(dispatcher, '_load_current_user_accounts', AsyncMock(return_value=([], None)))
         monkeypatch.setattr(market_data, 'get_market_overview', lambda: {})

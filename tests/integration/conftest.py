@@ -52,9 +52,7 @@ async def integration_engine(integration_db_url):
 async def db_session(integration_engine):
     async with integration_engine.connect() as connection:
         outer = await connection.begin()
-        session = AsyncSession(
-            bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint"
-        )
+        session = AsyncSession(bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint")
         try:
             yield session
         finally:

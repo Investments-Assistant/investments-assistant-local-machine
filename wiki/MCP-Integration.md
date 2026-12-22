@@ -116,8 +116,10 @@ and converts them to `mcp.types.Tool` objects:
 ```python
 from src.tools.definitions import TOOL_DEFINITIONS
 
+
 def _to_mcp_tools(definitions):
     from mcp import types
+
     return [
         types.Tool(
             name=t["name"],

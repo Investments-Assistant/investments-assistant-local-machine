@@ -32,17 +32,13 @@ async def begin_turn(*, user_id, session_id, user_message):
             .on_conflict_do_nothing(index_elements=["id"])
         )
         conversation = await session.scalar(
-            select(Conversation)
-            .where(Conversation.id == session_id, Conversation.user_id == user_id)
-            .with_for_update()
+            select(Conversation).where(Conversation.id == session_id, Conversation.user_id == user_id).with_for_update()
         )
         if conversation is None:
             raise ChatPersistenceError("CONVERSATION_NOT_OWNED")
         now = datetime.now(UTC)
         conversation.updated_at = conversation.last_message_at = now
-        session.add(
-            ChatMessage(session_id=session_id, user_id=user_id, role="user", content=user_message)
-        )
+        session.add(ChatMessage(session_id=session_id, user_id=user_id, role="user", content=user_message))
         session.add(
             ChatMessage(
                 id=turn_id,
@@ -65,9 +61,7 @@ async def save_turn(*, user_id, session_id, turn_id, state, evidence, content=""
         # Consistent conversation-before-message lock order for append, save,
         # owner deletion and retention. Never recreate a removed conversation.
         conversation = await session.scalar(
-            select(Conversation)
-            .where(Conversation.id == session_id, Conversation.user_id == user_id)
-            .with_for_update()
+            select(Conversation).where(Conversation.id == session_id, Conversation.user_id == user_id).with_for_update()
         )
         if conversation is None:
             raise ChatPersistenceError("TURN_NOT_OWNED")

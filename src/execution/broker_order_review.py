@@ -26,9 +26,15 @@ def _quantity(value):
 
 
 def review_order_lifecycle(rows, *, truncated=False):
-    result = dict(orders=[], orders_checked=0, reason_codes=[], current_state="not_established",
-                  complete_reconciliation=False, strategy_order_ownership="not_established",
-                  execution_authority="none")
+    result = dict(
+        orders=[],
+        orders_checked=0,
+        reason_codes=[],
+        current_state="not_established",
+        complete_reconciliation=False,
+        strategy_order_ownership="not_established",
+        execution_authority="none",
+    )
     if not any(row["kind"] == "order_status" for row in rows):
         return result
     orders, executions, families = defaultdict(list), defaultdict(lambda: defaultdict(dict)), defaultdict(set)
@@ -64,9 +70,10 @@ def review_order_lifecycle(rows, *, truncated=False):
             reported, quantity = None, None
             try:
                 reported = max(_quantity(item["filled"]) for item in statuses)
-                if any(item["status"] == "Filled" and
-                       (_quantity(item["remaining"]) != 0 or _quantity(item["filled"]) == 0)
-                       for item in statuses):
+                if any(
+                    item["status"] == "Filled" and (_quantity(item["remaining"]) != 0 or _quantity(item["filled"]) == 0)
+                    for item in statuses
+                ):
                     order_reasons.add("ORDER_FILLED_STATUS_INCONSISTENT")
                 selected = []
                 for identity, variants in executions[key].items():
@@ -90,13 +97,18 @@ def review_order_lifecycle(rows, *, truncated=False):
             reasons.update(order_reasons)
             result["orders_checked"] += 1
             if len(result["orders"]) < 100:
-                result["orders"].append(dict(
-                    order_identity_sha256=digest(key), identity_basis=key[0], statuses_observed=states,
-                    maximum_reported_filled=str(reported) if reported is not None else None,
-                    execution_quantity=str(quantity) if quantity is not None else None,
-                    pending_cancel_observed="PendingCancel" in states,
-                    current_state="not_established", reason_codes=sorted(order_reasons),
-                ))
+                result["orders"].append(
+                    dict(
+                        order_identity_sha256=digest(key),
+                        identity_basis=key[0],
+                        statuses_observed=states,
+                        maximum_reported_filled=str(reported) if reported is not None else None,
+                        execution_quantity=str(quantity) if quantity is not None else None,
+                        pending_cancel_observed="PendingCancel" in states,
+                        current_state="not_established",
+                        reason_codes=sorted(order_reasons),
+                    )
+                )
     result["details_truncated"] = result["orders_checked"] > len(result["orders"])
     result["reason_codes"] = sorted(reasons)
     return result

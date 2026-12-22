@@ -5,14 +5,17 @@ import pytest
 from scripts import soak_acceptance as soak
 
 
-@pytest.mark.parametrize("address", [
-    "remote.example/test_fixture",
-    "/test_fixture",
-    "localhost/test_fixture?host=remote.example",
-    "localhost/test_fixture?host=/tmp",
-    "localhost/test_fixture?host=.qa/socket",
-    "localhost/test_fixture?host=/tmp&host=remote.example",
-])
+@pytest.mark.parametrize(
+    "address",
+    [
+        "remote.example/test_fixture",
+        "/test_fixture",
+        "localhost/test_fixture?host=remote.example",
+        "localhost/test_fixture?host=/tmp",
+        "localhost/test_fixture?host=.qa/socket",
+        "localhost/test_fixture?host=/tmp&host=remote.example",
+    ],
+)
 async def test_soak_rejects_unsafe_transport_before_connect(monkeypatch, address):
     def forbidden(*args, **kwargs):
         pytest.fail("Unsafe transport reached database engine")

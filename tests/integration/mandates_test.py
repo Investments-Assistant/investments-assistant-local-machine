@@ -65,9 +65,7 @@ async def test_independent_mandate_approval_cannot_be_replayed_or_self_approved(
     with pytest.raises(PolicyDenied, match="HUMAN_APPROVAL_REQUIRED"):
         await approve_mandate(db_session, **args, human_event=False)
     with pytest.raises(PolicyDenied, match="MANDATE_NOT_OWNED"):
-        await approve_mandate(
-            db_session, **dict(args, session_id="other-session"), human_event=True
-        )
+        await approve_mandate(db_session, **dict(args, session_id="other-session"), human_event=True)
     with pytest.raises(PolicyDenied, match="INVALID_NONCE"):
         await approve_mandate(db_session, **dict(args, nonce="invalid"), human_event=True)
     assert (await approve_mandate(db_session, **args, human_event=True))["status"] == "approved"
@@ -82,9 +80,7 @@ async def test_edited_or_expired_mandate_requires_new_proposal(db_session):
     with pytest.raises(PolicyDenied, match="MANDATE_CHANGED_AFTER_PROPOSAL"):
         await approve_mandate(db_session, **args, human_event=True)
     with pytest.raises(PolicyDenied, match="APPROVAL_EXPIRED"):
-        await approve_mandate(
-            db_session, **args, human_event=True, now=datetime.now(UTC) + timedelta(minutes=6)
-        )
+        await approve_mandate(db_session, **args, human_event=True, now=datetime.now(UTC) + timedelta(minutes=6))
 
 
 async def test_autonomous_tick_reserves_once_and_preserves_marked_loss_halt(db_session):
@@ -95,9 +91,7 @@ async def test_autonomous_tick_reserves_once_and_preserves_marked_loss_halt(db_s
     args = await prepare(db_session)
     await approve_mandate(db_session, **args, human_event=True)
     mandate = await db_session.get(SimulatorMandate, args["mandate_id"])
-    instrument = await db_session.get(
-        SimulatorInstrument, mandate.specification["instrument_ids"][0]
-    )
+    instrument = await db_session.get(SimulatorInstrument, mandate.specification["instrument_ids"][0])
     now = datetime.now(UTC)
     instrument.as_of = now
     tick_args = {key: args[key] for key in ("user_id", "account_id", "mandate_id")}
@@ -202,16 +196,12 @@ async def test_concurrent_workers_reserve_one_tick_once(integration_engine):
     finally:
         # Fixture engine already proved disposable identity; delete only this synthetic owner.
         async with factory.begin() as session:
-            orders = select(SimulatorOrder.id).where(
-                SimulatorOrder.account_id == args["account_id"]
-            )
+            orders = select(SimulatorOrder.id).where(SimulatorOrder.account_id == args["account_id"])
             await session.execute(delete(ExecutionEvent).where(ExecutionEvent.order_id.in_(orders)))
             await session.execute(delete(StrategyDecision).where(StrategyDecision.account_id == args["account_id"]))
             for model in [SimulatorOrder, SimulatorMandate, SimulatorInstrument]:
                 await session.execute(delete(model).where(model.account_id == args["account_id"]))
-            await session.execute(
-                delete(SimulatorAccount).where(SimulatorAccount.id == args["account_id"])
-            )
+            await session.execute(delete(SimulatorAccount).where(SimulatorAccount.id == args["account_id"]))
             await session.execute(delete(JobLease).where(JobLease.user_id == args["user_id"]))
             await session.execute(delete(User).where(User.id == args["user_id"]))
 
@@ -242,9 +232,13 @@ async def test_mandate_evidence_capacity_stops_before_another_order_and_persists
     db_session.expire_all()
     account = await db_session.get(SimulatorAccount, args["account_id"])
     assert account.halted and account.halt_reason == "MANDATE_EVIDENCE_CAPACITY"
-    orders = (await db_session.scalars(select(SimulatorOrder).where(
-        SimulatorOrder.account_id == account.id,
-    ))).all()
+    orders = (
+        await db_session.scalars(
+            select(SimulatorOrder).where(
+                SimulatorOrder.account_id == account.id,
+            )
+        )
+    ).all()
     assert len(orders) == 2 and account.reserved == Decimal("200.2")
     alert = await db_session.scalar(select(OperationalAlert).where(OperationalAlert.account_id == account.id))
     assert alert is not None and alert.observed_value == "MANDATE_EVIDENCE_CAPACITY"
@@ -268,11 +262,23 @@ async def test_forward_capacity_halt_commits_before_quote_refresh_or_order(integ
         mandate = await session.get(SimulatorMandate, args["mandate_id"])
         quote = await session.get(SimulatorInstrument, mandate.specification["instrument_ids"][0])
         original_stamp = quote.as_of
-        session.add(SimulatorInstrument(
-            id=str(uuid.uuid4()), account_id=args["account_id"], symbol="OTHER-FIXTURE",
-            exchange="SIMULATOR", currency="EUR", multiplier=1, lot=1, tick="0.01",
-            price=100, fx_to_base=1, as_of=original_stamp, protected=False, security_type="stock",
-        ))
+        session.add(
+            SimulatorInstrument(
+                id=str(uuid.uuid4()),
+                account_id=args["account_id"],
+                symbol="OTHER-FIXTURE",
+                exchange="SIMULATOR",
+                currency="EUR",
+                multiplier=1,
+                lot=1,
+                tick="0.01",
+                price=100,
+                fx_to_base=1,
+                as_of=original_stamp,
+                protected=False,
+                security_type="stock",
+            )
+        )
     monkeypatch.setattr(runtime, "async_session", factory)
     monkeypatch.setattr(runtime, "MAX_MANDATE_ROWS", 1)
     monkeypatch.setattr(autonomy, "MAX_MANDATE_ROWS", 1)
@@ -284,13 +290,21 @@ async def test_forward_capacity_halt_commits_before_quote_refresh_or_order(integ
             account = await session.get(SimulatorAccount, args["account_id"])
             assert account.halted and account.halt_reason == "MANDATE_EVIDENCE_CAPACITY"
             assert account.cash == 1000 and account.reserved == 0
-            quotes = (await session.scalars(select(SimulatorInstrument).where(
-                SimulatorInstrument.account_id == account.id,
-            ))).all()
+            quotes = (
+                await session.scalars(
+                    select(SimulatorInstrument).where(
+                        SimulatorInstrument.account_id == account.id,
+                    )
+                )
+            ).all()
             assert len(quotes) == 2 and all(q.as_of == original_stamp for q in quotes)
-            assert not (await session.scalars(select(SimulatorOrder).where(
-                SimulatorOrder.account_id == account.id,
-            ))).all()
+            assert not (
+                await session.scalars(
+                    select(SimulatorOrder).where(
+                        SimulatorOrder.account_id == account.id,
+                    )
+                )
+            ).all()
             alert = await session.scalar(select(OperationalAlert).where(OperationalAlert.account_id == account.id))
             assert alert is not None and alert.observed_value == "MANDATE_EVIDENCE_CAPACITY"
     finally:
@@ -308,14 +322,18 @@ async def test_tick_risk_and_reservations_do_not_inherit_caller_precision(db_ses
 
     from src.execution.models import SimulatorOrder
     from src.execution.autonomy import run_tick
+
     args = await prepare(db_session)
     await approve_mandate(db_session, **args, human_event=True)
     with localcontext() as context:
         context.prec, context.rounding = 6, ROUND_UP
-        result = await run_tick(db_session,
-            **{key: args[key] for key in ('user_id', 'account_id', 'mandate_id')}, tick_id='precision-fixture')
+        result = await run_tick(
+            db_session,
+            **{key: args[key] for key in ("user_id", "account_id", "mandate_id")},
+            tick_id="precision-fixture",
+        )
         assert context.prec == 6 and context.rounding == ROUND_UP
-    order = await db_session.get(SimulatorOrder, result['order_id'])
-    account = await db_session.get(SimulatorAccount, args['account_id'])
-    assert order.reserve == Decimal('100.1') and account.reserved == Decimal('100.1')
+    order = await db_session.get(SimulatorOrder, result["order_id"])
+    account = await db_session.get(SimulatorAccount, args["account_id"])
+    assert order.reserve == Decimal("100.1") and account.reserved == Decimal("100.1")
     assert not account.halted

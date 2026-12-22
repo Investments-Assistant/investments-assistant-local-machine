@@ -148,9 +148,13 @@ class CallbackWindow:
         if final:
             self.stop_capture()
         observations, self.observations = self.observations, []
-        return {"observations": observations, "failures": sorted(self.failures),
-                "status": "partial" if self.failures else "observed",
-                "capture_active": bool(self._attached), "execution_authority": "none"}
+        return {
+            "observations": observations,
+            "failures": sorted(self.failures),
+            "status": "partial" if self.failures else "observed",
+            "capture_active": bool(self._attached),
+            "execution_authority": "none",
+        }
 
     def request_snapshot(self, ib, execution_filter):
         """Initial requests within an existing callback subscription; never reconnect."""

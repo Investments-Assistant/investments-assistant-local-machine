@@ -157,9 +157,12 @@ def _fetch_rss(query: str, max_articles: int) -> list[dict]:
             policy = _public_policy(identity)
             raw = [_entry_to_article(entry, src, set()) for src, entry in _rss_entries(source, url)]
             rows = _project(raw, identity, policy)
-            articles.extend(row for row in rows if not query_words or any(
-                word in f"{row['title']} {row.get('summary') or ''}".lower() for word in query_words
-            ))
+            articles.extend(
+                row
+                for row in rows
+                if not query_words
+                or any(word in f"{row['title']} {row.get('summary') or ''}".lower() for word in query_words)
+            )
         except Exception as exc:
             _failure(articles, source, exc)
         if len(articles) >= max_articles:
@@ -235,11 +238,7 @@ def search_market_news(
     # Aggregate sentiment
     sentiments = [a["sentiment"]["label"] for a in articles]
     overall = max(set(sentiments), key=sentiments.count) if sentiments else "neutral"
-    avg_score = (
-        round(sum(a["sentiment"]["score"] for a in articles) / len(articles), 3)
-        if articles
-        else 0.0
-    )
+    avg_score = round(sum(a["sentiment"]["score"] for a in articles) / len(articles), 3) if articles else 0.0
 
     return {
         "status": "partial_failure" if failures and articles else "unavailable" if failures else "complete",

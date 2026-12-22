@@ -17,10 +17,7 @@ pytestmark = pytest.mark.integration
 
 async def test_private_news_cannot_cross_users_or_become_public(db_session):
     users = [
-        User(
-            id=str(uuid.uuid4()), username=uuid.uuid4().hex, password_hash="fixture", is_active=True
-        )
-        for _ in range(2)
+        User(id=str(uuid.uuid4()), username=uuid.uuid4().hex, password_hash="fixture", is_active=True) for _ in range(2)
     ]
     db_session.add_all(users)
     await db_session.flush()
@@ -34,9 +31,7 @@ async def test_private_news_cannot_cross_users_or_become_public(db_session):
         patch("src.news.search.async_session", session_factory),
     ):
         public = dict(title="Inflation public", source="Fixture", url="https://example.org/public")
-        private = dict(
-            title="Inflation private", source="Newsletter", url="email://synthetic-mailbox/message"
-        )
+        private = dict(title="Inflation private", source="Newsletter", url="email://synthetic-mailbox/message")
         assert await ingest_articles([private]) == 0
         assert await ingest_articles([public]) == 1
         for user in users:
@@ -57,13 +52,7 @@ async def test_private_news_cannot_cross_users_or_become_public(db_session):
             assert len(await get_recent_headlines(user_id=user_id)) == expected
             assert await get_article_count(user_id=user_id) == expected
         rows = (
-            (
-                await db_session.execute(
-                    select(NewsArticle).where(NewsArticle.visibility == "private")
-                )
-            )
-            .scalars()
-            .all()
+            (await db_session.execute(select(NewsArticle).where(NewsArticle.visibility == "private"))).scalars().all()
         )
         assert len({row.url for row in rows}) == 2
         assert all("mailbox" not in row.url and row.url.startswith("newsletter://") for row in rows)
@@ -102,11 +91,7 @@ async def test_corrections_preserve_original_evidence_and_never_backdate_availab
         await db_session.refresh(first)
         assert first.fetched_at == first_seen
         assert first.content_hash != initial_hash
-        revisions = (
-            (await db_session.execute(select(NewsRevision).order_by(NewsRevision.recorded_at)))
-            .scalars()
-            .all()
-        )
+        revisions = (await db_session.execute(select(NewsRevision).order_by(NewsRevision.recorded_at))).scalars().all()
         assert len(revisions) == 2
         assert revisions[0].evidence["summary"] == article["summary"]
         assert revisions[1].evidence["summary"] == corrected["summary"]

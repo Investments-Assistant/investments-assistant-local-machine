@@ -27,9 +27,7 @@ async def test_degraded_scan_persists_stream_then_reports_job_failure():
         patch("src.scheduler.jobs.settings.autonomous_scans_enabled", True),
         patch("src.operations.runner.monitoring_users", AsyncMock(return_value=["fixture-owner"])),
         patch("src.operations.runner.run_scoped", run),
-        patch(
-            "src.agent.orchestrator.get_or_create_session", return_value=Conversation()
-        ) as create,
+        patch("src.agent.orchestrator.get_or_create_session", return_value=Conversation()) as create,
     ):
         await _autonomous_scan()
     assert create.call_args.args[1] == "fixture-owner"

@@ -126,14 +126,14 @@ async def test_marked_risk_uses_exact_precision_independent_of_caller(db_session
 
     ids, account, _ = await owned(db_session)
     instrument = await db_session.get(SimulatorInstrument, ids[2])
-    instrument.price = Decimal('120.0000000001')
+    instrument.price = Decimal("120.0000000001")
     await db_session.flush()
     with localcontext() as context:
         context.prec = 6
         observed = await enforce_account_risk(db_session, account)
         assert context.prec == 6
-    assert Decimal(observed['equity']) == Decimal('1040.0000000002')
-    assert Decimal(observed['unrealized']) == Decimal('40.0000000002')
+    assert Decimal(observed["equity"]) == Decimal("1040.0000000002")
+    assert Decimal(observed["unrealized"]) == Decimal("40.0000000002")
 
 
 async def test_manual_lifecycle_and_fee_correction_preserve_callers_decimal_context(db_session):
@@ -150,12 +150,21 @@ async def test_manual_lifecycle_and_fee_correction_preserve_callers_decimal_cont
     with localcontext() as context:
         context.prec, context.rounding = 6, ROUND_UP
         ids, account, buy = await owned(db_session)
-        sale = await sell(db_session, ids, quantity='1')
+        sale = await sell(db_session, ids, quantity="1")
         await confirmation(db_session, ids, sale)
-        await record_fill(db_session, user_id=ids[0], account_id=ids[1], order_id=sale['order_id'],
-                          execution_id='precision-sale', quantity='1', price='120', fee='0.1')
-        await record_commission(db_session, **callback(ids, buy['order_id'], datetime.now(UTC),
-                                                       execution_id='buy', amount='0.2'))
+        await record_fill(
+            db_session,
+            user_id=ids[0],
+            account_id=ids[1],
+            order_id=sale["order_id"],
+            execution_id="precision-sale",
+            quantity="1",
+            price="120",
+            fee="0.1",
+        )
+        await record_commission(
+            db_session, **callback(ids, buy["order_id"], datetime.now(UTC), execution_id="buy", amount="0.2")
+        )
         assert context.prec == 6 and context.rounding == ROUND_UP
-    assert account.cash == Decimal('919.70') and account.realized_pnl == Decimal('19.80')
-    assert (await reconcile_account(db_session, account))['status'] == 'consistent'
+    assert account.cash == Decimal("919.70") and account.realized_pnl == Decimal("19.80")
+    assert (await reconcile_account(db_session, account))["status"] == "consistent"

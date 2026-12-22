@@ -77,7 +77,5 @@ def portfolio_position(position: dict) -> dict:
         "price_usd": usd_value(price, position),
         "value_usd": usd_value(value, position),
         "pnl_usd": usd_value(pnl, position),
-        "valuation_status": "available"
-        if usd_value(value, position) is not None
-        else "unavailable",
+        "valuation_status": "available" if usd_value(value, position) is not None else "unavailable",
     }

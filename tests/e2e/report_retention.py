@@ -15,13 +15,17 @@ async def age_fixture(username, report_id):
     try:
         async with engine.begin() as connection:
             assert (await connection.scalar(text("SELECT current_database()"))).startswith("test_")
-            assert await connection.scalar(text("SELECT token FROM public.ia_disposable_marker")) == os.environ[
-                "TEST_DATABASE_DISPOSABLE_TOKEN"
-            ]
-            result = await connection.execute(text("""
+            assert (
+                await connection.scalar(text("SELECT token FROM public.ia_disposable_marker"))
+                == os.environ["TEST_DATABASE_DISPOSABLE_TOKEN"]
+            )
+            result = await connection.execute(
+                text("""
                 UPDATE reports SET created_at = now() - interval '60 days'
                 WHERE id = :id AND user_id IN (SELECT id FROM users WHERE username = :username)
-            """), {"id": report_id, "username": username})
+            """),
+                {"id": report_id, "username": username},
+            )
             assert result.rowcount == 1
     finally:
         await engine.dispose()
@@ -40,14 +44,21 @@ def verify_report_retention(page, context, other, base, csrf, username, report_i
     ).json()
     other_csrf = next(cookie["value"] for cookie in other.cookies() if cookie["name"] == "ia_csrf")
     body = {"policy": plan["policy"], "plan_sha256": plan["plan_sha256"], "confirm_report_content_removal": True}
-    assert other.request.post(
-        base + "/api/reports/retention/apply", headers={"X-CSRF-Token": other_csrf}, data=body
-    ).status == 409
+    assert (
+        other.request.post(
+            base + "/api/reports/retention/apply", headers={"X-CSRF-Token": other_csrf}, data=body
+        ).status
+        == 409
+    )
     assert context.request.post(base + "/api/reports/retention/apply", data=body).status == 403
-    assert context.request.post(
-        base + "/api/reports/retention/apply", headers={"X-CSRF-Token": csrf},
-        data=dict(body, confirm_report_content_removal=False),
-    ).status == 422
+    assert (
+        context.request.post(
+            base + "/api/reports/retention/apply",
+            headers={"X-CSRF-Token": csrf},
+            data=dict(body, confirm_report_content_removal=False),
+        ).status
+        == 422
+    )
     page.locator("#report-retention-confirm").check()
     page.locator("#report-retention-apply").click()
     expect(page.locator("#report-retention-status")).to_contain_text("0 PDF cleanups pending")

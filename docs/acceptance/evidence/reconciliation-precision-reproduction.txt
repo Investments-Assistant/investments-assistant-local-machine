@@ -15,7 +15,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7f910cfd5c
 
     async def test_reconciliation_preserves_exact_evidence_under_caller_decimal_context(db_session):
         from decimal import getcontext, localcontext
-    
+
         ids, order, account = await setup_order(db_session)
         await execution(db_session, ids, order, price="99.1234567891")
         await db_session.flush()
@@ -28,14 +28,14 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7f910cfd5c
 >       assert actual == expected, "Caller precision changed reconciliation of identical persisted evidence"
 E       AssertionError: Caller precision changed reconciliation of identical persisted evidence
 E       assert {'allocation_...ies': [], ...} == {'allocation_...ies': [], ...}
-E         
+E
 E         Omitting 9 identical items, use -vv to show
 E         Differing items:
 E         {'evidence_sha256': '6fc4a27e22f16ea7b8cfdb212bc1d119f8e55f1bdce9b06e9e4650477103e1e1'} != {'evidence_sha256': '4a2201723e6416d837f5a9187fafc0fab5a4f144d8b7f4554fdd96e338d2ff95'}
 E         {'unknown_reasons': ['FILL_OR_RESERVATION_EVIDENCE_UNAVAILABLE']} != {'unknown_reasons': []}
 E         {'allocation_inventory': None} != {'allocation_inventory': [{'allocation_id': 'manual', 'available_quantity': '1', 'cost_basis': '99.12345678910000000000000000', 'instrument_id': 'babb617c-6e7b-4ffd-a9c7-4276a7d9976c', ...}]}
 E         {'status': 'unverified'} != {'status': 'consistent'}...
-E         
+E
 E         ...Full output truncated (13 lines hidden), use '-vv' to show
 
 tests/integration/reconciliation_test.py:183: AssertionError

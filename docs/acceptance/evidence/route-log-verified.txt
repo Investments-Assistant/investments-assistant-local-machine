@@ -36,10 +36,10 @@ self = <web_routes_test.TestSimulationEndpoints object at 0x7fd1e12fd460>
         session.__aenter__ = AsyncMock(return_value=session)
         session.__aexit__ = AsyncMock(return_value=False)
         session.execute = AsyncMock(return_value=result)
-    
+
         with patch("src.web.routes.async_session", return_value=session):
             response = _make_client().get("/api/simulations")
-    
+
 >       assert response.status_code == 200
 E       assert 403 == 200
 E        +  where 403 = <Response [403 Forbidden]>.status_code
@@ -55,11 +55,11 @@ self = <web_routes_test.TestSimulationEndpoints object at 0x7fd1e12fe7e0>
         session = AsyncMock()
         session.__aenter__ = AsyncMock(return_value=session)
         session.__aexit__ = AsyncMock(return_value=False)
-    
+
         def add_simulation(simulation):
             simulation.id = "sim-new"
             simulation.created_at = datetime.now(UTC)
-    
+
         session.add = MagicMock(side_effect=add_simulation)
         result = {
             "name": "AAPL paper run",
@@ -88,7 +88,7 @@ self = <web_routes_test.TestSimulationEndpoints object at 0x7fd1e12fe7e0>
                     "period_start": "2025-01-01",
                 },
             )
-    
+
 >       assert response.status_code == 200
 E       assert 403 == 200
 E        +  where 403 = <Response [403 Forbidden]>.status_code

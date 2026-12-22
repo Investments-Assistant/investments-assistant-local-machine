@@ -10,11 +10,11 @@ index efa3bf8..d21e04c 100644
 +from datetime import UTC, datetime, timedelta
  from threading import Event
  import subprocess
- 
+
 @@ -117,6 +117,49 @@ async def verify_database(url, marker):
          await engine.dispose()
- 
- 
+
+
 +async def extend_synthetic_fixture_mandate(url, account_id, hours):
 +    """Give the disposable soak fixture a mandate valid for its whole window.
 +
@@ -75,8 +75,8 @@ index 9e5e642..c446508 100644
 +++ b/tests/integration/soak_guard_test.py
 @@ -51,6 +51,69 @@ async def soak_database(integration_engine, monkeypatch):
              await admin.execute(text(f'DROP DATABASE "{name}"'))
- 
- 
+
+
 +async def test_soak_extends_only_synthetic_fixture_mandate(integration_engine):
 +    import json
 +    import uuid

@@ -20,7 +20,7 @@ sale_quantity = '1'
         from src.execution.service import record_fill
         from tests.integration.execution_test import seed, proposal, confirmation
         from tests.integration.simulator_sales_test import sell
-    
+
         ids = await seed(db_session)
         account = await db_session.get(SimulatorAccount, ids[1])
         account.mandate = dict(account.mandate, fixture=True, manual_sales=True)
@@ -36,8 +36,8 @@ sale_quantity = '1'
 >           sale = await sell(db_session, ids, sale_quantity)
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/valuation_snapshots_test.py:152: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/valuation_snapshots_test.py:152:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/integration/simulator_sales_test.py:34: in sell
     return await propose(session, user_id=ids[0], account_id=ids[1], session_id="human-session",
 src/execution/numeric.py:20: in asynchronous
@@ -48,7 +48,7 @@ src/execution/service.py:102: in propose
 src/execution/numeric.py:20: in asynchronous
     return await function(*args, **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7a9d1ccb5250>
 account = <src.execution.models.SimulatorAccount object at 0x7a9d1ccfd370>
@@ -56,7 +56,7 @@ account = <src.execution.models.SimulatorAccount object at 0x7a9d1ccfd370>
     @execution_precision
     async def enforce_account_risk(session, account, *, now=None):
         """Account lock is held by the caller; no model or external network is involved.
-    
+
         loss_limit caps both marked loss versus initial synthetic capital and loss
         since the first UTC-day observation, excluding verified synthetic cash flows.
         Missing valuation is a durable halt, never a fabricated zero mark.
@@ -81,7 +81,7 @@ sale_quantity = '2'
         from src.execution.service import record_fill
         from tests.integration.execution_test import seed, proposal, confirmation
         from tests.integration.simulator_sales_test import sell
-    
+
         ids = await seed(db_session)
         account = await db_session.get(SimulatorAccount, ids[1])
         account.mandate = dict(account.mandate, fixture=True, manual_sales=True)
@@ -97,8 +97,8 @@ sale_quantity = '2'
 >           sale = await sell(db_session, ids, sale_quantity)
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/valuation_snapshots_test.py:152: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/valuation_snapshots_test.py:152:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/integration/simulator_sales_test.py:34: in sell
     return await propose(session, user_id=ids[0], account_id=ids[1], session_id="human-session",
 src/execution/numeric.py:20: in asynchronous
@@ -109,7 +109,7 @@ src/execution/service.py:102: in propose
 src/execution/numeric.py:20: in asynchronous
     return await function(*args, **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7a9d1ccfde20>
 account = <src.execution.models.SimulatorAccount object at 0x7a9d1cbba930>
@@ -117,7 +117,7 @@ account = <src.execution.models.SimulatorAccount object at 0x7a9d1cbba930>
     @execution_precision
     async def enforce_account_risk(session, account, *, now=None):
         """Account lock is held by the caller; no model or external network is involved.
-    
+
         loss_limit caps both marked loss versus initial synthetic capital and loss
         since the first UTC-day observation, excluding verified synthetic cash flows.
         Missing valuation is a durable halt, never a fabricated zero mark.

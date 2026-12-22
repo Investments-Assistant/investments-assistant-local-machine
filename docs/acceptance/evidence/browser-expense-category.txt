@@ -52,4 +52,3 @@ Call log:
       - did not find some options
     - retrying select option action
       - waiting 500ms
-

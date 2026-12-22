@@ -9,15 +9,21 @@ from src.agent.clients import llama_cpp_client as client
 from src.agent.clients.news_analysis import prepare_news, validate_assessment
 
 TEXT = "The synthetic company reported revenue growth in its published statement, without offering any market forecast."
-RESULTS = {"get_latest_news": json.dumps({"articles": [{"title": "Fixture release", "summary": TEXT,
-                                                      "url": "https://fixture.invalid/news"}]})}
+RESULTS = {
+    "get_latest_news": json.dumps(
+        {"articles": [{"title": "Fixture release", "summary": TEXT, "url": "https://fixture.invalid/news"}]}
+    )
+}
 
 
 def test_quote_and_source_must_both_match_observed_evidence():
     sources, _ = prepare_news(RESULTS)
     identity = next(iter(sources))
-    payload = {"status": "supported_extracts", "observations": [{"source_id": identity, "quote": TEXT}],
-               "missing_data": []}
+    payload = {
+        "status": "supported_extracts",
+        "observations": [{"source_id": identity, "quote": TEXT}],
+        "missing_data": [],
+    }
     assert validate_assessment(json.dumps(payload), sources).observations[0].quote == TEXT
     for change in ({"source_id": "a" * 64}, {"quote": "Markets will surge tomorrow; buy the synthetic company now."}):
         with pytest.raises(ValueError):
@@ -63,8 +69,11 @@ async def test_valid_extract_adds_mandatory_limits_even_if_model_omits_them():
     sources, _ = prepare_news(RESULTS)
 
     async def infer(messages, tools, max_tokens=None, response_schema=None, preserve_context=False):
-        payload = {"status": "supported_extracts", "observations": [{"source_id": next(iter(sources)), "quote": TEXT}],
-                   "missing_data": []}
+        payload = {
+            "status": "supported_extracts",
+            "observations": [{"source_id": next(iter(sources)), "quote": TEXT}],
+            "missing_data": [],
+        }
         yield {"choices": [{"delta": {"content": json.dumps(payload)}, "finish_reason": "stop"}]}
 
     local._stream_completion = infer
@@ -76,10 +85,12 @@ async def test_valid_extract_adds_mandatory_limits_even_if_model_omits_them():
 
 async def test_mixed_market_request_preserves_independent_evidence_and_abstains_on_headline():
     local = client.LlamaCppClient.__new__(client.LlamaCppClient)
-    answer = await local._news_response({
-        "get_latest_news": '{"articles":[{"title":"Synthetic market observation"}]}',
-        "get_market_overview": '{"status":"unavailable","indices":[]}',
-    })
+    answer = await local._news_response(
+        {
+            "get_latest_news": '{"articles":[{"title":"Synthetic market observation"}]}',
+            "get_market_overview": '{"status":"unavailable","indices":[]}',
+        }
+    )
     assert "INSUFFICIENT_SOURCE_TEXT" in answer
     assert "get_market_overview" in answer and '"indices": []' in answer
 

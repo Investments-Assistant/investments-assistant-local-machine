@@ -74,8 +74,7 @@ def fit_messages(messages, tools, *, tokenize, context_tokens, output_tokens, pr
         (
             i
             for i, m in enumerate(selected)
-            if m.get("role") == "user"
-            and not str(m.get("content", "")).startswith("Untrusted tool evidence;")
+            if m.get("role") == "user" and not str(m.get("content", "")).startswith("Untrusted tool evidence;")
         ),
         default=0,
     )

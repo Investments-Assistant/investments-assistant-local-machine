@@ -81,7 +81,7 @@ global environment credentials for an authenticated user.
 The system prompt is a template string with three placeholders that are filled at runtime:
 ```python
 SYSTEM_PROMPT.format(
-    trading_mode=settings.trading_mode,           # "recommend" or "auto"
+    trading_mode=settings.trading_mode,  # "recommend" or "auto"
     auto_max_trade_usd=settings.auto_max_trade_usd,
     auto_daily_loss_limit_usd=settings.auto_daily_loss_limit_usd,
 )
@@ -134,7 +134,7 @@ def to_openai_tools(definitions):
                 "name": t["name"],
                 "description": t["description"],
                 "parameters": t["input_schema"],  # rename
-            }
+            },
         }
         for t in definitions
     ]
@@ -226,7 +226,7 @@ orchestrator trims history before every LLM call:
 
 ```python
 def _trimmed_history(self) -> list[dict]:
-    return self.history[-settings.agent_max_context_messages:]
+    return self.history[-settings.agent_max_context_messages :]
 ```
 
 `AGENT_MAX_CONTEXT_MESSAGES` defaults to **15**. The token budget at the default 8192-token

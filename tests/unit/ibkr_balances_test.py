@@ -85,9 +85,7 @@ class SDK:
         self.accountValueEvent.emit(Obj(account=account, tag=tag, value=value, currency=currency))
 
     def multi_value(self, _request, account, model, tag, value, currency):
-        self.accountValueEvent.emit(
-            Obj(account=account, tag=tag, value=value, currency=currency, modelCode=model)
-        )
+        self.accountValueEvent.emit(Obj(account=account, tag=tag, value=value, currency=currency, modelCode=model))
 
     def reqAccountUpdates(self, account):
         assert account == "selected"
@@ -136,6 +134,7 @@ def test_empty_positions_are_explicit_but_missing_cash_is_not_zero():
 
 def test_fresh_selected_account_cash_is_not_lost_to_aggregate_summary():
     """Summary ledger rows can be All while completed account updates are scoped."""
+
     class ScopedSDK(SDK):
         def __init__(self):
             super().__init__()
@@ -170,7 +169,8 @@ def test_fresh_selected_account_cash_is_not_lost_to_aggregate_summary():
     sdk = ScopedSDK()
     result = OBSERVATION.validate_python(collect_balances(sdk, "selected"))
     assert [(row.currency, row.amount) for row in result.balances.cash] == [
-        ("EUR", 100), ("USD", 25),
+        ("EUR", 100),
+        ("USD", 25),
     ]
     assert result.balances.cash_request_complete
     assert sdk.download_complete
@@ -211,10 +211,14 @@ def test_missing_or_invalid_readiness_never_promotes_cash(ready):
 
 def test_not_ready_and_currency_conflict_are_sticky_for_the_whole_request():
     for extra in (
-        [Obj(account="selected", tag="AccountReady", currency="", value="false"),
-         Obj(account="selected", tag="AccountReady", currency="", value="true")],
-        [Obj(account="selected", tag="$LEDGER-CashBalance", currency="EUR", value="200"),
-         Obj(account="selected", tag="$LEDGER-CashBalance", currency="EUR", value="100")],
+        [
+            Obj(account="selected", tag="AccountReady", currency="", value="false"),
+            Obj(account="selected", tag="AccountReady", currency="", value="true"),
+        ],
+        [
+            Obj(account="selected", tag="$LEDGER-CashBalance", currency="EUR", value="200"),
+            Obj(account="selected", tag="$LEDGER-CashBalance", currency="EUR", value="100"),
+        ],
     ):
         sdk = SDK()
         sdk.values += extra

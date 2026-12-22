@@ -8,15 +8,24 @@ from src.execution.accounting import AccountingFill, replay_fills
 
 
 def ledger():
-    return replay_fills(Decimal(1000), [
-        AccountingFill("manual-fill", 1, "fixture", "manual", "buy", Decimal(2), Decimal(200), Decimal(0)),
-        AccountingFill("mandate-fill", 2, "fixture", "mandate", "buy", Decimal(3), Decimal(300), Decimal(0)),
-    ])
+    return replay_fills(
+        Decimal(1000),
+        [
+            AccountingFill("manual-fill", 1, "fixture", "manual", "buy", Decimal(2), Decimal(200), Decimal(0)),
+            AccountingFill("mandate-fill", 2, "fixture", "mandate", "buy", Decimal(3), Decimal(300), Decimal(0)),
+        ],
+    )
 
 
 def order(identity="sell-1", status="submitted", quantity="1", filled="0", side="sell"):
-    return SimpleNamespace(id=identity, status=status, side=side, instrument_id="fixture",
-                           quantity=Decimal(quantity), filled=Decimal(filled))
+    return SimpleNamespace(
+        id=identity,
+        status=status,
+        side=side,
+        instrument_id="fixture",
+        quantity=Decimal(quantity),
+        filled=Decimal(filled),
+    )
 
 
 @pytest.mark.parametrize("status", ["submitted", "acknowledged", "partially_filled", "cancel_requested", "uncertain"])
@@ -37,14 +46,18 @@ def test_only_terminal_or_unapproved_orders_release_claims(status):
 
 def test_two_pending_sales_cannot_claim_same_owned_shares():
     with pytest.raises(ValueError, match="INVENTORY_OVERRESERVED"):
-        allocation_inventory(ledger(), [order(quantity="1.5"), order("sell-2", quantity="1")],
-                             {"sell-1": "manual", "sell-2": "manual"})
+        allocation_inventory(
+            ledger(), [order(quantity="1.5"), order("sell-2", quantity="1")], {"sell-1": "manual", "sell-2": "manual"}
+        )
 
 
 def test_another_allocation_and_unfilled_buys_cannot_cover_sale():
     with pytest.raises(ValueError, match="INVENTORY_OVERRESERVED"):
-        allocation_inventory(ledger(), [order(quantity="3"), order("buy-2", side="buy", quantity="100")],
-                             {"sell-1": "manual", "buy-2": "manual"})
+        allocation_inventory(
+            ledger(),
+            [order(quantity="3"), order("buy-2", side="buy", quantity="100")],
+            {"sell-1": "manual", "buy-2": "manual"},
+        )
 
 
 def test_missing_ownership_and_duplicate_order_fail_closed():

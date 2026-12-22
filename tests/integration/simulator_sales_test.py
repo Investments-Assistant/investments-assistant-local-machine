@@ -22,8 +22,15 @@ async def owned(session):
     account.mandate = dict(account.mandate, fixture=True, manual_sales=True)
     buy = await proposal(session, ids, quantity="2")
     await confirmation(session, ids, buy)
-    await record_fill(session, user_id=ids[0], account_id=ids[1], order_id=buy["order_id"],
-                      execution_id="buy", quantity="2", price="100")
+    await record_fill(
+        session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=buy["order_id"],
+        execution_id="buy",
+        quantity="2",
+        price="100",
+    )
     instrument = await session.get(SimulatorInstrument, ids[2])
     instrument.price = Decimal(120)
     instrument.as_of = datetime.now(UTC)
@@ -31,9 +38,17 @@ async def owned(session):
 
 
 async def sell(session, ids, quantity="1", key=None):
-    return await propose(session, user_id=ids[0], account_id=ids[1], session_id="human-session",
-                         instrument_id=ids[2], quantity=quantity, limit_price="120", side="sell",
-                         idempotency_key=key or uuid.uuid4().hex)
+    return await propose(
+        session,
+        user_id=ids[0],
+        account_id=ids[1],
+        session_id="human-session",
+        instrument_id=ids[2],
+        quantity=quantity,
+        limit_price="120",
+        side="sell",
+        idempotency_key=key or uuid.uuid4().hex,
+    )
 
 
 @pytest.mark.parametrize("fee_before", [False, True])
@@ -44,18 +59,28 @@ async def test_manual_sale_approval_fill_and_late_purchase_fee(db_session, fee_b
     await confirmation(db_session, ids, sale)
     assert account.reserved == Decimal("0.12")
     if fee_before:
-        await record_commission(db_session, **callback(ids, sale["order_id"], datetime.now(UTC),
-                                                       execution_id="sale", amount="0.10"))
+        await record_commission(
+            db_session, **callback(ids, sale["order_id"], datetime.now(UTC), execution_id="sale", amount="0.10")
+        )
         pending = await reconcile_account(db_session, account)
         assert pending["status"] == "unverified" and pending["allocation_inventory"] is None
-    result = await record_fill(db_session, user_id=ids[0], account_id=ids[1], order_id=sale["order_id"],
-                               execution_id="sale", quantity="1", price="120", fee="0.10")
+    result = await record_fill(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=sale["order_id"],
+        execution_id="sale",
+        quantity="1",
+        price="120",
+        fee="0.10",
+    )
     assert result["status"] == "filled"
     assert account.cash == Decimal("919.90") and account.realized_pnl == Decimal("19.90")
     assert account.reserved == 0
     assert (await reconcile_account(db_session, account))["status"] == "consistent"
-    await record_commission(db_session, **callback(ids, buy["order_id"], datetime.now(UTC),
-                                                   execution_id="buy", amount="0.20"))
+    await record_commission(
+        db_session, **callback(ids, buy["order_id"], datetime.now(UTC), execution_id="buy", amount="0.20")
+    )
     position = await db_session.scalar(select(SimulatorPosition).where(SimulatorPosition.account_id == ids[1]))
     assert position.quantity == 1 and position.cost_basis == Decimal("100.10")
     assert account.realized_pnl == Decimal("19.80") and account.cash == Decimal("919.70")
@@ -69,12 +94,24 @@ async def test_sale_reservation_is_checked_again_on_approval_and_cancel_releases
     await confirmation(db_session, ids, first)
     with pytest.raises(PolicyDenied, match="INSUFFICIENT_OWNED_QUANTITY"):
         await confirmation(db_session, ids, second)
-    await transition(db_session, user_id=ids[0], account_id=ids[1], order_id=first["order_id"],
-                     status="cancel_requested", event_key="cancel-request")
+    await transition(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=first["order_id"],
+        status="cancel_requested",
+        event_key="cancel-request",
+    )
     with pytest.raises(PolicyDenied, match="INSUFFICIENT_OWNED_QUANTITY"):
         await confirmation(db_session, ids, second)
-    await transition(db_session, user_id=ids[0], account_id=ids[1], order_id=first["order_id"],
-                     status="cancelled", event_key="cancel-ack")
+    await transition(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=first["order_id"],
+        status="cancelled",
+        event_key="cancel-ack",
+    )
     await confirmation(db_session, ids, second)
     assert account.reserved == Decimal("0.12")
 
@@ -95,8 +132,15 @@ async def test_partial_sale_keeps_remaining_quantity_reserved_and_duplicate_fill
     ids, account, _ = await owned(db_session)
     sale = await sell(db_session, ids, "2")
     await confirmation(db_session, ids, sale)
-    args = dict(user_id=ids[0], account_id=ids[1], order_id=sale["order_id"],
-                execution_id="partial", quantity="1", price="120", fee="0.10")
+    args = dict(
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=sale["order_id"],
+        execution_id="partial",
+        quantity="1",
+        price="120",
+        fee="0.10",
+    )
     await record_fill(db_session, **args)
     assert account.cash == Decimal("919.90") and account.reserved == Decimal("0.12")
     inventory = (await reconcile_account(db_session, account))["allocation_inventory"][0]
@@ -115,10 +159,24 @@ async def test_cancelled_sale_late_fill_is_recorded_and_halts_new_orders(db_sess
     ids, account, _ = await owned(db_session)
     sale = await sell(db_session, ids)
     await confirmation(db_session, ids, sale)
-    await transition(db_session, user_id=ids[0], account_id=ids[1], order_id=sale["order_id"],
-                     status="cancelled", event_key="cancel-ack")
-    result = await record_fill(db_session, user_id=ids[0], account_id=ids[1], order_id=sale["order_id"],
-                               execution_id="late", quantity="1", price="120", fee="0.10")
+    await transition(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=sale["order_id"],
+        status="cancelled",
+        event_key="cancel-ack",
+    )
+    result = await record_fill(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=sale["order_id"],
+        execution_id="late",
+        quantity="1",
+        price="120",
+        fee="0.10",
+    )
     assert result["status"] == "filled"
     assert account.halted and account.halt_reason == "FILL_RECONCILIATION_DISCREPANCY"
     assert account.cash == Decimal("919.90") and account.realized_pnl == Decimal("19.90")
@@ -141,6 +199,7 @@ async def test_concurrent_sale_approvals_reserve_owned_quantity_once(integration
         first = await sell(session, ids, "2")
         second = await sell(session, ids, "2")
     try:
+
         async def approve_one(candidate):
             try:
                 async with factory.begin() as session:
@@ -185,30 +244,59 @@ async def test_late_sale_after_inventory_reuse_keeps_duplicate_unreconciled(db_s
     ids, account, _ = await owned(db_session)
     cancelled = await sell(db_session, ids, "2")
     await confirmation(db_session, ids, cancelled)
-    await transition(db_session, user_id=ids[0], account_id=ids[1], order_id=cancelled["order_id"],
-                     status="cancelled", event_key="cancel-ack")
+    await transition(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=cancelled["order_id"],
+        status="cancelled",
+        event_key="cancel-ack",
+    )
     replacement = await sell(db_session, ids, "2")
     await confirmation(db_session, ids, replacement)
-    await record_fill(db_session, user_id=ids[0], account_id=ids[1], order_id=replacement["order_id"],
-                      execution_id="replacement", quantity="2", price="120", fee="0.20")
+    await record_fill(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=replacement["order_id"],
+        execution_id="replacement",
+        quantity="2",
+        price="120",
+        fee="0.20",
+    )
     settled_cash = account.cash
-    args = dict(user_id=ids[0], account_id=ids[1], order_id=cancelled["order_id"],
-                execution_id="late-unowned", quantity="2", price="120", fee="0.20")
+    args = dict(
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=cancelled["order_id"],
+        execution_id="late-unowned",
+        quantity="2",
+        price="120",
+        fee="0.20",
+    )
     result = await record_fill(db_session, **args)
     assert result["status"] == "reconciliation_required" and account.halted
     assert account.cash == settled_cash
     if legacy:
-        old_event = await db_session.scalar(select(ExecutionEvent).where(
-            ExecutionEvent.order_id == cancelled["order_id"], ExecutionEvent.event_key == "fill:late-unowned",
-        ))
+        old_event = await db_session.scalar(
+            select(ExecutionEvent).where(
+                ExecutionEvent.order_id == cancelled["order_id"],
+                ExecutionEvent.event_key == "fill:late-unowned",
+            )
+        )
         old_event.payload = {key: value for key, value in old_event.payload.items() if key != "accounting_status"}
     await db_session.flush()
     db_session.expire_all()
     repeated = await record_fill(db_session, **args)
     assert repeated["status"] == "reconciliation_required" and repeated["deduplicated"]
-    retained = (await db_session.scalars(select(ExecutionEvent).where(
-        ExecutionEvent.order_id == cancelled["order_id"], ExecutionEvent.event_key == "fill:late-unowned",
-    ))).all()
+    retained = (
+        await db_session.scalars(
+            select(ExecutionEvent).where(
+                ExecutionEvent.order_id == cancelled["order_id"],
+                ExecutionEvent.event_key == "fill:late-unowned",
+            )
+        )
+    ).all()
     assert len(retained) == 1 and retained[0].payload["quantity"] == "2"
     assert retained[0].payload.get("accounting_status") == (None if legacy else "reconciliation_required")
     account = await db_session.get(SimulatorAccount, ids[1])

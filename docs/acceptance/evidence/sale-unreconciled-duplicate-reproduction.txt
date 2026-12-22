@@ -15,7 +15,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x72f16f0f6f
 
     async def test_late_sale_after_inventory_reuse_keeps_duplicate_unreconciled(db_session):
         from src.execution.models import ExecutionEvent
-    
+
         ids, account, _ = await owned(db_session)
         cancelled = await sell(db_session, ids, "2")
         await confirmation(db_session, ids, cancelled)
@@ -36,7 +36,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x72f16f0f6f
         repeated = await record_fill(db_session, **args)
 >       assert repeated["status"] == "reconciliation_required" and repeated["deduplicated"]
 E       AssertionError: assert ('filled' == 'reconciliation_required'
-E         
+E
 E         - reconciliation_required
 E         + filled)
 

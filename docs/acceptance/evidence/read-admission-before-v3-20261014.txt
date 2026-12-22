@@ -15,18 +15,18 @@ fut = <coroutine object dispatch_tool at 0x7330ac9995d0>, timeout = 0.2
 
     async def wait_for(fut, timeout):
         """Wait for the single Future or coroutine to complete, with timeout.
-    
+
         Coroutine will be wrapped in Task.
-    
+
         Returns result of the Future or coroutine.  When a timeout occurs,
         it cancels the task and raises TimeoutError.  To avoid the task
         cancellation, wrap it in shield().
-    
+
         If the wait is cancelled, the task is also cancelled.
-    
+
         If the task suppresses the cancellation and returns a value instead,
         that value is returned.
-    
+
         This function is a coroutine.
         """
         # The special case for timeout <= 0 is for the following case:
@@ -46,33 +46,33 @@ fut = <coroutine object dispatch_tool at 0x7330ac9995d0>, timeout = 0.2
         #         assert False
         #
         # asyncio.run(test_waitfor())
-    
-    
+
+
         if timeout is not None and timeout <= 0:
             fut = ensure_future(fut)
-    
+
             if fut.done():
                 return fut.result()
-    
+
             await _cancel_and_wait(fut)
             try:
                 return fut.result()
             except exceptions.CancelledError as exc:
                 raise TimeoutError from exc
-    
+
         async with timeouts.timeout(timeout):
 >           return await fut
                    ^^^^^^^^^
 
-/usr/lib/python3.12/asyncio/tasks.py:520: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/tasks.py:520:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/tools/dispatcher.py:89: in dispatch_tool
     result = await _dispatch(tool_name, tool_input)
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 src/tools/dispatcher.py:130: in _dispatch
     return await asyncio.to_thread(_SYNC_DISPATCH[name], inp)  # type: ignore[arg-type]
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 func = <function test_cancelled_market_read_rejects_excess_work.<locals>.blocked at 0x7330ac94bf60>
 args = ({},), kwargs = {}
@@ -82,12 +82,12 @@ func_call = functools.partial(<built-in method run of _contextvars.Context objec
 
     async def to_thread(func, /, *args, **kwargs):
         """Asynchronously run function *func* in a separate thread.
-    
+
         Any *args and **kwargs supplied for this function are directly passed
         to *func*. Also, the current :class:`contextvars.Context` is propagated,
         allowing context variables from the main thread to be accessed in the
         separate thread.
-    
+
         Return a coroutine that can be awaited to get the eventual result of *func*.
         """
         loop = events.get_running_loop()
@@ -108,13 +108,13 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7330ac99d400>
         monkeypatch.setattr(dispatcher, "market_read_work", pool, raising=False)
         entered, release = Event(), Event()
         calls = []
-    
+
         def blocked(inp):
             calls.append(inp)
             entered.set()
             assert release.wait(5)
             return {"value": 1}
-    
+
         monkeypatch.setitem(dispatcher._SYNC_DISPATCH, "get_stock_data", blocked)
         first = asyncio.create_task(dispatcher.dispatch_tool("get_stock_data", {"symbol": "fixture"}))
         try:
@@ -125,11 +125,11 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7330ac99d400>
 >           result = json.loads(await asyncio.wait_for(dispatcher.dispatch_tool("get_stock_data", {}), .2))
                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/unit/read_admission_test.py:43: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/read_admission_test.py:43:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /usr/lib/python3.12/asyncio/tasks.py:519: in wait_for
     async with timeouts.timeout(timeout):
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <Timeout [expired]>
 exc_type = <class 'asyncio.exceptions.CancelledError'>
@@ -142,14 +142,14 @@ exc_val = CancelledError(), exc_tb = <traceback object at 0x7330ac9a9c40>
         exc_tb: Optional[TracebackType],
     ) -> Optional[bool]:
         assert self._state in (_State.ENTERED, _State.EXPIRING)
-    
+
         if self._timeout_handler is not None:
             self._timeout_handler.cancel()
             self._timeout_handler = None
-    
+
         if self._state is _State.EXPIRING:
             self._state = _State.EXPIRED
-    
+
             if self._task.uncancel() <= self._cancelling and exc_type is exceptions.CancelledError:
                 # Since there are no new cancel requests, we're
                 # handling this.
@@ -163,18 +163,18 @@ fut = <coroutine object dispatch_tool at 0x7330ac999d50>, timeout = 0.2
 
     async def wait_for(fut, timeout):
         """Wait for the single Future or coroutine to complete, with timeout.
-    
+
         Coroutine will be wrapped in Task.
-    
+
         Returns result of the Future or coroutine.  When a timeout occurs,
         it cancels the task and raises TimeoutError.  To avoid the task
         cancellation, wrap it in shield().
-    
+
         If the wait is cancelled, the task is also cancelled.
-    
+
         If the task suppresses the cancellation and returns a value instead,
         that value is returned.
-    
+
         This function is a coroutine.
         """
         # The special case for timeout <= 0 is for the following case:
@@ -194,26 +194,26 @@ fut = <coroutine object dispatch_tool at 0x7330ac999d50>, timeout = 0.2
         #         assert False
         #
         # asyncio.run(test_waitfor())
-    
-    
+
+
         if timeout is not None and timeout <= 0:
             fut = ensure_future(fut)
-    
+
             if fut.done():
                 return fut.result()
-    
+
             await _cancel_and_wait(fut)
             try:
                 return fut.result()
             except exceptions.CancelledError as exc:
                 raise TimeoutError from exc
-    
+
         async with timeouts.timeout(timeout):
 >           return await fut
                    ^^^^^^^^^
 
-/usr/lib/python3.12/asyncio/tasks.py:520: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/tasks.py:520:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/tools/dispatcher.py:89: in dispatch_tool
     result = await _dispatch(tool_name, tool_input)
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -223,7 +223,7 @@ src/tools/dispatcher.py:125: in _dispatch
 src/tools/dispatcher.py:239: in _dispatch_broker_read
     return await asyncio.to_thread(get_account_info, broker=broker, account=account)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 func = <function test_read_timeout_keeps_capacity_and_owner_context.<locals>.blocked at 0x7330ac9b0400>
 args = ()
@@ -234,12 +234,12 @@ func_call = functools.partial(<built-in method run of _contextvars.Context objec
 
     async def to_thread(func, /, *args, **kwargs):
         """Asynchronously run function *func* in a separate thread.
-    
+
         Any *args and **kwargs supplied for this function are directly passed
         to *func*. Also, the current :class:`contextvars.Context` is propagated,
         allowing context variables from the main thread to be accessed in the
         separate thread.
-    
+
         Return a coroutine that can be awaited to get the eventual result of *func*.
         """
         loop = events.get_running_loop()
@@ -262,24 +262,24 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7330ac99fb00>
         monkeypatch.setattr(dispatcher, "_resolve_single_account", AsyncMock(return_value=(object(), None)))
         entered, release = Event(), Event()
         owners = []
-    
+
         def blocked(**kwargs):
             owners.append(dispatcher._tool_user_id.get())
             entered.set()
             assert release.wait(5)
             return {"available": True}
-    
+
         monkeypatch.setattr(dispatcher, "get_account_info", blocked)
         try:
             with dispatcher.tool_context("fixture-session", "fixture-owner"):
 >               result = json.loads(await asyncio.wait_for(dispatcher.dispatch_tool("get_account_info", {"broker": "ibkr"}), .2))
                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/unit/read_admission_test.py:69: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/read_admission_test.py:69:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 /usr/lib/python3.12/asyncio/tasks.py:519: in wait_for
     async with timeouts.timeout(timeout):
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <Timeout [expired]>
 exc_type = <class 'asyncio.exceptions.CancelledError'>
@@ -292,14 +292,14 @@ exc_val = CancelledError(), exc_tb = <traceback object at 0x7330aaf6c5c0>
         exc_tb: Optional[TracebackType],
     ) -> Optional[bool]:
         assert self._state in (_State.ENTERED, _State.EXPIRING)
-    
+
         if self._timeout_handler is not None:
             self._timeout_handler.cancel()
             self._timeout_handler = None
-    
+
         if self._state is _State.EXPIRING:
             self._state = _State.EXPIRED
-    
+
             if self._task.uncancel() <= self._cancelling and exc_type is exceptions.CancelledError:
                 # Since there are no new cancel requests, we're
                 # handling this.
@@ -319,11 +319,11 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7330aaffaae0>
         monkeypatch.setattr(routes, "ensure_broker_vault", lambda: None)
         monkeypatch.setattr(routes, "load_user_broker_accounts", AsyncMock(return_value=[]))
         entered, release = Event(), Event()
-    
+
         def blocked(inp):
             entered.set()
             assert release.wait(5)
-    
+
         first = asyncio.create_task(pool.arun(blocked, {}))
         try:
             assert await asyncio.to_thread(entered.wait, 1)
@@ -342,14 +342,14 @@ caplog = <_pytest.logging.LogCaptureFixture object at 0x7330ac9b72f0>
         result = await dispatcher.dispatch_tool("get_stock_data", {})
 >       assert "fixture-token-123" not in result + caplog.text
 E       assert 'fixture-token-123' not in '{"error": "...ccount-789\n'
-E         
+E
 E         'fixture-token-123' is contained here:
 E           {"error": "fixture-token-123 https://example.test/?token=fixture-token-123\naccount=fixture-account-789", "tool": "get_stock_data"}ERROR    src.tools.dispatcher:dispatcher.py:93 Tool get_stock_data raised an exception
 E         ?            +++++++++++++++++
 E           Traceback (most recent call last):
 E             File "/home/lulu/investments-assistant/investments-assistant-local-machine/src/tools/dispatcher.py", line 89, in dispatch_tool
 E               result = await _dispatch(tool_name, tool_input)...
-E         
+E
 E         ...Full output truncated (5 lines hidden), use '-vv' to show
 
 tests/unit/read_admission_test.py:108: AssertionError

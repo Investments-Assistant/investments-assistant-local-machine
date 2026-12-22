@@ -25,10 +25,19 @@ FINANCIAL = {6, 7, 16, 61, 62, 74, 76, 99}
 
 
 def account():
-    return BrokerAccountConfig("fixture", "owner", "ibkr", "Synthetic", dict(
-        enabled=True, read_authorized=True, broker_account_id=SELECTED,
-        environment="paper", client_id=77,
-    ))
+    return BrokerAccountConfig(
+        "fixture",
+        "owner",
+        "ibkr",
+        "Synthetic",
+        dict(
+            enabled=True,
+            read_authorized=True,
+            broker_account_id=SELECTED,
+            environment="paper",
+            client_id=77,
+        ),
+    )
 
 
 def packet(*fields):
@@ -70,9 +79,19 @@ class MemoryTransport:
 
 
 class Wire:
-    def __init__(self, monkeypatch, *, accounts=(SELECTED,), order="id_first", fragment=False,
-                 reply_account=SELECTED, initial_health=None, handshake_delay=0, primary_delay=0,
-                 account_end_override=False):
+    def __init__(
+        self,
+        monkeypatch,
+        *,
+        accounts=(SELECTED,),
+        order="id_first",
+        fragment=False,
+        reply_account=SELECTED,
+        initial_health=None,
+        handshake_delay=0,
+        primary_delay=0,
+        account_end_override=False,
+    ):
         self.accounts, self.order, self.fragment = accounts, order, fragment
         self.reply_account, self.initial_health = reply_account, initial_health
         self.handshake_delay, self.primary_delay = handshake_delay, primary_delay
@@ -130,9 +149,14 @@ def test_metadata_precedes_selected_primary_download_without_default_warmups(mon
     assert not ibkr._connection_lock.locked()
 
 
-@pytest.mark.parametrize("accounts", [
-    ("SYNTHETIC-OTHER",), (SELECTED, "SYNTHETIC-OTHER"), (SELECTED, SELECTED),
-])
+@pytest.mark.parametrize(
+    "accounts",
+    [
+        ("SYNTHETIC-OTHER",),
+        (SELECTED, "SYNTHETIC-OTHER"),
+        (SELECTED, SELECTED),
+    ],
+)
 def test_mismatched_ambiguous_duplicate_metadata_emit_no_financial_request(monkeypatch, accounts):
     wire = Wire(monkeypatch, accounts=accounts)
     with pytest.raises(ValueError, match="^IBKR_SOLE_MANAGED_ACCOUNT_REQUIRED$"), ibkr._connection(account()):
@@ -149,7 +173,7 @@ def test_empty_metadata_times_out_without_any_financial_request_and_releases_own
 
     def short_timeout(awaitable, timeout):
         deadlines.append(timeout)
-        return original_wait_for(awaitable, min(timeout, .03))
+        return original_wait_for(awaitable, min(timeout, 0.03))
 
     monkeypatch.setattr(asyncio, "wait_for", short_timeout)
     with pytest.raises(TimeoutError), ibkr._connection(account()):
@@ -178,7 +202,7 @@ def test_primary_download_shares_single_request_timeout_budget(monkeypatch):
 
     def short_timeout(awaitable, timeout):
         deadlines.append(timeout)
-        return original_wait_for(awaitable, min(timeout, .03))
+        return original_wait_for(awaitable, min(timeout, 0.03))
 
     monkeypatch.setattr(asyncio, "wait_for", short_timeout)
     with pytest.raises(TimeoutError), ibkr._connection(account()):
@@ -191,14 +215,14 @@ def test_primary_download_shares_single_request_timeout_budget(monkeypatch):
     assert "accountDownloadEnd" not in vars(wire.ib.wrapper)
 
 
-@pytest.mark.parametrize("delay,success", [(.005, True), (.09, False)])
+@pytest.mark.parametrize("delay,success", [(0.005, True), (0.09, False)])
 def test_delayed_handshake_consumes_primary_download_budget(monkeypatch, delay, success):
     wire = Wire(monkeypatch, handshake_delay=delay, primary_delay=delay)
     original_wait_for = asyncio.wait_for
 
     def bounded_timeout(awaitable, timeout):
         assert timeout == 10
-        return original_wait_for(awaitable, .15)
+        return original_wait_for(awaitable, 0.15)
 
     monkeypatch.setattr(asyncio, "wait_for", bounded_timeout)
     if success:
@@ -267,12 +291,16 @@ def test_account_expansion_then_reversion_is_sticky_and_stops_existing_subscript
         assert wire.requests == before
 
 
-@pytest.mark.parametrize("method,args", [
-    ("reqPositions", ()), ("reqAllOpenOrders", ()),
-    ("reqAccountSummary", (101, "All", "NetLiquidation")),
-    ("reqExecutions", (101, ExecutionFilter(acctCode=SELECTED))),
-    ("reqAccountUpdates", (True, SELECTED)),
-])
+@pytest.mark.parametrize(
+    "method,args",
+    [
+        ("reqPositions", ()),
+        ("reqAllOpenOrders", ()),
+        ("reqAccountSummary", (101, "All", "NetLiquidation")),
+        ("reqExecutions", (101, ExecutionFilter(acctCode=SELECTED))),
+        ("reqAccountUpdates", (True, SELECTED)),
+    ],
+)
 def test_native_financial_sends_recheck_current_scope_before_wire(monkeypatch, method, args):
     wire = Wire(monkeypatch)
     with ibkr._connection(account()) as (sdk, _actual):
@@ -329,15 +357,16 @@ def test_direct_read_rechecks_before_publishing_and_sanitizes_failure(monkeypatc
     monkeypatch.setattr(ibkr, "_connection", connected)
     monkeypatch.setattr(ibkr_session, "route_read", lambda *_args: (False, None))
     result = ibkr.get_ibkr_account(account())
-    assert result == {"broker": "ibkr", "available": False,
-                      "error": "IBKR_SOLE_MANAGED_ACCOUNT_REQUIRED"}
+    assert result == {"broker": "ibkr", "available": False, "error": "IBKR_SOLE_MANAGED_ACCOUNT_REQUIRED"}
     assert SELECTED not in str(result) and "SYNTHETIC-OTHER" not in str(result)
 
 
 def test_owned_sdk_logs_do_not_emit_wire_or_provider_payloads_or_change_global_loggers(monkeypatch, caplog, capsys):
     names = ("ib_async.ib", "ib_async.client", "ib_async.wrapper", "ib_async.decoder")
-    originals = {name: (logging.getLogger(name).level, list(logging.getLogger(name).handlers),
-                        logging.getLogger(name).propagate) for name in names}
+    originals = {
+        name: (logging.getLogger(name).level, list(logging.getLogger(name).handlers), logging.getLogger(name).propagate)
+        for name in names
+    }
     sentinel = "SYNTHETIC-PRIVATE-SENTINEL"
     wire = Wire(monkeypatch)
     caplog.set_level(logging.DEBUG)
@@ -348,13 +377,17 @@ def test_owned_sdk_logs_do_not_emit_wire_or_provider_payloads_or_change_global_l
         sdk.client._logger.debug(sentinel)
         sdk.wrapper._logger.error(sentinel)
         sdk.client.decoder.logger.warning(sentinel)
-        assert all(logger.propagate is False for logger in
-                   (sdk._logger, sdk.client._logger, sdk.wrapper._logger, sdk.client.decoder.logger))
+        assert all(
+            logger.propagate is False
+            for logger in (sdk._logger, sdk.client._logger, sdk.wrapper._logger, sdk.client.decoder.logger)
+        )
     assert sentinel not in caplog.text
     captured = capsys.readouterr()
     assert sentinel not in captured.out + captured.err
-    assert originals == {name: (logging.getLogger(name).level, list(logging.getLogger(name).handlers),
-                                logging.getLogger(name).propagate) for name in names}
+    assert originals == {
+        name: (logging.getLogger(name).level, list(logging.getLogger(name).handlers), logging.getLogger(name).propagate)
+        for name in names
+    }
 
 
 def test_scope_callback_disconnect_failure_never_throws_into_decoder_or_restores_authority(monkeypatch):

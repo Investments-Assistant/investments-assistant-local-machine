@@ -228,7 +228,28 @@
 #8 35.36 debconf: delaying package configuration, since apt-utils is not installed
 #8 35.43 Fetched 137 MB in 24s (5708 kB/s)
 #8 35.48 Selecting previously unselected package perl-modules-5.36.
-#8 35.48 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6704 files and directories currently installed.)
+#8 35.48 (Reading database ...
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 6704 files and directories currently installed.)
 #8 35.54 Preparing to unpack .../000-perl-modules-5.36_5.36.0-7+deb12u4_all.deb ...
 #8 35.55 Unpacking perl-modules-5.36 (5.36.0-7+deb12u4) ...
 #8 36.45 Selecting previously unselected package libgdbm-compat4:amd64.
@@ -847,7 +868,7 @@
 #11 12.22 Installing collected packages: trove-classifiers, distlib, urllib3, typing-extensions, tomlkit, shellingham, rapidfuzz, pyproject-hooks, pycparser, poetry-core, platformdirs, pkginfo, pbs-installer, packaging, msgpack, more-itertools, jeepney, jaraco-context, installer, idna, h11, filelock, fastjsonschema, crashtest, charset-normalizer, certifi, backports-zstd, requests, python-discovery, jaraco-functools, jaraco-classes, httpcore, findpython, dulwich, cleo, cffi, build, anyio, virtualenv, requests-toolbelt, httpx, cryptography, cachecontrol, secretstorage, keyring, poetry
 #11 19.87 Successfully installed anyio-4.15.1 backports-zstd-1.7.0 build-1.6.1 cachecontrol-0.14.4 certifi-2026.7.22 cffi-2.1.1 charset-normalizer-3.5.2 cleo-2.1.0 crashtest-0.4.1 cryptography-50.0.2 distlib-0.4.3 dulwich-1.2.17 fastjsonschema-2.22.2 filelock-4.1.0 findpython-0.7.1 h11-0.16.0 httpcore-1.0.9 httpx-0.28.1 idna-3.20 installer-0.7.0 jaraco-classes-3.4.0 jaraco-context-6.1.2 jaraco-functools-4.6.0 jeepney-0.9.0 keyring-25.7.0 more-itertools-11.1.0 msgpack-1.2.3 packaging-26.3 pbs-installer-2026.10.3 pkginfo-1.13 platformdirs-4.12.4 poetry-2.3.4 poetry-core-2.3.2 pycparser-3.11 pyproject-hooks-1.3.3 python-discovery-1.6.1 rapidfuzz-3.14.6 requests-2.34.2 requests-toolbelt-1.0.0 secretstorage-3.5.0 shellingham-1.5.4 tomlkit-0.15.1 trove-classifiers-2026.9.21.13 typing-extensions-4.16.0 urllib3-2.8.0 virtualenv-21.14.6
 #11 19.87 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
-#11 20.27 
+#11 20.27
 #11 20.27 [notice] A new release of pip is available: 25.0.1 -> 26.2.1
 #11 20.27 [notice] To update, run: pip install --upgrade pip
 #11 DONE 20.8s
@@ -858,9 +879,9 @@
 #13 [ 8/16] RUN poetry config virtualenvs.create false     && poetry install --only main --no-root --no-interaction
 #13 4.947 Skipping virtualenv creation, as specified in config file.
 #13 5.308 Installing dependencies from lock file
-#13 6.013 
+#13 6.013
 #13 6.013 Package operations: 87 installs, 12 updates, 0 removals
-#13 6.013 
+#13 6.013
 #13 6.014   - Installing aiofiles (25.1.0)
 #13 6.016   - Installing aiohappyeyeballs (2.6.1)
 #13 6.017   - Installing aiohttp (3.13.5)
@@ -962,108 +983,108 @@
 #13 38.63   - Installing zopfli (0.4.1)
 #13 43.76 /tmp/tmpypvlkq4l/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 43.76 !!
-#13 43.76 
+#13 43.76
 #13 43.76         ********************************************************************************
 #13 43.76         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 43.76 
+#13 43.76
 #13 43.76         License :: OSI Approved :: Apache Software License
-#13 43.76 
+#13 43.76
 #13 43.76         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 43.76         ********************************************************************************
-#13 43.76 
+#13 43.76
 #13 43.76 !!
 #13 43.76   self._finalize_license_expression()
 #13 44.67 /tmp/tmppt2hr7ox/.venv/lib/python3.12/site-packages/setuptools/_distutils/dist.py:318: BuildBackendWarning: Unknown distribution option: 'test_suite'
 #13 44.67   warnings.warn(msg)
 #13 44.69 /tmp/tmppt2hr7ox/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 44.69 !!
-#13 44.69 
+#13 44.69
 #13 44.69         ********************************************************************************
 #13 44.69         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 44.69 
+#13 44.69
 #13 44.69         License :: OSI Approved :: BSD License
-#13 44.69 
+#13 44.69
 #13 44.69         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 44.69         ********************************************************************************
-#13 44.69 
+#13 44.69
 #13 44.69 !!
 #13 44.69   self._finalize_license_expression()
 #13 47.11 /tmp/tmp9vi2e44e/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 47.11 !!
-#13 47.11 
+#13 47.11
 #13 47.11         ********************************************************************************
 #13 47.11         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 47.11 
+#13 47.11
 #13 47.11         License :: OSI Approved :: MIT License
-#13 47.11 
+#13 47.11
 #13 47.11         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 47.11         ********************************************************************************
-#13 47.11 
+#13 47.11
 #13 47.11 !!
 #13 47.11   self._finalize_license_expression()
 #13 47.11 /tmp/tmp9vi2e44e/.venv/lib/python3.12/site-packages/setuptools/dist.py:483: BuildBackendWarning: Cannot find any files for the given pattern.
 #13 47.11 !!
-#13 47.11 
+#13 47.11
 #13 47.11         ********************************************************************************
 #13 47.11         Pattern 'LICENSE' did not match any files.
-#13 47.11 
+#13 47.11
 #13 47.11         By 2027-Feb-18, you need to update your project and remove deprecated calls
 #13 47.11         or your builds will no longer be supported.
 #13 47.11         ********************************************************************************
-#13 47.11 
+#13 47.11
 #13 47.11 !!
 #13 47.11   for path in sorted(cls._find_pattern(pattern, enforce_match))
 #13 47.87 /tmp/tmpypvlkq4l/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 47.87 !!
-#13 47.87 
+#13 47.87
 #13 47.87         ********************************************************************************
 #13 47.87         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 47.87 
+#13 47.87
 #13 47.87         License :: OSI Approved :: Apache Software License
-#13 47.87 
+#13 47.87
 #13 47.87         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 47.87         ********************************************************************************
-#13 47.87 
+#13 47.87
 #13 47.87 !!
 #13 47.87   self._finalize_license_expression()
 #13 49.47 /tmp/tmppt2hr7ox/.venv/lib/python3.12/site-packages/setuptools/_distutils/dist.py:318: BuildBackendWarning: Unknown distribution option: 'test_suite'
 #13 49.47   warnings.warn(msg)
 #13 49.47 /tmp/tmppt2hr7ox/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 49.47 !!
-#13 49.47 
+#13 49.47
 #13 49.47         ********************************************************************************
 #13 49.47         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 49.47 
+#13 49.47
 #13 49.47         License :: OSI Approved :: BSD License
-#13 49.47 
+#13 49.47
 #13 49.47         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 49.47         ********************************************************************************
-#13 49.47 
+#13 49.47
 #13 49.47 !!
 #13 49.47   self._finalize_license_expression()
 #13 51.47 /tmp/tmp9vi2e44e/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 51.47 !!
-#13 51.47 
+#13 51.47
 #13 51.47         ********************************************************************************
 #13 51.47         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 51.47 
+#13 51.47
 #13 51.47         License :: OSI Approved :: MIT License
-#13 51.47 
+#13 51.47
 #13 51.47         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 51.47         ********************************************************************************
-#13 51.47 
+#13 51.47
 #13 51.47 !!
 #13 51.47   self._finalize_license_expression()
 #13 51.47 /tmp/tmp9vi2e44e/.venv/lib/python3.12/site-packages/setuptools/dist.py:483: BuildBackendWarning: Cannot find any files for the given pattern.
 #13 51.47 !!
-#13 51.47 
+#13 51.47
 #13 51.47         ********************************************************************************
 #13 51.47         Pattern 'LICENSE' did not match any files.
-#13 51.47 
+#13 51.47
 #13 51.47         By 2027-Feb-18, you need to update your project and remove deprecated calls
 #13 51.47         or your builds will no longer be supported.
 #13 51.47         ********************************************************************************
-#13 51.47 
+#13 51.47
 #13 51.47 !!
 #13 51.47   for path in sorted(cls._find_pattern(pattern, enforce_match))
 #13 DONE 287.1s

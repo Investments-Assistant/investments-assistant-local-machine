@@ -48,10 +48,12 @@ def test_production_default_blocks_before_provider_import(monkeypatch, function,
     settings = Settings(_env_file=None, environment="production")
     monkeypatch.setattr(market_data, "get_settings", lambda: settings, raising=False)
     original_import = builtins.__import__
+
     def restricted_import(name, *args, **kwargs):
         if name in {"yfinance", "ta"}:
             pytest.fail("Unapproved Yahoo read imported its provider")
         return original_import(name, *args, **kwargs)
+
     monkeypatch.setattr(builtins, "__import__", restricted_import)
 
     result = call_read(function, arguments)
@@ -64,7 +66,10 @@ def test_production_default_blocks_before_provider_import(monkeypatch, function,
 @pytest.mark.parametrize("value", [1, "true", None, MagicMock()])
 def test_nonboolean_values_cannot_authorize_provider_work(monkeypatch, value):
     monkeypatch.setattr(
-        market_data, "get_settings", lambda: SimpleNamespace(yahoo_market_data_enabled=value), raising=False,
+        market_data,
+        "get_settings",
+        lambda: SimpleNamespace(yahoo_market_data_enabled=value),
+        raising=False,
     )
     factory = Mock(side_effect=AssertionError("Provider must not be used"))
     monkeypatch.setattr("yfinance.Ticker", factory)
@@ -75,8 +80,9 @@ def test_nonboolean_values_cannot_authorize_provider_work(monkeypatch, value):
 
 
 def test_historical_permission_does_not_enable_market_reads(monkeypatch):
-    settings = Settings(_env_file=None, environment="production",
-                        yahoo_historical_data_enabled=True, yahoo_market_data_enabled=False)
+    settings = Settings(
+        _env_file=None, environment="production", yahoo_historical_data_enabled=True, yahoo_market_data_enabled=False
+    )
     monkeypatch.setattr(market_data, "get_settings", lambda: settings, raising=False)
     factory = Mock(side_effect=AssertionError("Market provider must not be used"))
     monkeypatch.setattr("yfinance.Ticker", factory)
@@ -88,8 +94,9 @@ def test_historical_permission_does_not_enable_market_reads(monkeypatch):
 def test_market_permission_does_not_enable_historical_research(monkeypatch):
     from src.research import history
 
-    settings = Settings(_env_file=None, environment="production",
-                        yahoo_market_data_enabled=True, yahoo_historical_data_enabled=False)
+    settings = Settings(
+        _env_file=None, environment="production", yahoo_market_data_enabled=True, yahoo_historical_data_enabled=False
+    )
     monkeypatch.setattr(history, "get_settings", lambda: settings)
     factory = Mock(side_effect=AssertionError("Historical provider must not be used"))
     monkeypatch.setattr(history.yf, "Ticker", factory)
@@ -121,7 +128,10 @@ def test_internal_provider_failures_never_expose_exception_text(monkeypatch, cap
 
 def test_central_bank_reference_is_available_without_yahoo_permission(monkeypatch):
     monkeypatch.setattr(
-        market_data, "get_settings", lambda: SimpleNamespace(yahoo_market_data_enabled=False), raising=False,
+        market_data,
+        "get_settings",
+        lambda: SimpleNamespace(yahoo_market_data_enabled=False),
+        raising=False,
     )
     result = forex.get_central_bank_rates(["EUR", "USD"])
     assert result["data_quality"] == "static_reference_only"

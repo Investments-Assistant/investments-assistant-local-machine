@@ -16,7 +16,8 @@ async def test_failed_owner_does_not_skip_unrelated_due_observation(monkeypatch)
     observe = AsyncMock(side_effect=[PolicyDenied("STALE_JOB_LEASE"), {"status": "observed"}])
     monkeypatch.setattr(heartbeat, "observe_heartbeat", observe)
     assert await heartbeat.monitor_heartbeat() == [
-        {"status": "failed", "reason": "STALE_JOB_LEASE"}, {"status": "observed"}
+        {"status": "failed", "reason": "STALE_JOB_LEASE"},
+        {"status": "observed"},
     ]
     assert observe.await_count == 2
 

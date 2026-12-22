@@ -281,43 +281,43 @@ Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.5053252Z   VIRTUALENVS_IN_PROJECT: true
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.5053397Z   VIRTUALENVS_PATH: {cache-dir}/virtualenvs
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.5053553Z   INSTALLER_PARALLEL: true
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.5053681Z   INSTALLATION_ARGUMENTS: 
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.5053802Z   POETRY_PLUGINS: 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.5053681Z   INSTALLATION_ARGUMENTS:
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.5053802Z   POETRY_PLUGINS:
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.5053960Z ##[endgroup]
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.6788764Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.6788764Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.6789493Z [33mSetting Poetry installation path as /home/runner/.local[0m
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.6789802Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.6789802Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.6789939Z [33mInstalling Poetry 👷[0m
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.6790099Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:09.6790099Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2069728Z Retrieving Poetry metadata
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2069996Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2069996Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2070244Z # Welcome to Poetry!
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2070367Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2070367Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2070511Z This will download and install the latest version of Poetry,
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2070839Z a dependency and package manager for Python.
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2071014Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2071014Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2071175Z It will add the `poetry` command to Poetry's bin directory, located at:
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2071420Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2071420Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2071506Z /home/runner/.local/bin
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2071649Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2071649Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2071856Z You can uninstall at any time by executing this script with the --uninstall option,
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2072218Z and these changes will be reverted.
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2072371Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2072371Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2072454Z Installing Poetry (2.3.4)
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2073056Z Installing Poetry (2.3.4): Creating environment
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2073668Z Installing Poetry (2.3.4): Installing Poetry
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2073931Z Installing Poetry (2.3.4): Creating script
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2074170Z Installing Poetry (2.3.4): Done
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2074310Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2074310Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2074400Z Poetry (2.3.4) is installed now. Great!
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2074553Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2074553Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2074666Z You can test that everything is set up by executing:
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2074854Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2074854Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2074934Z `poetry --version`
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2075045Z 
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:19.9345836Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:18.2075045Z
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:19.9345836Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:19.9346501Z [33mDone ✅[0m
-Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:19.9346644Z 
+Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:19.9346644Z
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:19.9347421Z [33mIf you are creating a venv in your project, you can activate it by running 'source .venv/bin/activate'. If you're running this in an OS matrix, you can use 'source $VENV' instead, as an OS agnostic option[0m
 Chromium + PostgreSQL (synthetic model)	Run snok/install-poetry@v1	2026-10-15T10:06:19.9364009Z ##[end-action id=__snok_install-poetry.__run;outcome=success;conclusion=success;duration_ms=10465]
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	﻿2026-10-15T10:06:19.9390402Z ##[group]Run poetry install --no-interaction --no-root
@@ -338,9 +338,9 @@ Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:19.9448638Z ##[endgroup]
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:20.2556734Z Creating virtualenv investment-assistant in /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine/.venv
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:20.5649798Z Installing dependencies from lock file
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:20.7448800Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:20.7448800Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:20.7449125Z Package operations: 139 installs, 0 updates, 0 removals
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:20.7449345Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:20.7449345Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:20.7452281Z   - Installing aeventkit (2.1.0)
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:20.7457394Z   - Installing aiofiles (25.1.0)
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:20.7459199Z   - Installing aiohappyeyeballs (2.6.1)
@@ -422,28 +422,28 @@ Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:23.6388985Z   - Installing playwright (1.62.0)
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0241059Z /tmp/tmpf6hqs6ve/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0241933Z !!
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0242159Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0242159Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0242535Z         ********************************************************************************
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0243577Z         Please consider removing the following classifiers in favor of a SPDX license expression:
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0247821Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0247821Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0248207Z         License :: OSI Approved :: Apache Software License
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0248413Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0248413Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0248685Z         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0249187Z         ********************************************************************************
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0249395Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0249395Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0249477Z !!
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.0249659Z   self._finalize_license_expression()
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3076977Z /tmp/tmpf6hqs6ve/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3077367Z !!
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3077429Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3077429Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3077512Z         ********************************************************************************
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3077787Z         Please consider removing the following classifiers in favor of a SPDX license expression:
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3077973Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3077973Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3078099Z         License :: OSI Approved :: Apache Software License
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3078219Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3078219Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3078391Z         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3078893Z         ********************************************************************************
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3079015Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3079015Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3079054Z !!
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.3079165Z   self._finalize_license_expression()
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:24.5080640Z   - Installing pluggy (1.6.0)
@@ -501,15 +501,15 @@ Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1369959Z   warnings.warn(msg)
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1380608Z /tmp/tmp12hl4ou8/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1381122Z !!
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1381215Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1381215Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1381336Z         ********************************************************************************
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1382032Z         Please consider removing the following classifiers in favor of a SPDX license expression:
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1382341Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1382341Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1382494Z         License :: OSI Approved :: BSD License
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1382777Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1382777Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1383054Z         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1383453Z         ********************************************************************************
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1383584Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1383584Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1383625Z !!
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1383740Z   self._finalize_license_expression()
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.1447205Z   - Installing uvloop (0.22.1)
@@ -517,42 +517,42 @@ Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4041752Z   - Installing wcwidth (0.6.0)
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4098824Z /tmp/tmp1h42yi4g/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4099382Z !!
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4099687Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4099687Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4099897Z         ********************************************************************************
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4100627Z         Please consider removing the following classifiers in favor of a SPDX license expression:
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4100956Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4100956Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4101122Z         License :: OSI Approved :: MIT License
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4101294Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4101294Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4101578Z         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4102070Z         ********************************************************************************
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4102289Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4102289Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4102365Z !!
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4102555Z   self._finalize_license_expression()
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4106227Z /tmp/tmp1h42yi4g/.venv/lib/python3.12/site-packages/setuptools/dist.py:483: BuildBackendWarning: Cannot find any files for the given pattern.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4106691Z !!
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4106785Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4106785Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4106921Z         ********************************************************************************
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4107256Z         Pattern 'LICENSE' did not match any files.
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4107479Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4107479Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4107933Z         By 2027-Feb-18, you need to update your project and remove deprecated calls
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4108294Z         or your builds will no longer be supported.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4108623Z         ********************************************************************************
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4108859Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4108859Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4109033Z !!
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4109276Z   for path in sorted(cls._find_pattern(pattern, enforce_match))
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4222798Z /tmp/tmp12hl4ou8/.venv/lib/python3.12/site-packages/setuptools/_distutils/dist.py:318: BuildBackendWarning: Unknown distribution option: 'test_suite'
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4224296Z   warnings.warn(msg)
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4225066Z /tmp/tmp12hl4ou8/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4225862Z !!
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4226650Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4226650Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4226934Z         ********************************************************************************
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4227526Z         Please consider removing the following classifiers in favor of a SPDX license expression:
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4229516Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4229516Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4229850Z         License :: OSI Approved :: BSD License
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4232506Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4232506Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4233134Z         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4233801Z         ********************************************************************************
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4234139Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4234139Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4234347Z !!
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.4234669Z   self._finalize_license_expression()
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.5055093Z   - Installing weasyprint (70.0)
@@ -562,27 +562,27 @@ Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6660345Z   - Installing yfinance (1.2.2)
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6819584Z /tmp/tmp1h42yi4g/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6820152Z !!
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6820369Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6820369Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6820605Z         ********************************************************************************
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6821186Z         Please consider removing the following classifiers in favor of a SPDX license expression:
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6821628Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6821628Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6821925Z         License :: OSI Approved :: MIT License
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6822224Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6822224Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6822551Z         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6823255Z         ********************************************************************************
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6823612Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6823612Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6823759Z !!
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6824533Z   self._finalize_license_expression()
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6825214Z /tmp/tmp1h42yi4g/.venv/lib/python3.12/site-packages/setuptools/dist.py:483: BuildBackendWarning: Cannot find any files for the given pattern.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6825889Z !!
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6826093Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6826093Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6826322Z         ********************************************************************************
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6826760Z         Pattern 'LICENSE' did not match any files.
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6827049Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6827049Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6827277Z         By 2027-Feb-18, you need to update your project and remove deprecated calls
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6827629Z         or your builds will no longer be supported.
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6828038Z         ********************************************************************************
-Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6828349Z 
+Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6828349Z
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6828524Z !!
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.6828854Z   for path in sorted(cls._find_pattern(pattern, enforce_match))
 Chromium + PostgreSQL (synthetic model)	Run poetry install --no-interaction --no-root	2026-10-15T10:06:28.7135211Z   - Installing zopfli (0.4.1)
@@ -703,7 +703,7 @@ Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:25.8105225Z Get:10 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 xfonts-scalable all 1:1.0.3-1.3 [304 kB]
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:26.0043780Z Fetched 21.1 MB in 1s (36.0 MB/s)
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:26.0210773Z Selecting previously unselected package fonts-ipafont-gothic.
-Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:26.0475043Z (Reading database ... 
+Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:26.0475043Z (Reading database ...
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:26.0475506Z (Reading database ... 5%
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:26.0475783Z (Reading database ... 10%
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:26.0475983Z (Reading database ... 15%
@@ -764,15 +764,15 @@ Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:28.5862071Z Processing triggers for man-db (2.12.0-4build2) ...
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:28.5877969Z Not building database; man-db/auto-update is not 'true'.
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:28.5888944Z Processing triggers for fontconfig (2.15.0-1.1ubuntu2) ...
-Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1017076Z 
+Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1017076Z
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1017703Z Running kernel seems to be up-to-date.
-Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1017956Z 
+Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1017956Z
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1018048Z No services need to be restarted.
-Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1018196Z 
+Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1018196Z
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1018285Z No containers need to be restarted.
-Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1018431Z 
+Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1018431Z
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1018577Z No user sessions are running outdated binaries.
-Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1018752Z 
+Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1018752Z
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.1018914Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:29.9140654Z Downloading Chrome Headless Shell 151.0.7922.34 (playwright chromium-headless-shell v1234) from https://cdn.playwright.dev/builds/cft/151.0.7922.34/linux64/chrome-headless-shell-linux64.zip
 Chromium + PostgreSQL (synthetic model)	Install isolated Chromium dependencies	2026-10-15T10:08:30.8335477Z |                                                                                |   0% of 114.7 MiB
@@ -923,7 +923,7 @@ Chromium + PostgreSQL (synthetic model)	Upload browser evidence	2026-10-15T10:09
 Chromium + PostgreSQL (synthetic model)	Upload browser evidence	docs/acceptance/evidence/nginx-ci*
 Chromium + PostgreSQL (synthetic model)	Upload browser evidence	.qa/browser-evidence/*.png
 Chromium + PostgreSQL (synthetic model)	Upload browser evidence	.qa/browser-evidence/server.log
-Chromium + PostgreSQL (synthetic model)	Upload browser evidence	
+Chromium + PostgreSQL (synthetic model)	Upload browser evidence
 Chromium + PostgreSQL (synthetic model)	Upload browser evidence	2026-10-15T10:09:04.7437365Z   if-no-files-found: warn
 Chromium + PostgreSQL (synthetic model)	Upload browser evidence	2026-10-15T10:09:04.7437510Z   compression-level: 6
 Chromium + PostgreSQL (synthetic model)	Upload browser evidence	2026-10-15T10:09:04.7437630Z   overwrite: false
@@ -979,13 +979,13 @@ Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1919
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1921002Z  initdb: warning: enabling "trust" authentication for local connections
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1921647Z  initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1922216Z  This user must also own the server process.
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1922473Z  
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1922473Z
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1922857Z  The database cluster will be initialized with locale "en_US.utf8".
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1923738Z  The default database encoding has accordingly been set to "UTF8".
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1924118Z  The default text search configuration will be set to "english".
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1924421Z  
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1924421Z
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1924669Z  Data page checksums are disabled.
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1924895Z  
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1924895Z
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1925160Z  fixing permissions on existing directory /var/lib/postgresql/data ... ok
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1925509Z  creating subdirectories ... ok
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1925788Z  selecting dynamic shared memory implementation ... posix
@@ -996,12 +996,12 @@ Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1926
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1927118Z  running bootstrap script ... ok
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1927386Z  performing post-bootstrap initialization ... ok
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1927665Z  syncing data to disk ... ok
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1927870Z  
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1928018Z  
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1927870Z
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1928018Z
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1928218Z  Success. You can now start the database server using:
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1928489Z  
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1928489Z
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1928701Z      pg_ctl -D /var/lib/postgresql/data -l logfile start
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1928969Z  
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1928969Z
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1929539Z  waiting for server to start....2026-10-15 10:05:55.814 UTC [50] LOG:  starting PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1930304Z  2026-10-15 10:05:55.814 UTC [50] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1930806Z  2026-10-15 10:05:55.816 UTC [53] LOG:  database system was shut down at 2026-10-15 10:05:55 UTC
@@ -1009,10 +1009,10 @@ Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1931
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1931618Z   done
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1931789Z  server started
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1931975Z  CREATE DATABASE
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1932148Z  
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1932304Z  
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1932148Z
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1932304Z
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1932616Z  /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1933055Z  
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1933055Z
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1933284Z  2026-10-15 10:05:55.979 UTC [50] LOG:  received fast shutdown request
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1933904Z  2026-10-15 10:05:56.094 UTC [1] LOG:  starting PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1934587Z  waiting for server to shut down....2026-10-15 10:05:55.979 UTC [50] LOG:  aborting any active transactions
@@ -1046,9 +1046,9 @@ Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1957
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1958038Z  2026-10-15 10:05:56.064 UTC [50] LOG:  database system is shut down
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1958225Z   done
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1958335Z  server stopped
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1958449Z  
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1958449Z
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1958593Z  PostgreSQL init process complete; ready for start up.
-Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1958764Z  
+Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1958764Z
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1964138Z Stop and remove container: 1d60798798a04a309c9837bfe0cabef1_postgres16_9ebf74
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:06.1967901Z ##[command]/usr/bin/docker rm --force f7c23bc952506d0851001b022be9aa68b047b95afaeaaeb9bb3eb53961cf7106
 Chromium + PostgreSQL (synthetic model)	Stop containers	2026-10-15T10:09:07.9181831Z f7c23bc952506d0851001b022be9aa68b047b95afaeaaeb9bb3eb53961cf7106
@@ -1332,43 +1332,43 @@ SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:05.8
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:05.8069312Z   VIRTUALENVS_IN_PROJECT: true
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:05.8069583Z   VIRTUALENVS_PATH: {cache-dir}/virtualenvs
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:05.8069869Z   INSTALLER_PARALLEL: true
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:05.8070107Z   INSTALLATION_ARGUMENTS: 
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:05.8070329Z   POETRY_PLUGINS: 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:05.8070107Z   INSTALLATION_ARGUMENTS:
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:05.8070329Z   POETRY_PLUGINS:
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:05.8070530Z ##[endgroup]
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:06.2470416Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:06.2470416Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:06.2471377Z [33mSetting Poetry installation path as /home/runner/.local[0m
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:06.2471886Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:06.2471886Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:06.2472178Z [33mInstalling Poetry 👷[0m
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:06.2472481Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:06.2472481Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3704186Z Retrieving Poetry metadata
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3704659Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3704659Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3704874Z # Welcome to Poetry!
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3705168Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3705168Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3705527Z This will download and install the latest version of Poetry,
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3706364Z a dependency and package manager for Python.
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3706845Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3706845Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3707250Z It will add the `poetry` command to Poetry's bin directory, located at:
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3707961Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3707961Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3708167Z /home/runner/.local/bin
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3708700Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3708700Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3709119Z You can uninstall at any time by executing this script with the --uninstall option,
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3709883Z and these changes will be reverted.
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3710203Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3710203Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3710368Z Installing Poetry (2.3.4)
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3710896Z Installing Poetry (2.3.4): Creating environment
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3711468Z Installing Poetry (2.3.4): Installing Poetry
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3712010Z Installing Poetry (2.3.4): Creating script
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3712521Z Installing Poetry (2.3.4): Done
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3712799Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3712799Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3712982Z Poetry (2.3.4) is installed now. Great!
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3713261Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3713261Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3713413Z You can test that everything is set up by executing:
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3713674Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3713674Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3713783Z `poetry --version`
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3714245Z 
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:27.9067139Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:25.3714245Z
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:27.9067139Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:27.9067961Z [33mDone ✅[0m
-SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:27.9068176Z 
+SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:27.9068176Z
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:27.9069466Z [33mIf you are creating a venv in your project, you can activate it by running 'source .venv/bin/activate'. If you're running this in an OS matrix, you can use 'source $VENV' instead, as an OS agnostic option[0m
 SonarCloud Quality Gate (combined coverage)	Install Poetry	2026-10-15T10:10:27.9090106Z ##[end-action id=__snok_install-poetry.__run;outcome=success;conclusion=success;duration_ms=22129]
 SonarCloud Quality Gate (combined coverage)	Cache Poetry virtualenv	﻿2026-10-15T10:10:28.0912275Z ##[group]Run actions/cache@v4
@@ -1417,7 +1417,7 @@ SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-15T10:1
 SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-15T10:10:34.7126047Z   VENV: .venv/bin/activate
 SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-15T10:10:34.7126308Z ##[endgroup]
 SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-15T10:10:35.4434864Z Installing dependencies from lock file
-SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-15T10:10:35.7967403Z 
+SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-15T10:10:35.7967403Z
 SonarCloud Quality Gate (combined coverage)	Install dependencies	2026-10-15T10:10:35.7967896Z No dependencies to install or update
 SonarCloud Quality Gate (combined coverage)	Wait for PostgreSQL	﻿2026-10-15T10:10:35.8673237Z ##[group]Run until pg_isready -h localhost -p 5432 -U postgres; do
 SonarCloud Quality Gate (combined coverage)	Wait for PostgreSQL	2026-10-15T10:10:35.8673816Z [36;1muntil pg_isready -h localhost -p 5432 -U postgres; do[0m
@@ -1483,7 +1483,7 @@ SonarCloud Quality Gate (combined coverage)	Run all tests together with combined
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:10:37.2075838Z plugins: asyncio-1.3.0, anyio-4.13.0, cov-7.1.0
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:10:37.2077247Z asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:10:46.8268632Z collecting ... collected 1180 items
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:10:46.8269187Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:10:46.8269187Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:10:47.2656733Z tests/integration/account_events_test.py::test_flow_persisted_and_reconciled_without_inventing_profit_or_policy PASSED [  0%]
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:10:47.4718342Z tests/integration/account_events_test.py::test_cash_flow_rejects_scope_conflict_and_reserved_cash PASSED [  0%]
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:10:47.6118879Z tests/integration/account_events_test.py::test_tampered_cash_flow_evidence_is_unverified PASSED [  0%]
@@ -2664,25 +2664,25 @@ SonarCloud Quality Gate (combined coverage)	Run all tests together with combined
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:28.4043716Z tests/unit/web_routes_test.py::TestRequireAllowedIp::test_development_mode_bypasses_ip_check PASSED [ 99%]
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:28.4199157Z tests/unit/workloads_test.py::test_cancelled_worker_retains_capacity_until_it_actually_finishes PASSED [ 99%]
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6806937Z tests/unit/workloads_test.py::test_timeout_preserves_context_and_synchronous_admission_boundary PASSED [100%]
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6808050Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6808050Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6808275Z =============================== warnings summary ===============================
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6809220Z .venv/lib/python3.12/site-packages/fastapi/testclient.py:1
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6810761Z   /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6812445Z     from starlette.testclient import TestClient as TestClient  # noqa
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6812798Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6812798Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6813226Z tests/integration/execution_reporting_test.py::test_real_collector_persists_linked_execution_evidence_and_pdf
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6815252Z   /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine/.venv/lib/python3.12/site-packages/weasyprint/text/ffi.py:528: DeprecationWarning: HarfBuzz-Subset will be required by future versions of WeasyPrint. Please install this library with your package manager.
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6816776Z     warnings.warn(
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6816935Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6816935Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6817362Z tests/unit/alpaca_transport_test.py::test_installed_sdk_read_preserves_session_headers_and_adds_transport_timeouts
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6819433Z   /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine/.venv/lib/python3.12/site-packages/websockets/legacy/__init__.py:6: DeprecationWarning: websockets.legacy is deprecated; see https://websockets.readthedocs.io/en/stable/howto/upgrade.html for upgrade instructions
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6820855Z     warnings.warn(  # deprecated in 14.0 - 2024-11-09
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6821087Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6821087Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6821310Z -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6822049Z - generated xml file: /home/runner/work/investments-assistant-local-machine/investments-assistant-local-machine/junit-e2e.xml -
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6822725Z ================================ tests coverage ================================
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6823164Z _______________ coverage: platform linux, python 3.12.15-final-0 _______________
-SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6823458Z 
+SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6823458Z
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6823603Z Name                                      Stmts   Miss   Cover   Missing
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6823982Z ------------------------------------------------------------------------
 SonarCloud Quality Gate (combined coverage)	Run all tests together with combined coverage	2026-10-15T10:13:33.6824367Z src/__init__.py                               1      0 100.00%
@@ -3113,7 +3113,7 @@ SonarCloud Quality Gate (combined coverage)	Require SonarCloud authorization	202
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	﻿2026-10-15T10:13:44.9728649Z ##[group]Run SonarSource/sonarqube-scan-action@v6.0.0
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	2026-10-15T10:13:44.9729314Z with:
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	2026-10-15T10:13:44.9730244Z   args: -Dsonar.python.coverage.reportPaths=coverage-combined.xml -Dsonar.python.xunit.reportPath=junit-e2e.xml
-SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	
+SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	2026-10-15T10:13:44.9731366Z   projectBaseDir: .
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	2026-10-15T10:13:44.9731817Z   scannerVersion: 7.2.0.5079
 SonarCloud Quality Gate (combined coverage)	SonarCloud Scan (combined)	2026-10-15T10:13:44.9732625Z   scannerBinariesUrl: https://binaries.sonarsource.com/Distribution/sonar-scanner-cli
@@ -3699,7 +3699,7 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2730502Z  initdb: warning: enabling "trust" authentication for local connections
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2732455Z  initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2734967Z  2026-10-15 10:09:51.635 UTC [1] LOG:  starting PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2735946Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2735946Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2746110Z  2026-10-15 10:09:51.635 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2747445Z  The database cluster will be initialized with locale "en_US.utf8".
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2748694Z  2026-10-15 10:09:51.635 UTC [1] LOG:  listening on IPv6 address "::", port 5432
@@ -3736,8 +3736,8 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2774884Z  2026-10-15 10:12:21.676 UTC [1316] FATAL:  role "root" does not exist
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2775348Z  2026-10-15 10:12:27.025 UTC [1347] ERROR:  canceling statement due to lock timeout
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2775918Z  2026-10-15 10:12:27.025 UTC [1347] CONTEXT:  while locking tuple (4,2) in relation "simulator_accounts"
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2777632Z  2026-10-15 10:12:27.025 UTC [1347] STATEMENT:  SELECT simulator_accounts.id, simulator_accounts.user_id, simulator_accounts.currency, simulator_accounts.cash, simulator_accounts.reserved, simulator_accounts.initial_capital, simulator_accounts.max_order, simulator_accounts.loss_limit, simulator_accounts.realized_pnl, simulator_accounts.halted, simulator_accounts.halt_reason, simulator_accounts.mandate 
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2779667Z  	FROM simulator_accounts 
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2777632Z  2026-10-15 10:12:27.025 UTC [1347] STATEMENT:  SELECT simulator_accounts.id, simulator_accounts.user_id, simulator_accounts.currency, simulator_accounts.cash, simulator_accounts.reserved, simulator_accounts.initial_capital, simulator_accounts.max_order, simulator_accounts.loss_limit, simulator_accounts.realized_pnl, simulator_accounts.halted, simulator_accounts.halt_reason, simulator_accounts.mandate
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2779667Z  	FROM simulator_accounts
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2780141Z  	WHERE simulator_accounts.id = $1::VARCHAR AND simulator_accounts.user_id = $2::VARCHAR FOR UPDATE
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2780721Z  2026-10-15 10:12:31.741 UTC [1400] FATAL:  role "root" does not exist
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2781199Z  2026-10-15 10:12:33.133 UTC [63] LOG:  checkpoint starting: immediate force wait
@@ -3770,9 +3770,9 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2801763Z  2026-10-15 10:15:12.888 UTC [1635] FATAL:  role "root" does not exist
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2802214Z  The default database encoding has accordingly been set to "UTF8".
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2802675Z  The default text search configuration will be set to "english".
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2803030Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2803030Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2803247Z  Data page checksums are disabled.
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2803524Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2803524Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2803845Z  fixing permissions on existing directory /var/lib/postgresql/data ... ok
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2804275Z  creating subdirectories ... ok
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2804623Z  selecting dynamic shared memory implementation ... posix
@@ -3783,12 +3783,12 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2806245Z  running bootstrap script ... ok
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2806568Z  performing post-bootstrap initialization ... ok
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2806906Z  syncing data to disk ... ok
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2807160Z  
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2807349Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2807160Z
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2807349Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2807597Z  Success. You can now start the database server using:
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2807918Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2807918Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2808177Z      pg_ctl -D /var/lib/postgresql/data -l logfile start
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2808843Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2808843Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2809532Z  waiting for server to start....2026-10-15 10:09:51.330 UTC [49] LOG:  starting PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2810620Z  2026-10-15 10:09:51.331 UTC [49] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2811224Z  2026-10-15 10:09:51.333 UTC [52] LOG:  database system was shut down at 2026-10-15 10:09:51 UTC
@@ -3796,10 +3796,10 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2812175Z   done
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2812380Z  server started
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2812716Z  CREATE DATABASE
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2812930Z  
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2813115Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2812930Z
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2813115Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2813457Z  /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2813868Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2813868Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2814259Z  waiting for server to shut down...2026-10-15 10:09:51.514 UTC [49] LOG:  received fast shutdown request
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2814826Z  .2026-10-15 10:09:51.514 UTC [49] LOG:  aborting any active transactions
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2815450Z  2026-10-15 10:09:51.516 UTC [49] LOG:  background worker "logical replication launcher" (PID 55) exited with exit code 1
@@ -3809,9 +3809,9 @@ SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2818972Z  2026-10-15 10:09:51.544 UTC [49] LOG:  database system is shut down
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2819326Z   done
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2819530Z  server stopped
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2819745Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2819745Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2819998Z  PostgreSQL init process complete; ready for start up.
-SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2820331Z  
+SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2820331Z
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2825927Z Stop and remove container: 580f70e5527a44b8baeb5fc154965d67_postgres16_7c07d0
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.2831719Z ##[command]/usr/bin/docker rm --force 89c4f4f2618f8b3cece6a21444115a548836cebb3173965700b6e0cbc63e5c0a
 SonarCloud Quality Gate (combined coverage)	Stop containers	2026-10-15T10:15:21.4144752Z 89c4f4f2618f8b3cece6a21444115a548836cebb3173965700b6e0cbc63e5c0a

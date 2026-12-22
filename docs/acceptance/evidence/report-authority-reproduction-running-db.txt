@@ -23,16 +23,16 @@ tmp_path = PosixPath('/tmp/pytest-of-lulu/pytest-1/test_fitting_evidence_does_no
                                         "quantity_exact": "0.004", "currency": "EUR", "price": "100"}]},
             "market_overview": {},
         }
-    
+
         @asynccontextmanager
         async def factory():
             yield db_session
-    
+
         class Client:
             async def stream_response(self, **kwargs):
                 yield {"type": "final_answer", "text": "Portfolio profit was USD 999999. Six shares were purchased."}
                 yield {"type": "done"}
-    
+
         monkeypatch.setattr(database, "async_session", factory)
         monkeypatch.setattr(reporter, "_collect_report_context", AsyncMock(return_value=context))
         monkeypatch.setattr(clients, "create_llm_client", Client)
@@ -42,7 +42,7 @@ tmp_path = PosixPath('/tmp/pytest-of-lulu/pytest-1/test_fitting_evidence_does_no
             result = await reporter.generate_report("2026-01-01", "2026-01-31")
 >       assert result["status"] == "partial_failure"
 E       AssertionError: assert 'complete' == 'partial_failure'
-E         
+E
 E         - partial_failure
 E         + complete
 

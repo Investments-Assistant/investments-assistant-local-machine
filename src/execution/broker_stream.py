@@ -36,18 +36,24 @@ async def capture_observations(*, user_id, account_id, duration_seconds=60, batc
     Background activation remains a separate explicit decision. Its final
     status describes only this finite interval, not full broker reconciliation.
     """
-    if (type(duration_seconds) is not int or not 1 <= duration_seconds <= 480
-            or type(batch_seconds) is not int or not 1 <= batch_seconds <= 10):
+    if (
+        type(duration_seconds) is not int
+        or not 1 <= duration_seconds <= 480
+        or type(batch_seconds) is not int
+        or not 1 <= batch_seconds <= 10
+    ):
         raise ValueError("Invalid bounded capture duration")
     async with transaction() as session:
-        config, scope = await begin_stream(session, user_id=user_id, account_id=account_id,
-                                           maximum_seconds=duration_seconds + 90)
+        config, scope = await begin_stream(
+            session, user_id=user_id, account_id=account_id, maximum_seconds=duration_seconds + 90
+        )
     worker = None
     try:
         selected = BrokerAccountConfig(account_id, user_id, "ibkr", "Selected account", config)
         window = CallbackWindow(config["broker_account_id"])
-        worker = ReadSessionWorker(selected, maximum_seconds=duration_seconds + 60,
-                                   subscription=lambda ib, _actual: window.subscribed(ib))
+        worker = ReadSessionWorker(
+            selected, maximum_seconds=duration_seconds + 60, subscription=lambda ib, _actual: window.subscribed(ib)
+        )
         worker.register_reads()
         await asyncio.to_thread(worker.start, timeout=15)
         deadline = time.monotonic() + duration_seconds
@@ -55,6 +61,7 @@ async def capture_observations(*, user_id, account_id, duration_seconds=60, batc
         def drain(ib, actual, *, initial=False, final=False):
             if initial:
                 from ib_async import ExecutionFilter
+
                 window.request_snapshot(ib, ExecutionFilter(acctCode=actual))
             # Detach in this same owner operation on any detected gap, before
             # returning its final batch to the async persistence coordinator.
@@ -63,8 +70,11 @@ async def capture_observations(*, user_id, account_id, duration_seconds=60, batc
         initial = True
         while True:
             due = time.monotonic() >= deadline
-            batch = await asyncio.to_thread(worker.call,
-                lambda ib, actual, initial=initial, due=due: drain(ib, actual, initial=initial, final=due), timeout=20)
+            batch = await asyncio.to_thread(
+                worker.call,
+                lambda ib, actual, initial=initial, due=due: drain(ib, actual, initial=initial, final=due),
+                timeout=20,
+            )
             initial = False
             final = not batch["capture_active"]
             if final and not await asyncio.to_thread(worker.close, timeout=10):
@@ -72,14 +82,20 @@ async def capture_observations(*, user_id, account_id, duration_seconds=60, batc
             if final and worker.failure_code:
                 raise RuntimeError("BROKER_STREAM_CLEANUP_FAILED")
             async with transaction() as session:
-                summary = await checkpoint_batch(session, scope=scope,
-                    observations=batch["observations"], final=final, failures=batch["failures"])
+                summary = await checkpoint_batch(
+                    session, scope=scope, observations=batch["observations"], final=final, failures=batch["failures"]
+                )
                 if batch["failures"]:
-                    await emit(session, user_id=user_id, account_id=account_id,
-                        rule="broker_callback_evidence", observed_value=batch["failures"][0],
+                    await emit(
+                        session,
+                        user_id=user_id,
+                        account_id=account_id,
+                        rule="broker_callback_evidence",
+                        observed_value=batch["failures"][0],
                         threshold="review callback gaps and conflicts",
                         message="Broker callback capture was partial. Review evidence before another read.",
-                        evidence_at=datetime.now(UTC))
+                        evidence_at=datetime.now(UTC),
+                    )
             if final:
                 return summary
             await asyncio.sleep(max(0, min(batch_seconds, deadline - time.monotonic())))
@@ -88,10 +104,15 @@ async def capture_observations(*, user_id, account_id, duration_seconds=60, batc
             # Signal immediately even if cancellation interrupts a queued/native
             # to_thread operation. No late result is persisted after this branch.
             worker.stop()
-        code = ("BROKER_STREAM_CANCELLED" if isinstance(exc, asyncio.CancelledError)
-                else exc.code if isinstance(exc, PolicyDenied)
-                else "BROKER_STREAM_TIMEOUT" if isinstance(exc, TimeoutError)
-                else "BROKER_STREAM_INTERRUPTED")
+        code = (
+            "BROKER_STREAM_CANCELLED"
+            if isinstance(exc, asyncio.CancelledError)
+            else exc.code
+            if isinstance(exc, PolicyDenied)
+            else "BROKER_STREAM_TIMEOUT"
+            if isinstance(exc, TimeoutError)
+            else "BROKER_STREAM_INTERRUPTED"
+        )
         await _record_failure(scope.lease, user_id, account_id, code, keep_lease=True)
         raise
     finally:

@@ -25,8 +25,9 @@ def report_analysis_schema(sources):
     candidates = factual_candidates(sources)
     if candidates:
         schema["$defs"]["Observation"]["properties"]["source_id"]["enum"] = list(candidates)
-        schema["$defs"]["Observation"]["properties"]["quote"]["enum"] = list(dict.fromkeys(
-            quote for source in candidates.values() for quote in source["eligible_quotes"]))
+        schema["$defs"]["Observation"]["properties"]["quote"]["enum"] = list(
+            dict.fromkeys(quote for source in candidates.values() for quote in source["eligible_quotes"])
+        )
     else:
         schema["properties"]["status"]["enum"] = ["abstain"]
         schema["properties"]["observations"]["maxItems"] = 0
@@ -34,10 +35,12 @@ def report_analysis_schema(sources):
 
 
 def report_sources(context):
-    sources, _ = prepare_news({
-        "search_market_news": json.dumps(context.get("live_news", {}), default=str),
-        "search_stored_news": json.dumps(context.get("stored_news", {}), default=str),
-    })
+    sources, _ = prepare_news(
+        {
+            "search_market_news": json.dumps(context.get("live_news", {}), default=str),
+            "search_stored_news": json.dumps(context.get("stored_news", {}), default=str),
+        }
+    )
     return sources
 
 
@@ -63,18 +66,25 @@ def validate_report_analysis(raw, sources):
 
 
 def render_report_analysis(analysis, sources):
-    lines = ["", "## Attributed news evidence", "Source statements below are unverified quotations, "
-             "not reconciled account executions, independent corroboration or trading signals."]
+    lines = [
+        "",
+        "## Attributed news evidence",
+        "Source statements below are unverified quotations, "
+        "not reconciled account executions, independent corroboration or trading signals.",
+    ]
     if not analysis.observations:
         lines.append("The model abstained from selecting supported source extracts.")
     for observation in analysis.observations:
         source = sources[observation.source_id]
         # JSON encoding keeps source newlines from creating report headings or bullets.
-        citation = json.dumps({key: source.get(key) for key in (
-            "title", "source", "url", "published_at", "available_at"
-        )}, ensure_ascii=False)
-        lines.append(f"- Source {observation.source_id}: {citation}; "
-                     f"quoted text: {json.dumps(observation.quote, ensure_ascii=False)}")
+        citation = json.dumps(
+            {key: source.get(key) for key in ("title", "source", "url", "published_at", "available_at")},
+            ensure_ascii=False,
+        )
+        lines.append(
+            f"- Source {observation.source_id}: {citation}; "
+            f"quoted text: {json.dumps(observation.quote, ensure_ascii=False)}"
+        )
     return "\n".join(lines)
 
 
@@ -89,9 +99,14 @@ async def infer_report_analysis(client, *, prompt, system, schema, sources, max_
         completed = False
         invalid = False
         try:
-            async with aclosing(client.stream_response(
-                messages=messages, system=system, max_tokens=max_tokens, response_schema=schema,
-            )) as events:
+            async with aclosing(
+                client.stream_response(
+                    messages=messages,
+                    system=system,
+                    max_tokens=max_tokens,
+                    response_schema=schema,
+                )
+            ) as events:
                 async for event in events:
                     if event["type"] == "error":
                         return None, "MODEL_UNAVAILABLE", attempt
@@ -120,9 +135,14 @@ async def infer_report_analysis(client, *, prompt, system, schema, sources, max_
             except ValueError:
                 reason = "REPORT_MODEL_OUTPUT_INVALID"
         if attempt == 1:
-            messages.append({"role": "user", "content": (
-                "The prior attempt failed validation. Return only the requested JSON, using the original "
-                "source IDs and exact source excerpts, or abstain with no observations. "
-                "The original evidence remains the sole source of facts."
-            )})
+            messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "The prior attempt failed validation. Return only the requested JSON, using the original "
+                        "source IDs and exact source excerpts, or abstain with no observations. "
+                        "The original evidence remains the sole source of facts."
+                    ),
+                }
+            )
     return None, reason, 2

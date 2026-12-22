@@ -173,10 +173,11 @@ AccountLedgerEvent.__table__.add_is_dependent_on(ExecutionEvent.__table__)
 
 class ValuationSnapshot(Base):
     """Immutable observed simulator marks; never inferred historical quotes."""
-    __tablename__ = 'valuation_snapshots'
-    __table_args__ = (UniqueConstraint('account_id', 'snapshot_key', name='uq_valuation_snapshot_key'),)
+
+    __tablename__ = "valuation_snapshots"
+    __table_args__ = (UniqueConstraint("account_id", "snapshot_key", name="uq_valuation_snapshot_key"),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=identifier)
-    account_id: Mapped[str] = mapped_column(ForeignKey('simulator_accounts.id'), index=True)
+    account_id: Mapped[str] = mapped_column(ForeignKey("simulator_accounts.id"), index=True)
     user_id: Mapped[str] = mapped_column(String(36), index=True)
     snapshot_key: Mapped[str] = mapped_column(String(128))
     as_of: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

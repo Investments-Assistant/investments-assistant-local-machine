@@ -22,8 +22,12 @@ async def test_report_semantic_repair_is_bounded_and_keeps_original_evidence(rec
                 closed.append(True)
 
     analysis, reason, attempts = await infer_report_analysis(
-        Client(), prompt="Original scoped evidence", system="NO_TOOL_CALLING", schema=report_analysis_schema({}),
-        sources={}, max_tokens=128,
+        Client(),
+        prompt="Original scoped evidence",
+        system="NO_TOOL_CALLING",
+        schema=report_analysis_schema({}),
+        sources={},
+        max_tokens=128,
     )
     assert attempts == len(calls) == len(closed) == 2
     assert calls[1]["messages"][0] == calls[0]["messages"][0]
@@ -33,10 +37,13 @@ async def test_report_semantic_repair_is_bounded_and_keeps_original_evidence(rec
     assert reason == (None if recovers else "REPORT_MODEL_OUTPUT_INVALID")
 
 
-@pytest.mark.parametrize("event,reason", [
-    ({"type": "error"}, "MODEL_UNAVAILABLE"),
-    ({"type": "tool_call"}, "REPORT_MODEL_CONTRACT_VIOLATION"),
-])
+@pytest.mark.parametrize(
+    "event,reason",
+    [
+        ({"type": "error"}, "MODEL_UNAVAILABLE"),
+        ({"type": "tool_call"}, "REPORT_MODEL_CONTRACT_VIOLATION"),
+    ],
+)
 async def test_report_dependency_and_contract_errors_stop_without_retry(event, reason):
     calls = []
 
@@ -47,7 +54,12 @@ async def test_report_dependency_and_contract_errors_stop_without_retry(event, r
             pytest.fail("Stream should have been closed after the failure")
 
     analysis, actual_reason, attempts = await infer_report_analysis(
-        Client(), prompt="Evidence", system="NO_TOOL_CALLING", schema={}, sources={}, max_tokens=128,
+        Client(),
+        prompt="Evidence",
+        system="NO_TOOL_CALLING",
+        schema={},
+        sources={},
+        max_tokens=128,
     )
     assert analysis is None and actual_reason == reason and attempts == len(calls) == 1
 
@@ -59,5 +71,6 @@ async def test_report_cancel_propagates_without_retry():
             yield  # pragma: no cover
 
     with pytest.raises(asyncio.CancelledError):
-        await infer_report_analysis(Client(), prompt="Evidence", system="NO_TOOL_CALLING", schema={},
-                                    sources={}, max_tokens=128)
+        await infer_report_analysis(
+            Client(), prompt="Evidence", system="NO_TOOL_CALLING", schema={}, sources={}, max_tokens=128
+        )

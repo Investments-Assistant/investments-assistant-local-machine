@@ -114,11 +114,22 @@ async def main():
             closing, performance_before = None, None
             entitlement = None
             if args.with_entitlement:
-                entitlement = await record_dividend_entitlement(session, user_id=ids[0], account_id=ids[1],
-                    instrument_id=ids[2], allocation_id="manual", event_key="restore-entitlement",
-                    action_id="synthetic-restore-action", eligible_quantity="4", gross_base="10",
-                    withholding_base="2.5", currency="EUR", effective_at=datetime.now(UTC),
-                    source_reference="synthetic-restoration", fixture_event=True)
+                entitlement = await record_dividend_entitlement(
+                    session,
+                    user_id=ids[0],
+                    account_id=ids[1],
+                    instrument_id=ids[2],
+                    allocation_id="manual",
+                    event_key="restore-entitlement",
+                    action_id="synthetic-restore-action",
+                    eligible_quantity="4",
+                    gross_base="10",
+                    withholding_base="2.5",
+                    currency="EUR",
+                    effective_at=datetime.now(UTC),
+                    source_reference="synthetic-restoration",
+                    fixture_event=True,
+                )
             if args.with_valuations:
                 quote = await session.get(SimulatorInstrument, ids[2])
                 quote.price, quote.as_of = Decimal(60), datetime.now(UTC)

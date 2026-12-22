@@ -39,8 +39,12 @@ async def _article_session(existing):
 
 
 async def ingest_articles(
-    articles: list[dict[str, Any]], *, owner_user_id: str | None = None, db_session=None,
-    source_policy=None, source_identity=None,
+    articles: list[dict[str, Any]],
+    *,
+    owner_user_id: str | None = None,
+    db_session=None,
+    source_policy=None,
+    source_identity=None,
 ) -> int:
     """Persist *articles* to the DB. Returns the count of newly inserted rows.
 

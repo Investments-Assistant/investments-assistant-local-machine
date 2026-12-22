@@ -49,9 +49,9 @@
 #13 [ 8/16] RUN poetry config virtualenvs.create false     && poetry install --only main --no-root --no-interaction
 #13 4.738 Skipping virtualenv creation, as specified in config file.
 #13 5.156 Installing dependencies from lock file
-#13 5.847 
+#13 5.847
 #13 5.847 Package operations: 87 installs, 10 updates, 0 removals
-#13 5.847 
+#13 5.847
 #13 5.848   - Installing aiofiles (25.1.0)
 #13 5.849   - Installing aiohappyeyeballs (2.6.1)
 #13 5.850   - Installing aiohttp (3.14.5)
@@ -151,108 +151,108 @@
 #13 28.90   - Installing zopfli (0.4.1)
 #13 32.27 /tmp/tmpj9_6jw0_/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 32.27 !!
-#13 32.27 
+#13 32.27
 #13 32.27         ********************************************************************************
 #13 32.27         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 32.27 
+#13 32.27
 #13 32.27         License :: OSI Approved :: Apache Software License
-#13 32.27 
+#13 32.27
 #13 32.27         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 32.27         ********************************************************************************
-#13 32.27 
+#13 32.27
 #13 32.27 !!
 #13 32.27   self._finalize_license_expression()
 #13 32.54 /tmp/tmpj5wjtmla/.venv/lib/python3.12/site-packages/setuptools/_distutils/dist.py:318: BuildBackendWarning: Unknown distribution option: 'test_suite'
 #13 32.54   warnings.warn(msg)
 #13 32.55 /tmp/tmpj5wjtmla/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 32.55 !!
-#13 32.55 
+#13 32.55
 #13 32.55         ********************************************************************************
 #13 32.55         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 32.55 
+#13 32.55
 #13 32.55         License :: OSI Approved :: BSD License
-#13 32.55 
+#13 32.55
 #13 32.55         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 32.55         ********************************************************************************
-#13 32.55 
+#13 32.55
 #13 32.55 !!
 #13 32.55   self._finalize_license_expression()
 #13 33.85 /tmp/tmpdb5z98kd/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 33.85 !!
-#13 33.85 
+#13 33.85
 #13 33.85         ********************************************************************************
 #13 33.85         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 33.85 
+#13 33.85
 #13 33.85         License :: OSI Approved :: MIT License
-#13 33.85 
+#13 33.85
 #13 33.85         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 33.85         ********************************************************************************
-#13 33.85 
+#13 33.85
 #13 33.85 !!
 #13 33.85   self._finalize_license_expression()
 #13 33.85 /tmp/tmpdb5z98kd/.venv/lib/python3.12/site-packages/setuptools/dist.py:483: BuildBackendWarning: Cannot find any files for the given pattern.
 #13 33.85 !!
-#13 33.85 
+#13 33.85
 #13 33.85         ********************************************************************************
 #13 33.85         Pattern 'LICENSE' did not match any files.
-#13 33.85 
+#13 33.85
 #13 33.85         By 2027-Feb-18, you need to update your project and remove deprecated calls
 #13 33.85         or your builds will no longer be supported.
 #13 33.85         ********************************************************************************
-#13 33.85 
+#13 33.85
 #13 33.85 !!
 #13 33.85   for path in sorted(cls._find_pattern(pattern, enforce_match))
 #13 34.32 /tmp/tmpj9_6jw0_/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 34.32 !!
-#13 34.32 
+#13 34.32
 #13 34.32         ********************************************************************************
 #13 34.32         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 34.32 
+#13 34.32
 #13 34.32         License :: OSI Approved :: Apache Software License
-#13 34.32 
+#13 34.32
 #13 34.32         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 34.32         ********************************************************************************
-#13 34.32 
+#13 34.32
 #13 34.32 !!
 #13 34.32   self._finalize_license_expression()
 #13 34.56 /tmp/tmpj5wjtmla/.venv/lib/python3.12/site-packages/setuptools/_distutils/dist.py:318: BuildBackendWarning: Unknown distribution option: 'test_suite'
 #13 34.56   warnings.warn(msg)
 #13 34.56 /tmp/tmpj5wjtmla/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 34.56 !!
-#13 34.56 
+#13 34.56
 #13 34.56         ********************************************************************************
 #13 34.56         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 34.56 
+#13 34.56
 #13 34.56         License :: OSI Approved :: BSD License
-#13 34.56 
+#13 34.56
 #13 34.56         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 34.56         ********************************************************************************
-#13 34.56 
+#13 34.56
 #13 34.56 !!
 #13 34.56   self._finalize_license_expression()
 #13 35.69 /tmp/tmpdb5z98kd/.venv/lib/python3.12/site-packages/setuptools/dist.py:765: BuildBackendWarning: License classifiers are deprecated.
 #13 35.69 !!
-#13 35.69 
+#13 35.69
 #13 35.69         ********************************************************************************
 #13 35.69         Please consider removing the following classifiers in favor of a SPDX license expression:
-#13 35.69 
+#13 35.69
 #13 35.69         License :: OSI Approved :: MIT License
-#13 35.69 
+#13 35.69
 #13 35.69         See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
 #13 35.69         ********************************************************************************
-#13 35.69 
+#13 35.69
 #13 35.69 !!
 #13 35.69   self._finalize_license_expression()
 #13 35.69 /tmp/tmpdb5z98kd/.venv/lib/python3.12/site-packages/setuptools/dist.py:483: BuildBackendWarning: Cannot find any files for the given pattern.
 #13 35.69 !!
-#13 35.69 
+#13 35.69
 #13 35.69         ********************************************************************************
 #13 35.69         Pattern 'LICENSE' did not match any files.
-#13 35.69 
+#13 35.69
 #13 35.69         By 2027-Feb-18, you need to update your project and remove deprecated calls
 #13 35.69         or your builds will no longer be supported.
 #13 35.69         ********************************************************************************
-#13 35.69 
+#13 35.69
 #13 35.69 !!
 #13 35.69   for path in sorted(cls._find_pattern(pattern, enforce_match))
 #13 DONE 211.9s

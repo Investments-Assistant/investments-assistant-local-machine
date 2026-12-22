@@ -21,14 +21,14 @@ integration_engine = <sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x7426
         async with factory.begin() as session:
             ids = await seed(session, cash=150)
             proposals = [await proposal(session, ids), await proposal(session, ids)]
-    
+
         async def confirm(result):
             try:
                 async with factory.begin() as session:
                     return await confirmation(session, ids, result)
             except PolicyDenied as exc:
                 return exc.code
-    
+
         results = await asyncio.gather(*(confirm(result) for result in proposals))
         assert sum(isinstance(result, dict) for result in results) == 1
 >       assert "INSUFFICIENT_UNRESERVED_CASH" in results

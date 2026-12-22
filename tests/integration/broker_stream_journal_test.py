@@ -43,24 +43,31 @@ async def test_batches_preserve_late_commission_and_replay_dedup_then_fence_fina
         await checkpoint_batch(db_session, scope=scope, observations=[event])
 
 
-@pytest.mark.parametrize("change,code", [
-    ("revoke", "IBKR_READ_CONSENT_REQUIRED"),
-    ("client_id", "BROKER_ACCOUNT_CHANGED_DURING_READ"),
-    ("host", "BROKER_ACCOUNT_CHANGED_DURING_READ"),
-    ("binding", "BROKER_ACCOUNT_CHANGED_DURING_READ"),
-    ("inactive", "PRINCIPAL_INACTIVE"),
-    ("token", "STALE_JOB_LEASE"),
-    ("expired", "STALE_JOB_LEASE"),
-    ("clock_backwards", "STALE_JOB_LEASE"),
-    ("lifetime", "BROKER_STREAM_EXPIRED"),
-])
+@pytest.mark.parametrize(
+    "change,code",
+    [
+        ("revoke", "IBKR_READ_CONSENT_REQUIRED"),
+        ("client_id", "BROKER_ACCOUNT_CHANGED_DURING_READ"),
+        ("host", "BROKER_ACCOUNT_CHANGED_DURING_READ"),
+        ("binding", "BROKER_ACCOUNT_CHANGED_DURING_READ"),
+        ("inactive", "PRINCIPAL_INACTIVE"),
+        ("token", "STALE_JOB_LEASE"),
+        ("expired", "STALE_JOB_LEASE"),
+        ("clock_backwards", "STALE_JOB_LEASE"),
+        ("lifetime", "BROKER_STREAM_EXPIRED"),
+    ],
+)
 async def test_each_batch_rechecks_current_authority_and_time(db_session, change, code):
     user, account = await seed(db_session)
     config, scope = await begin_stream(db_session, user_id=user.id, account_id=account.id)
     row = await db_session.get(JobLease, scope.lease[0])
     if change in {"revoke", "client_id", "host", "binding"}:
-        edits = {"revoke": {"read_authorized": False}, "client_id": {"client_id": 99},
-                 "host": {"host": "different.invalid"}, "binding": {"broker_account_id": "other-fixture"}}
+        edits = {
+            "revoke": {"read_authorized": False},
+            "client_id": {"client_id": 99},
+            "host": {"host": "different.invalid"},
+            "binding": {"broker_account_id": "other-fixture"},
+        }
         account.config_encrypted = vault.encrypt_config(config | edits[change])
     elif change == "inactive":
         user.is_active = False
@@ -76,16 +83,19 @@ async def test_each_batch_rechecks_current_authority_and_time(db_session, change
     with pytest.raises(PolicyDenied, match=code):
         await checkpoint_batch(db_session, scope=scope, observations=[execution()])
     from src.db.models import BrokerObservation
-    assert not (await db_session.scalars(select(BrokerObservation).where(
-        BrokerObservation.account_id == account.id))).all()
+
+    assert not (
+        await db_session.scalars(select(BrokerObservation).where(BrokerObservation.account_id == account.id))
+    ).all()
 
 
 async def test_partial_capture_is_terminal_and_cannot_be_relabelled_success(db_session):
     user, account = await seed(db_session)
     args = dict(user_id=user.id, account_id=account.id)
     _, scope = await begin_stream(db_session, **args)
-    result = await checkpoint_batch(db_session, scope=scope, observations=[execution()],
-                                    final=True, failures=["BROKER_CALLBACK_CAPACITY"])
+    result = await checkpoint_batch(
+        db_session, scope=scope, observations=[execution()], final=True, failures=["BROKER_CALLBACK_CAPACITY"]
+    )
     assert result["status"] == "partial" and result["inserted"] == 1
     state = await refresh_state(db_session, **args)
     assert state["failure_code"] == "BROKER_STREAM_PARTIAL" and state["last_success"] is None
@@ -120,10 +130,13 @@ async def test_invalid_inputs_do_not_renew_or_write(db_session):
     _, scope = await begin_stream(db_session, **args)
     row = await db_session.get(JobLease, scope.lease[0])
     before = dict(row.checkpoint)
-    for kwargs in ({"observations": ()}, {"observations": [execution()] * 1001},
-                   {"observations": [], "failures": ["private provider text"]},
-                   {"observations": [], "failures": ["BROKER_CALLBACK_CAPACITY"]},
-                   {"observations": [], "final": "yes"}):
+    for kwargs in (
+        {"observations": ()},
+        {"observations": [execution()] * 1001},
+        {"observations": [], "failures": ["private provider text"]},
+        {"observations": [], "failures": ["BROKER_CALLBACK_CAPACITY"]},
+        {"observations": [], "final": "yes"},
+    ):
         with pytest.raises(PolicyDenied):
             await checkpoint_batch(db_session, scope=scope, **kwargs)
     assert row.checkpoint == before

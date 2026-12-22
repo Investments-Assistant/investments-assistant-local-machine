@@ -934,7 +934,7 @@ complete or blocked merely because external gates are blocked.
   --restart-every 20 --model models/qwen2.5-1.5b-instruct-q4_k_m.gguf
   --output .qa/soak-smoke-v3
 - Evidence stream docs/acceptance/evidence/soak-smoke-v3.txt. Do not change source,
-  static assets, dependency files or benchmark/soak scripts during the observation: 
+  static assets, dependency files or benchmark/soak scripts during the observation:
   their fingerprint is enforced. Do not duplicate a live runner or count downtime.
 - This is90second engineering smoke only, not24hours or production in-process
   inference. No external connection/trade/provider operation is authorized.

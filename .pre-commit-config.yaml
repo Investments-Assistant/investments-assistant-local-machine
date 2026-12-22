@@ -72,6 +72,7 @@ repos:
       - id: name-tests-test
         name: Name Tests Test
         description: Ensures test files are named correctly
+        files: ^tests/(unit|integration)/.*\.py$
       # - id: no-commit-to-branch
       #   name: No Commit To Branch
       #   description: Prevents commits to specified branches
@@ -124,8 +125,4 @@ repos:
       - id: hadolint-docker
         name: Docker - Hadolint
         entry: hadolint/hadolint:v2.14.0 hadolint
-        args:
-          [
-            "--ignore=DL3006",
-            "--ignore=DL3013"
-          ]
+        args: ["--ignore=DL3006", "--ignore=DL3013"]

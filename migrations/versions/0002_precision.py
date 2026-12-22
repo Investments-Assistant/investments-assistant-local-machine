@@ -17,9 +17,7 @@ def upgrade():
         "reports": ["total_pnl_usd"],
     }.items():
         for field in fields:
-            op.alter_column(
-                table, field, type_=sa.Numeric(28, 10), postgresql_using=f"{field}::numeric(28,10)"
-            )
+            op.alter_column(table, field, type_=sa.Numeric(28, 10), postgresql_using=f"{field}::numeric(28,10)")
     op.add_column(
         "expense_transactions",
         sa.Column("account_key", sa.String(64), nullable=False, server_default="legacy-unassigned"),
@@ -32,9 +30,7 @@ def upgrade():
         "expense_transactions",
         sa.Column("category_override", sa.Boolean(), nullable=False, server_default=sa.false()),
     )
-    op.drop_constraint(
-        "uq_expense_transactions_user_provider_external", "expense_transactions", type_="unique"
-    )
+    op.drop_constraint("uq_expense_transactions_user_provider_external", "expense_transactions", type_="unique")
     op.create_unique_constraint(
         "uq_expense_transactions_user_provider_external",
         "expense_transactions",

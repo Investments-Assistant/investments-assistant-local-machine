@@ -21,9 +21,7 @@ ONE = Decimal(1)
 def _targets(history, strategy, params, month, previous_month, rsi_states):
     symbols = sorted(history)
     if strategy == "buy_and_hold":
-        return (
-            {symbol: ONE / len(symbols) for symbol in symbols} if previous_month is None else None
-        )
+        return {symbol: ONE / len(symbols) for symbol in symbols} if previous_month is None else None
     if strategy == "cash":
         return {}
     if strategy == "momentum":
@@ -33,9 +31,7 @@ def _targets(history, strategy, params, month, previous_month, rsi_states):
             raise ValueError("Invalid momentum lookback/top_n")
         if month == previous_month or any(len(history[s]) <= lookback for s in symbols):
             return None
-        ranked = sorted(
-            ((history[s][-1] / history[s][-lookback - 1] - 1, s) for s in symbols), reverse=True
-        )
+        ranked = sorted(((history[s][-1] / history[s][-lookback - 1] - 1, s) for s in symbols), reverse=True)
         selected = [symbol for value, symbol in ranked[:top_n] if value > 0]
         return {symbol: ONE / len(selected) for symbol in selected} if selected else {}
     targets = {}
@@ -110,9 +106,7 @@ def replay_portfolio(
     last_decision = None
     for day, bars in sorted(days.items()):
         # Equal-time sells precede buys, but never reorder distinct exchange opens.
-        for bar in sorted(
-            bars, key=lambda b: (b.open_at, pending.get(b.symbol, (ZERO, None))[0] >= 0, b.symbol)
-        ):
+        for bar in sorted(bars, key=lambda b: (b.open_at, pending.get(b.symbol, (ZERO, None))[0] >= 0, b.symbol)):
             symbol = bar.symbol
             quantity[symbol] *= bar.split
             history[symbol] = [value / bar.split for value in history[symbol]]
@@ -140,18 +134,14 @@ def replay_portfolio(
             buying = delta > 0
             impact = (costs.spread_bps / 2 + costs.slippage_bps) / 10000
             price = bar.open * bar.fx_to_base * (1 + impact if buying else 1 - impact)
-            fee_rate = (
-                costs.commission_bps + (costs.fx_bps if bar.currency != base_currency else ZERO)
-            ) / 10000
+            fee_rate = (costs.commission_bps + (costs.fx_bps if bar.currency != base_currency else ZERO)) / 10000
             desired = abs(delta)
             capacity = (
-                max(ZERO, (cash - costs.minimum_commission) / (price * (1 + fee_rate)))
-                if buying
-                else quantity[symbol]
+                max(ZERO, (cash - costs.minimum_commission) / (price * (1 + fee_rate))) if buying else quantity[symbol]
             )
-            filled = (
-                min(desired, capacity, bar.volume * costs.volume_participation) / costs.lot
-            ).to_integral_value(rounding=ROUND_DOWN) * costs.lot
+            filled = (min(desired, capacity, bar.volume * costs.volume_participation) / costs.lot).to_integral_value(
+                rounding=ROUND_DOWN
+            ) * costs.lot
             notional = filled * price
             fee = max(costs.minimum_commission, notional * fee_rate)
             if filled <= 0 or not buying and notional <= fee:
@@ -210,9 +200,7 @@ def replay_portfolio(
         cash += distributions.settle(at)
         value = cash + held + distributions.receivable({s: mark.fx_to_base for s, mark in marks.items()})
         exposure_samples.append(held / value if value else ZERO)
-        carried = [
-            symbol for symbol in marks if quantity[symbol] and marks[symbol].close_at.date() != day
-        ]
+        carried = [symbol for symbol in marks if quantity[symbol] and marks[symbol].close_at.date() != day]
         curve.append(dict(at=at.isoformat(), value=str(value), carried_marks=carried))
         # Wait for at least one genuine observed close for each requested instrument.
         if all(history.values()):
@@ -236,13 +224,9 @@ def replay_portfolio(
                         pending[symbol] = (delta, at)
                 last_decision = at
     for symbol in pending:
-        rejected.append(
-            dict(symbol=symbol, at=last_decision.isoformat(), reason="NO_LATER_SESSION")
-        )
+        rejected.append(dict(symbol=symbol, at=last_decision.isoformat(), reason="NO_LATER_SESSION"))
     values = [Decimal(point["value"]) for point in curve]
-    returns = [float(values[0] / capital - 1)] + [
-        float(b / a - 1) for a, b in zip(values, values[1:], strict=False)
-    ]
+    returns = [float(values[0] / capital - 1)] + [float(b / a - 1) for a, b in zip(values, values[1:], strict=False)]
     sigma = statistics.stdev(returns) if len(returns) > 1 else 0
     high, drawdown = capital, ZERO
     for value in values:
@@ -252,10 +236,14 @@ def replay_portfolio(
     dividend_summary = distributions.summary({s: mark.fx_to_base for s, mark in marks.items()})
     return dict(
         **dividend_summary,
-        valuation_status="partial" if dividend_summary["dividend_payment_dates_missing"] or any(
+        valuation_status="partial"
+        if dividend_summary["dividend_payment_dates_missing"]
+        or any(
             (bar.close_at - bar.fx_as_of).total_seconds() > costs.max_fx_age_seconds
-            for bars in series.values() for bar in bars
-        ) else "complete",
+            for bars in series.values()
+            for bar in bars
+        )
+        else "complete",
         engine_sha256=engine_hash,
         parameters=dict(strategy=strategy, params=params),
         initial_capital=str(capital),

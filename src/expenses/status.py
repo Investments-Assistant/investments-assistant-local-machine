@@ -12,9 +12,9 @@ async def sync_clocks(session, user_id: str) -> dict:
     )
     provider = (
         await session.execute(
-            select(
-                func.max(BankSyncState.last_received_at), func.max(BankSyncState.last_success_at)
-            ).where(BankSyncState.user_id == user_id)
+            select(func.max(BankSyncState.last_received_at), func.max(BankSyncState.last_success_at)).where(
+                BankSyncState.user_id == user_id
+            )
         )
     ).one()
     clocks = [value for value in (received, provider[0]) if value is not None]

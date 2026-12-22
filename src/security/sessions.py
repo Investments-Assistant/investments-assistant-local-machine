@@ -17,9 +17,7 @@ class SessionRevocation(Base):
     # A hash only; never persist reusable browser cookies.
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str] = mapped_column(String(36), index=True)
-    revoked_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.clock_timestamp()
-    )
+    revoked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
@@ -46,9 +44,7 @@ def fingerprint(token):
 async def assert_active(session, user_id, *, token=None, issued_at=None):
     from src.db.models import User
 
-    if not user_id or not await session.scalar(
-        select(User.id).where(User.id == user_id, User.is_active.is_(True))
-    ):
+    if not user_id or not await session.scalar(select(User.id).where(User.id == user_id, User.is_active.is_(True))):
         raise SessionInactive("PRINCIPAL_INACTIVE")
     if token:
         rows = (
@@ -67,11 +63,7 @@ async def assert_active(session, user_id, *, token=None, issued_at=None):
             .all()
         )
         for row in rows:
-            if (
-                row.token_hash == fingerprint(token)
-                or issued_at is None
-                or issued_at <= row.revoked_at
-            ):
+            if row.token_hash == fingerprint(token) or issued_at is None or issued_at <= row.revoked_at:
                 raise SessionInactive("SESSION_REVOKED")
 
 
@@ -99,9 +91,7 @@ async def revoke_all(session, *, user_id):
             expires_at=datetime(9999, 1, 1, tzinfo=UTC),
             revoked_at=func.clock_timestamp(),
         )
-        .on_conflict_do_update(
-            index_elements=["token_hash"], set_={"revoked_at": func.clock_timestamp()}
-        )
+        .on_conflict_do_update(index_elements=["token_hash"], set_={"revoked_at": func.clock_timestamp()})
     )
     await session.execute(statement)
 
@@ -115,6 +105,4 @@ async def check_tool_authority(user_id):
     if token and (principal is None or principal.user_id != user_id):
         raise SessionInactive("SESSION_EXPIRED")
     async with async_session() as session:
-        await assert_active(
-            session, user_id, token=token, issued_at=principal.issued_at if principal else None
-        )
+        await assert_active(session, user_id, token=token, issued_at=principal.issued_at if principal else None)

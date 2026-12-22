@@ -22,14 +22,26 @@ async def test_syndicated_copies_are_one_evidence_group_without_losing_records(d
     async def session_factory():
         yield db_session
 
-    articles = [dict(title="Inflation bulletin " + str(i), summary=BODY,
-                     source="Fixture " + str(i), url=f"https://fixture{i}.invalid/news") for i in range(2)]
-    with (patch("src.news.ingestion.async_session", session_factory),
-          patch("src.news.search.async_session", session_factory)):
+    articles = [
+        dict(
+            title="Inflation bulletin " + str(i),
+            summary=BODY,
+            source="Fixture " + str(i),
+            url=f"https://fixture{i}.invalid/news",
+        )
+        for i in range(2)
+    ]
+    with (
+        patch("src.news.ingestion.async_session", session_factory),
+        patch("src.news.search.async_session", session_factory),
+    ):
         assert await ingest_articles(articles) == 2
         assert await get_article_count() == 2
-        for results in (await search_news("inflation"), await get_recent_headlines(),
-                        await get_news_evidence_as_of(datetime.now(UTC))):
+        for results in (
+            await search_news("inflation"),
+            await get_recent_headlines(),
+            await get_news_evidence_as_of(datetime.now(UTC)),
+        ):
             assert len(results) == 1
             copies = results[0]["syndication"]["copies"]
             assert {copy["url"] for copy in copies} == {a["url"] for a in articles}
@@ -47,14 +59,17 @@ async def test_copy_groups_never_reveal_private_or_future_copies(db_session):
     async def session_factory():
         yield db_session
 
-    users = [User(id=str(uuid.uuid4()), username=uuid.uuid4().hex,
-                  password_hash="fixture", is_active=True) for _ in range(2)]
+    users = [
+        User(id=str(uuid.uuid4()), username=uuid.uuid4().hex, password_hash="fixture", is_active=True) for _ in range(2)
+    ]
     db_session.add_all(users)
     await db_session.flush()
     public = dict(title="Inflation public", summary=BODY, source="Public", url="https://fixture.invalid/news")
     private = dict(title="Inflation private", summary=BODY, source="Private", url="email://fixture")
-    with (patch("src.news.ingestion.async_session", session_factory),
-          patch("src.news.search.async_session", session_factory)):
+    with (
+        patch("src.news.ingestion.async_session", session_factory),
+        patch("src.news.search.async_session", session_factory),
+    ):
         await ingest_articles([public])
         first = (await db_session.execute(select(NewsRevision))).scalar_one().available_at
         await ingest_articles([private], owner_user_id=users[0].id)

@@ -20,7 +20,7 @@ port = 4001
     @pytest.mark.parametrize("port", [4001, 4002])
     def test_ibkr_account_match_does_not_turn_environment_configuration_into_proof(port):
         from contextlib import contextmanager
-    
+
         fixture = BrokerAccountConfig(
             "fixture",
             "fixture-user",
@@ -33,12 +33,12 @@ port = 4001
         )
         sdk = MagicMock()
         sdk.accountSummary.return_value = []
-    
+
         @contextmanager
         def connected(account):
             assert account is fixture
             yield sdk, "synthetic-managed-account"
-    
+
         with patch.object(ibkr, "_connection", connected):
             result = ibkr.get_ibkr_account(fixture)
 >       assert result["managed_account_match"] is True
@@ -53,7 +53,7 @@ port = 4002
     @pytest.mark.parametrize("port", [4001, 4002])
     def test_ibkr_account_match_does_not_turn_environment_configuration_into_proof(port):
         from contextlib import contextmanager
-    
+
         fixture = BrokerAccountConfig(
             "fixture",
             "fixture-user",
@@ -66,12 +66,12 @@ port = 4002
         )
         sdk = MagicMock()
         sdk.accountSummary.return_value = []
-    
+
         @contextmanager
         def connected(account):
             assert account is fixture
             yield sdk, "synthetic-managed-account"
-    
+
         with patch.object(ibkr, "_connection", connected):
             result = ibkr.get_ibkr_account(fixture)
 >       assert result["managed_account_match"] is True

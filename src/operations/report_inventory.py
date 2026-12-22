@@ -64,13 +64,15 @@ def inventory_reports(
                     category = "referenced" if known else "unreferenced" if report_file or temporary else "unmanaged"
                     if category == "unreferenced" and "REFERENCE_LIMIT" in reasons:
                         category = "reference_unknown"
-                    files.append({
-                        "path_sha256": hashlib.sha256(entry.name.encode()).hexdigest(),
-                        "category": category,
-                        "bytes": metadata.st_size,
-                        "age_seconds": max(0, int(now.timestamp() - metadata.st_mtime)),
-                        "temporary": temporary,
-                    })
+                    files.append(
+                        {
+                            "path_sha256": hashlib.sha256(entry.name.encode()).hexdigest(),
+                            "category": category,
+                            "bytes": metadata.st_size,
+                            "age_seconds": max(0, int(now.timestamp() - metadata.st_mtime)),
+                            "temporary": temporary,
+                        }
+                    )
                     if metadata.st_mtime > now.timestamp():
                         reasons.add("FILE_CLOCK_AHEAD")
         finally:

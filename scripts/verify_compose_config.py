@@ -23,8 +23,7 @@ def main():
     results = []
     for label, bind in [("default_loopback", None), ("explicit_fixture_lan", "192.168.50.10")]:
         fixture.write_text(
-            "POSTGRES_PASSWORD=synthetic-compose-only\n"
-            + (f"LOCAL_BIND_ADDRESS={bind}\n" if bind else "")
+            "POSTGRES_PASSWORD=synthetic-compose-only\n" + (f"LOCAL_BIND_ADDRESS={bind}\n" if bind else "")
         )
         fixture.chmod(0o600)
         result = subprocess.run(
@@ -68,9 +67,7 @@ def main():
                 log_rotation="10m x 3 per service",
             )
         )
-    payload = dict(
-        status="PASS", tier="compose-config-only", daemon_started=False, profiles=results
-    )
+    payload = dict(status="PASS", tier="compose-config-only", daemon_started=False, profiles=results)
     args.output.write_text(json.dumps(payload, indent=2) + "\n")
     print(json.dumps(payload))
 

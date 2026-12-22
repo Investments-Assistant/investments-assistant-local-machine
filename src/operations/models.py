@@ -56,8 +56,6 @@ class BankSyncState(Base):
     # Only encrypted provider tokens; never bank passwords or raw IBANs.
     encrypted_credentials: Mapped[str | None] = mapped_column(Text, nullable=True)
     checkpoint: Mapped[dict] = mapped_column(JSON, default=dict)
-    last_received_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    last_received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)

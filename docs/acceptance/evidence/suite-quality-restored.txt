@@ -161,7 +161,7 @@ scenario = 'disconnect'
             account.config_encrypted = vault.encrypt_config(config | {"broker_account_id": "synthetic"})
         original = broker_stream.checkpoint_batch
         batches = []
-    
+
         async def checkpoint(session, **kwargs):
             result = await original(session, **kwargs)
             batches.append(result)
@@ -181,17 +181,17 @@ scenario = 'disconnect'
                 elif scenario.startswith("upstream"):
                     sdk.sleep = upstream_message
             return result
-    
+
         def bad_callback(seconds):
             sdk.execDetailsEvent.emit(None, sdk.observed)
             threading.Event().wait(min(seconds, .01))
-    
+
         def upstream_message(seconds):
             assert sdk.connected  # Upstream notification without local socket loss.
             sdk.errorEvent.emit(-1, int(scenario.removeprefix("upstream")), "private provider account", None)
             sdk.errorEvent.emit(-1, 1102, "restored", None)
             threading.Event().wait(min(seconds, .01))
-    
+
         monkeypatch.setattr(broker_stream, "checkpoint_batch", checkpoint)
         task = asyncio.create_task(broker_stream.capture_observations(
             user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1))
@@ -243,7 +243,7 @@ scenario = 'disconnect'
                 elif scenario in {"revoke", "cancel", "disconnect", "startup_cancel", "cleanup_failure"}:
 >                   assert "commission" not in kinds and row.checkpoint["status"] == "failed"
 E                   AssertionError: assert ('commission' not in ['execution', 'balance_snapshot'] and 'running' == 'failed'
-E                     
+E
 E                     - failed
 E                     + running)
 
@@ -258,12 +258,12 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7dddd86a2030>
     async def test_capacity_and_corrupt_boundary_do_not_invent_period_pnl(db_session, monkeypatch):
         from src.execution import valuation
         from src.execution.reporting import collect_execution_period
-    
+
 >       ids, _, _ = await owned(db_session)
                     ^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/valuation_snapshots_test.py:233: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/valuation_snapshots_test.py:233:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 tests/integration/simulator_sales_test.py:24: in owned
     await confirmation(session, ids, buy)
 tests/integration/execution_test.py:97: in confirmation
@@ -280,13 +280,13 @@ src/execution/numeric.py:20: in asynchronous
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 src/execution/risk.py:131: in enforce_account_risk
     await breach("CLOCK_REGRESSION")
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 reason = 'CLOCK_REGRESSION'
 
     async def breach(reason):
         from src.execution.service import halt
-    
+
         await halt(session, user_id=account.user_id, account_id=account.id, reason=reason)
 >       raise RiskDenied(reason)
 E       src.execution.risk.RiskDenied: CLOCK_REGRESSION

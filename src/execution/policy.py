@@ -69,10 +69,14 @@ def preflight(account, instrument, quantity, price, side: str, now: datetime, *,
     if side not in {"buy", "sell"}:
         raise PolicyDenied("UNSUPPORTED_SIDE")
     if side == "sell" and not (
-        account.mandate.get("fixture") is True and (
+        account.mandate.get("fixture") is True
+        and (
             account.mandate.get("manual_sales") is True
-            or (mandate_spec is not None and mandate_spec.strategy == "price_band_fixture"
-                and mandate_spec.environment == "simulator")
+            or (
+                mandate_spec is not None
+                and mandate_spec.strategy == "price_band_fixture"
+                and mandate_spec.environment == "simulator"
+            )
         )
     ):
         raise PolicyDenied("SELL_CAPABILITY_UNAVAILABLE")

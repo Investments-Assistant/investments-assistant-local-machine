@@ -27,7 +27,7 @@ expected_status = 'FAILED_BUDGET_OR_RESTART_GATE', expected_exit = 1
         import json
         import uuid
         from pathlib import Path
-    
+
         root = Path(__file__).resolve().parents[2]
         output = root / ".qa" / ("soak-cli-" + uuid.uuid4().hex)
         process = await asyncio.create_subprocess_exec(
@@ -60,7 +60,7 @@ E                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E         RuntimeError: CODE_CHANGED_OBSERVATION_INVALIDATED
 E         ')
 E       assert 'FAILED' == 'FAILED_BUDGE..._RESTART_GATE'
-E         
+E
 E         - FAILED_BUDGET_OR_RESTART_GATE
 E         + FAILED
 

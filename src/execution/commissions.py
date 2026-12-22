@@ -150,18 +150,26 @@ async def record_commission(
             for instrument_id, delta in basis_changes.items():
                 if not delta:
                     continue
-                position = await session.scalar(select(SimulatorPosition).where(
-                    SimulatorPosition.account_id == account_id, SimulatorPosition.instrument_id == instrument_id,
-                ))
+                position = await session.scalar(
+                    select(SimulatorPosition).where(
+                        SimulatorPosition.account_id == account_id,
+                        SimulatorPosition.instrument_id == instrument_id,
+                    )
+                )
                 if position is None:
                     # The pre-revision reconciliation normally proves this exists.
                     account.halted, account.halt_reason = True, "COMMISSION_RECONCILIATION_REQUIRED"
                     state = "reconciliation_required"
                     break
                 position.cost_basis += delta
-            fills = (await session.scalars(select(ExecutionEvent).where(
-                ExecutionEvent.order_id == order_id, ExecutionEvent.kind == "fill",
-            ))).all()
+            fills = (
+                await session.scalars(
+                    select(ExecutionEvent).where(
+                        ExecutionEvent.order_id == order_id,
+                        ExecutionEvent.kind == "fill",
+                    )
+                )
+            ).all()
             reservation = (order.approval or {}).get("reserved_base")
             if reservation is None or any("principal_base" not in event.payload for event in fills):
                 account.halted, account.halt_reason = True, "COMMISSION_RECONCILIATION_REQUIRED"

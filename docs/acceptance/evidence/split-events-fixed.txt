@@ -19,7 +19,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x78e09b2c70
     async def test_split_retains_operator_halt_and_period_report_provenance(db_session):
         from src.scheduler.reporter import _fallback_report
         from src.execution.reporting import collect_execution_period
-    
+
         ids, account, _ = await owned(db_session)
         account.halted = True
         account.halt_reason = "OPERATOR_HALT"
@@ -35,8 +35,8 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x78e09b2c70
 >       rendered = _fallback_report({"simulator_execution_period": report})
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/split_events_test.py:114: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/split_events_test.py:114:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 context = {'simulator_execution_period': {'accounts': [{'account_id': 'f159681a-403b-42be-87a3-bfa685864eea', 'attributed_fees':... False, 'as_of': '2026-10-03T11:09:37.034480+00:00', 'collection_started_at': '2026-10-03T11:09:37.024506+00:00', ...}}
 

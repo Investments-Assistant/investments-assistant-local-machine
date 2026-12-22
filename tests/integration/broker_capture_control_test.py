@@ -108,13 +108,18 @@ async def test_explicit_stop_scope_slot_and_shutdown(db_session, monkeypatch):
         await manager.shutdown()
 
 
-@pytest.mark.parametrize("payload", [
-    {}, {"confirm_broker_read": False}, {"confirm_broker_read": True, "duration_seconds": True},
-    {"confirm_broker_read": 1},
-    {"confirm_broker_read": True, "duration_seconds": 481},
-    {"confirm_broker_read": True, "duration_seconds": "60"},
-    {"confirm_broker_read": True, "automatic_restart": True},
-])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"confirm_broker_read": False},
+        {"confirm_broker_read": True, "duration_seconds": True},
+        {"confirm_broker_read": 1},
+        {"confirm_broker_read": True, "duration_seconds": 481},
+        {"confirm_broker_read": True, "duration_seconds": "60"},
+        {"confirm_broker_read": True, "automatic_restart": True},
+    ],
+)
 def test_capture_requires_explicit_confirmation_and_bounded_duration(payload):
     with pytest.raises(ValidationError):
         CaptureInput(**payload)

@@ -28,9 +28,10 @@ async def monitoring_users(name: str) -> list[str]:
             .where(
                 User.is_active.is_(True),
                 cast(User.preferences, JSONB).contains({"monitoring_enabled": True}),
-                or_(JobLease.id.is_(None),
-                    (JobLease.next_due <= func.clock_timestamp())
-                    & (JobLease.lease_until <= func.clock_timestamp())),
+                or_(
+                    JobLease.id.is_(None),
+                    (JobLease.next_due <= func.clock_timestamp()) & (JobLease.lease_until <= func.clock_timestamp()),
+                ),
             )
             .order_by(JobLease.next_due.asc().nullsfirst(), User.id)
             .limit(MAX_MONITORING_BATCH)
@@ -43,9 +44,7 @@ async def run_scoped(user_id: str, name: str, callback, *, interval_seconds=3600
         await session.execute(text("SET LOCAL statement_timeout = '5s'"))
         await session.execute(text("SET LOCAL lock_timeout = '2s'"))
         # Selection can precede dispatch by other users' bounded work. Recheck consent.
-        preferences = await session.scalar(
-            select(User.preferences).where(User.id == user_id, User.is_active.is_(True))
-        )
+        preferences = await session.scalar(select(User.preferences).where(User.id == user_id, User.is_active.is_(True)))
         if not isinstance(preferences, dict) or preferences.get("monitoring_enabled") is not True:
             return {"status": "monitoring_disabled"}
         lease = await acquire(session, user_id=user_id, name=name, lease_seconds=180)

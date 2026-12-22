@@ -50,8 +50,14 @@ async def require_owned_quantity(session, account, instrument_id, quantity, *, a
     result = await reconcile_account(session, account)
     if result["status"] != "consistent" or result.get("allocation_inventory") is None:
         raise PolicyDenied("SALE_INVENTORY_UNVERIFIED")
-    available = next((Decimal(row["available_quantity"]) for row in result["allocation_inventory"]
-                      if row["allocation_id"] == allocation_id and row["instrument_id"] == instrument_id), Decimal(0))
+    available = next(
+        (
+            Decimal(row["available_quantity"])
+            for row in result["allocation_inventory"]
+            if row["allocation_id"] == allocation_id and row["instrument_id"] == instrument_id
+        ),
+        Decimal(0),
+    )
     if quantity > available:
         raise PolicyDenied("INSUFFICIENT_OWNED_QUANTITY")
 
@@ -280,7 +286,10 @@ async def record_fill(
         from src.execution.reconciliation import reconcile_account
 
         before, before_ledger = await reconcile_account(
-            session, account, _include_ledger=True, _pending_fees_for_fill=True,
+            session,
+            account,
+            _include_ledger=True,
+            _pending_fees_for_fill=True,
         )
         pending_only = before.get("unknown_reasons") == ["COMMISSION_AWAITING_EXECUTION"]
         if before["status"] != "consistent" and not (pending_only and before["discrepancy_count"] == 0):
@@ -318,7 +327,10 @@ async def record_fill(
         )
         if position is None:
             position = SimulatorPosition(
-                account_id=account_id, instrument_id=order.instrument_id, quantity=0, cost_basis=0,
+                account_id=account_id,
+                instrument_id=order.instrument_id,
+                quantity=0,
+                cost_basis=0,
             )
             session.add(position)
         position.quantity += quantity
@@ -331,7 +343,10 @@ async def record_fill(
     await session.flush()
     if order.side == "sell":
         _, after_ledger = await reconcile_account(
-            session, account, _include_ledger=True, _pending_fees_for_fill=True,
+            session,
+            account,
+            _include_ledger=True,
+            _pending_fees_for_fill=True,
         )
         if before_ledger is None or after_ledger is None:
             account.halted, account.halt_reason = True, "FILL_RECONCILIATION_DISCREPANCY"
@@ -340,16 +355,31 @@ async def record_fill(
             return {"order_id": order_id, "status": "reconciliation_required", "filled": str(order.filled)}
         account.cash += after_ledger.cash - before_ledger.cash
         account.realized_pnl += after_ledger.realized_pnl - before_ledger.realized_pnl
-        position = await session.scalar(select(SimulatorPosition).where(
-            SimulatorPosition.account_id == account_id, SimulatorPosition.instrument_id == order.instrument_id,
-        ))
+        position = await session.scalar(
+            select(SimulatorPosition).where(
+                SimulatorPosition.account_id == account_id,
+                SimulatorPosition.instrument_id == order.instrument_id,
+            )
+        )
         # Materialized positions aggregate allocations; replay retains ownership.
         # Apply only the verified instrument delta, including mandate-owned sales.
         for field in ("quantity", "cost_basis"):
-            previous = sum((getattr(balance, field) for (_, instrument_id), balance
-                            in before_ledger.positions.items() if instrument_id == order.instrument_id), Decimal(0))
-            current = sum((getattr(balance, field) for (_, instrument_id), balance
-                           in after_ledger.positions.items() if instrument_id == order.instrument_id), Decimal(0))
+            previous = sum(
+                (
+                    getattr(balance, field)
+                    for (_, instrument_id), balance in before_ledger.positions.items()
+                    if instrument_id == order.instrument_id
+                ),
+                Decimal(0),
+            )
+            current = sum(
+                (
+                    getattr(balance, field)
+                    for (_, instrument_id), balance in after_ledger.positions.items()
+                    if instrument_id == order.instrument_id
+                ),
+                Decimal(0),
+            )
             setattr(position, field, getattr(position, field) + current - previous)
         await session.flush()
     fill_event.payload = dict(payload, accounting_status="applied")

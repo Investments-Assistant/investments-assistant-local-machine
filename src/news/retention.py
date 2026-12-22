@@ -30,7 +30,9 @@ def policy_expired():
     """Only valid elapsed policies authorize an expired-content cleanup preview."""
     days, reviewed, due, retention_due = policy_deadlines()
     return and_(
-        days >= 1, days <= 36525, due > reviewed,
+        days >= 1,
+        days <= 36525,
+        due > reviewed,
         or_(due <= func.clock_timestamp(), retention_due <= func.clock_timestamp()),
     )
 

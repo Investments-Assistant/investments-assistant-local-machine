@@ -55,9 +55,7 @@ async def main():
     qa = ROOT / ".qa"
     socket = qa / "socket"
     work = qa / ("recovery-" + args.target)
-    source = await asyncpg.connect(
-        database=args.source, host=str(socket), port=55439, command_timeout=10
-    )
+    source = await asyncpg.connect(database=args.source, host=str(socket), port=55439, command_timeout=10)
     owner, account = str(uuid.uuid4()), str(uuid.uuid4())
     seeded = False
     try:
@@ -99,10 +97,7 @@ async def main():
         from weasyprint import HTML
 
         HTML(
-            string=(
-                "<h1>Synthetic recovery report</h1>"
-                "<p>No broker connection or real financial data.</p>"
-            )
+            string=("<h1>Synthetic recovery report</h1><p>No broker connection or real financial data.</p>")
         ).write_pdf(original / "report.pdf")
         (original / "settings.json").write_text(
             json.dumps(
@@ -120,10 +115,7 @@ async def main():
             "settings.json": original / "settings.json",
             "model.gguf": model,
         }
-        manifest = {
-            name: {"sha256": digest(path), "size": path.stat().st_size}
-            for name, path in files.items()
-        }
+        manifest = {name: {"sha256": digest(path), "size": path.stat().st_size} for name, path in files.items()}
         archive = work / "filesystem.tar"
         descriptor = os.open(archive, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         with (
@@ -135,9 +127,7 @@ async def main():
         restored.mkdir(mode=0o700)
         with tarfile.open(archive, "r") as backup:
             members = backup.getmembers()
-            if {member.name for member in members} != set(manifest) or len(members) != len(
-                manifest
-            ):
+            if {member.name for member in members} != set(manifest) or len(members) != len(manifest):
                 raise RuntimeError("Unexpected archive members")
             for member in members:
                 if not member.isfile() or member.size != manifest[member.name]["size"]:
@@ -169,9 +159,7 @@ async def main():
         ]
         with (work / "database.log").open("w") as log:
             subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=180)
-        target = await asyncpg.connect(
-            database=args.target, host=str(socket), port=55439, command_timeout=10
-        )
+        target = await asyncpg.connect(database=args.target, host=str(socket), port=55439, command_timeout=10)
         try:
             restored_cipher = await target.fetchval(
                 "SELECT config_encrypted FROM broker_accounts WHERE id=$1 AND user_id=$2",
@@ -186,9 +174,7 @@ async def main():
                 pass
             else:
                 raise RuntimeError("Wrong key unexpectedly decrypted the fixture")
-            assert not await target.fetchval(
-                "SELECT is_active FROM broker_accounts WHERE id=$1", account
-            )
+            assert not await target.fetchval("SELECT is_active FROM broker_accounts WHERE id=$1", account)
         finally:
             await target.close()
         benchmark = work / "model.json"
@@ -230,16 +216,12 @@ async def main():
             "production_data": False,
             "broker_connections": 0,
             "external_orders": 0,
-            "limitations": [
-                "Synthetic local recovery; off-host backup and production deployment not tested."
-            ],
+            "limitations": ["Synthetic local recovery; off-host backup and production deployment not tested."],
         }
     finally:
         if seeded:
             async with source.transaction():
-                await source.execute(
-                    "DELETE FROM broker_accounts WHERE id=$1 AND user_id=$2", account, owner
-                )
+                await source.execute("DELETE FROM broker_accounts WHERE id=$1 AND user_id=$2", account, owner)
                 await source.execute("DELETE FROM users WHERE id=$1", owner)
         await source.close()
     if args.bundle_dir:

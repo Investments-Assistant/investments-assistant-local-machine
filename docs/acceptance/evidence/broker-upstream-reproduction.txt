@@ -22,7 +22,7 @@ code = 1100
             first = window.drain()
 >           assert first["status"] == "partial"
 E           AssertionError: assert 'observed' == 'partial'
-E             
+E
 E             - partial
 E             + observed
 
@@ -40,7 +40,7 @@ code = 1101
             first = window.drain()
 >           assert first["status"] == "partial"
 E           AssertionError: assert 'observed' == 'partial'
-E             
+E
 E             - partial
 E             + observed
 
@@ -58,7 +58,7 @@ code = 1102
             first = window.drain()
 >           assert first["status"] == "partial"
 E           AssertionError: assert 'observed' == 'partial'
-E             
+E
 E             - partial
 E             + observed
 
@@ -76,7 +76,7 @@ code = 1300
             first = window.drain()
 >           assert first["status"] == "partial"
 E           AssertionError: assert 'observed' == 'partial'
-E             
+E
 E             - partial
 E             + observed
 

@@ -28,9 +28,14 @@ async def main():
             await session.execute(text("SET LOCAL statement_timeout = '5s'"))
             # All owners, including quarantined legacy reports, retain files.
             # Fetch no HTML, titles, account identifiers, or financial evidence.
-            references = list(await session.scalars(
-                select(Report.pdf_path).where(Report.pdf_path.is_not(None)).order_by(Report.id).limit(args.limit + 1)
-            ))
+            references = list(
+                await session.scalars(
+                    select(Report.pdf_path)
+                    .where(Report.pdf_path.is_not(None))
+                    .order_by(Report.id)
+                    .limit(args.limit + 1)
+                )
+            )
         result = inventory_reports(
             Path(settings.reports_dir), references, reference_limit=args.limit, file_limit=args.limit
         )

@@ -98,11 +98,7 @@ def _extract_body(msg: email.message.Message) -> str:
             payload = part.get_payload(decode=True)
             if payload is None:
                 continue
-            text = (
-                payload.decode(charset, errors="replace")
-                if isinstance(payload, bytes)
-                else str(payload)
-            )
+            text = payload.decode(charset, errors="replace") if isinstance(payload, bytes) else str(payload)
             if ct == "text/plain":
                 plain.append(text)
             elif ct == "text/html":
@@ -111,11 +107,7 @@ def _extract_body(msg: email.message.Message) -> str:
         payload = msg.get_payload(decode=True)
         charset = msg.get_content_charset() or "utf-8"
         if payload:
-            text = (
-                payload.decode(charset, errors="replace")
-                if isinstance(payload, bytes)
-                else str(payload)
-            )
+            text = payload.decode(charset, errors="replace") if isinstance(payload, bytes) else str(payload)
             ct = msg.get_content_type()
             if ct == "text/html":
                 html.append(_strip_html(text))
@@ -135,9 +127,7 @@ def _imap_connect() -> imaplib.IMAP4_SSL | None:
         logger.debug("Newsletter IMAP credentials not configured — skipping")
         return None
     try:
-        conn = imaplib.IMAP4_SSL(
-            settings.newsletter_imap_server, settings.newsletter_imap_port, timeout=10
-        )
+        conn = imaplib.IMAP4_SSL(settings.newsletter_imap_server, settings.newsletter_imap_port, timeout=10)
         conn.login(settings.newsletter_email_user, settings.newsletter_email_password)
         return conn
     except Exception as exc:
@@ -195,7 +185,10 @@ async def read_and_ingest_newsletters(since_days: int = 8) -> dict:
         if newsletter_identity(settings) != identity or current.fingerprint != policy.fingerprint:
             raise PolicyDenied("SOURCE_POLICY_CHANGED_DURING_FETCH")
         inserted = await ingest_articles(
-            articles, owner_user_id=owner, source_policy=policy, source_identity=identity,
+            articles,
+            owner_user_id=owner,
+            source_policy=policy,
+            source_identity=identity,
         )
     except PolicyDenied as exc:
         return {"fetched": len(articles), "inserted": 0, "status": "blocked", "reason": exc.code}

@@ -43,9 +43,7 @@ class TestIngestArticles:
         # Arrange
         mock_execute_result = MagicMock()
         mock_execute_result.scalars.return_value.all.return_value = [MagicMock(), MagicMock()]
-        mock_async_session_factory.return_value.execute = AsyncMock(
-            return_value=mock_execute_result
-        )
+        mock_async_session_factory.return_value.execute = AsyncMock(return_value=mock_execute_result)
 
         articles = [_make_article("https://a.com/1"), _make_article("https://a.com/2")]
 

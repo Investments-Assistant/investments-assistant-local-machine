@@ -24,11 +24,7 @@ async def evidence(turn_id: str, request: Request):
                 ChatMessage.role == "assistant",
             )
         )
-        if (
-            message is None
-            or not isinstance(message.tool_calls, dict)
-            or message.tool_calls.get("schema") != 1
-        ):
+        if message is None or not isinstance(message.tool_calls, dict) or message.tool_calls.get("schema") != 1:
             raise HTTPException(404, "Chat evidence not found")
         return JSONResponse(
             message.tool_calls,

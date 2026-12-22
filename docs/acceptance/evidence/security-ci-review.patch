@@ -8,13 +8,13 @@ index 11ba806..ad1a6c3 100644
      runs-on: ubuntu-latest
 -    env:
 -      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
- 
+
      steps:
        - name: Checkout code
 @@ -63,20 +61,4 @@ jobs:
            name: junit-unit
            path: junit-unit.xml
- 
+
 -      - name: SonarCloud Scan
 -        if: env.SONAR_TOKEN != ''
 -        uses: SonarSource/sonarqube-scan-action@v6.0.0
@@ -40,7 +40,7 @@ index 54361d4..2f62e43 100644
 @@ -93,27 +93,4 @@ jobs:
            name: junit-integration
            path: junit-integration.xml
- 
+
 -      - name: Require SonarCloud authorization
 -        env:
 -          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -73,7 +73,7 @@ index e6c2a3e..7b54834 100644
 @@ -21,7 +21,7 @@ jobs:
      uses: ./.github/workflows/integration-tests.yml
      secrets: inherit
- 
+
 -  # ── Step 3: Merge coverage reports and final SonarCloud gate ──────────────
 +  # ── Step 3: Combined coverage and the single mandatory SonarCloud gate ──────────────
    sonar-quality-gate:
@@ -82,7 +82,7 @@ index e6c2a3e..7b54834 100644
 @@ -99,6 +99,18 @@ jobs:
              --junitxml=junit-e2e.xml \
              -v
- 
+
 +      - name: Download measured browser-server coverage
 +        uses: actions/download-artifact@v4
 +        with:
@@ -101,7 +101,7 @@ index e6c2a3e..7b54834 100644
 @@ -113,8 +125,14 @@ jobs:
            name: junit-e2e
            path: junit-e2e.xml
- 
+
 +      - name: Require SonarCloud authorization
 +        run: |
 +          if [ -z "$SONAR_TOKEN" ]; then
@@ -116,7 +116,7 @@ index e6c2a3e..7b54834 100644
            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 @@ -125,7 +143,6 @@ jobs:
              -Dsonar.python.xunit.reportPath=junit-e2e.xml
- 
+
        - name: SonarCloud Quality Gate check
 -        if: env.SONAR_TOKEN != ''
          uses: sonarsource/sonarqube-quality-gate-action@master
@@ -163,7 +163,7 @@ index d3b2b96..6b5e94e 100644
 --- a/poetry.lock
 +++ b/poetry.lock
 @@ -26,132 +26,173 @@ files = [
- 
+
  [[package]]
  name = "aiohttp"
 -version = "3.13.5"
@@ -456,7 +456,7 @@ index d3b2b96..6b5e94e 100644
 +    {file = "aiohttp-3.14.5-py3-none-any.whl", hash = "sha256:efc21a454892828368b11c2c780de0ff8bc991f73f6b99c6b66e56205470929b"},
 +    {file = "aiohttp-3.14.5.tar.gz", hash = "sha256:5558a7f5a05af9ecf744af91e5baefc436f93c9333e656c27ec253f9a6bbe178"},
  ]
- 
+
  [package.dependencies]
 @@ -159,12 +200,13 @@ aiohappyeyeballs = ">=2.5.0"
  aiosignal = ">=1.4.0"
@@ -468,15 +468,15 @@ index d3b2b96..6b5e94e 100644
 -yarl = ">=1.17.0,<2.0"
 +typing_extensions = {version = ">=4.4", markers = "python_version < \"3.13\""}
 +yarl = ">=1.25.1,<2.0"
- 
+
  [package.extras]
 -speedups = ["Brotli (>=1.2) ; platform_python_implementation == \"CPython\"", "aiodns (>=3.3.0)", "backports.zstd ; platform_python_implementation == \"CPython\" and python_version < \"3.14\"", "brotlicffi (>=1.2) ; platform_python_implementation != \"CPython\""]
 +speedups = ["Brotli (>=1.2) ; platform_python_implementation == \"CPython\" and sys_platform != \"android\" and sys_platform != \"ios\"", "aiodns (>=3.3.0) ; sys_platform != \"android\" and sys_platform != \"ios\"", "backports.zstd ; platform_python_implementation == \"CPython\" and python_version < \"3.14\" and sys_platform != \"android\" and sys_platform != \"ios\"", "brotlicffi (>=1.2) ; platform_python_implementation != \"CPython\""]
- 
+
  [[package]]
  name = "aiosignal"
 @@ -1018,75 +1060,78 @@ toml = ["tomli ; python_full_version <= \"3.11.0a6\""]
- 
+
  [[package]]
  name = "cryptography"
 -version = "46.0.7"
@@ -596,11 +596,11 @@ index d3b2b96..6b5e94e 100644
 +    {file = "cryptography-50.0.2-pp311-pypy311_pp80-win_amd64.whl", hash = "sha256:7b75de3c8b3be1cdb1052747c929440c3eea46c1bc2cb8a6e3a48388e9b7b452"},
 +    {file = "cryptography-50.0.2.tar.gz", hash = "sha256:7b46165bb56eb4704e2eaaf86f3c940d19154535d9b0ca7d6d590b04060e00d5"},
  ]
- 
+
  [package.dependencies]
 -cffi = {version = ">=2.0.0", markers = "python_full_version >= \"3.9.0\" and platform_python_implementation != \"PyPy\""}
 +cffi = {version = ">=2.0.0", markers = "platform_python_implementation != \"PyPy\""}
- 
+
  [package.extras]
 -docs = ["sphinx (>=5.3.0)", "sphinx-inline-tabs", "sphinx-rtd-theme (>=3.0.0)"]
 -docstest = ["pyenchant (>=3)", "readme-renderer (>=30.0)", "sphinxcontrib-spelling (>=7.3.1)"]
@@ -610,11 +610,11 @@ index d3b2b96..6b5e94e 100644
  ssh = ["bcrypt (>=3.1.5)"]
 -test = ["certifi (>=2024)", "cryptography-vectors (==46.0.7)", "pretend (>=0.7)", "pytest (>=7.4.0)", "pytest-benchmark (>=4.0)", "pytest-cov (>=2.10.1)", "pytest-xdist (>=3.5.0)"]
 -test-randomorder = ["pytest-randomly"]
- 
+
  [[package]]
  name = "cssselect2"
 @@ -1862,18 +1907,18 @@ nest-asyncio = "*"
- 
+
  [[package]]
  name = "idna"
 -version = "3.11"
@@ -630,15 +630,15 @@ index d3b2b96..6b5e94e 100644
 +    {file = "idna-3.20-py3-none-any.whl", hash = "sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c"},
 +    {file = "idna-3.20.tar.gz", hash = "sha256:a7db850025b95ded1eae8a46181a1a6c56c92c96f0e2b005d9ff8dc0210cab44"},
  ]
- 
+
  [package.extras]
 -all = ["flake8 (>=7.1.1)", "mypy (>=1.11.2)", "pytest (>=8.3.2)", "ruff (>=0.6.2)"]
 +all = ["coverage (>=7.10.0)", "hypothesis (>=6.141.1)", "mypy (>=1.11.2)", "pytest (>=8.3.2)", "ruff (>=0.16.0)", "ty (>=0.0.37)"]
- 
+
  [[package]]
  name = "iniconfig"
 @@ -2377,22 +2422,22 @@ htmlsoup = ["BeautifulSoup4"]
- 
+
  [[package]]
  name = "mako"
 -version = "1.3.11"
@@ -654,20 +654,20 @@ index d3b2b96..6b5e94e 100644
 +    {file = "mako-1.4.3-py3-none-any.whl", hash = "sha256:723296007c870bfd6b3f0c3230dba7198096e5269297ebf5e4eff9e7ffa39d4f"},
 +    {file = "mako-1.4.3.tar.gz", hash = "sha256:cd6537fe88d5fec315c55c2f8529bc4ce7a9a352ad7db3eeaa6a66e2dd4ec37a"},
  ]
- 
+
  [package.dependencies]
 -MarkupSafe = ">=0.9.2"
 +MarkupSafe = ">=2.0"
- 
+
  [package.extras]
  babel = ["Babel"]
 -lingua = ["lingua"]
 +lingua = ["lingua (>=4.16)"]
  testing = ["pytest"]
- 
+
  [[package]]
 @@ -2538,29 +2583,38 @@ test = ["flake8", "nbdime", "nbval", "notebook", "pytest"]
- 
+
  [[package]]
  name = "mcp"
 -version = "1.27.0"
@@ -683,7 +683,7 @@ index d3b2b96..6b5e94e 100644
 +    {file = "mcp-1.30.0-py3-none-any.whl", hash = "sha256:666edb5009503e1047c9d60346a756f94b261f05cc2625f23d41c728ffc484d0"},
 +    {file = "mcp-1.30.0.tar.gz", hash = "sha256:445414625fce5c295faa505bb11bacece661ab6f4028d57c935db57820b7a3e4"},
  ]
- 
+
  [package.dependencies]
  anyio = ">=4.5"
 -httpx = ">=0.27.1"
@@ -713,7 +713,7 @@ index d3b2b96..6b5e94e 100644
  typing-inspection = ">=0.4.1"
  uvicorn = {version = ">=0.31.1", markers = "sys_platform != \"emscripten\""}
 @@ -2656,158 +2710,183 @@ files = [
- 
+
  [[package]]
  name = "multidict"
 -version = "6.7.1"
@@ -1042,10 +1042,10 @@ index d3b2b96..6b5e94e 100644
 +    {file = "multidict-7.1.0-py3-none-any.whl", hash = "sha256:d9ef29cfd98e17085b4f91bba8fa1570bec6787d5c52ce653ed33a58785585d0"},
 +    {file = "multidict-7.1.0.tar.gz", hash = "sha256:61a4e5d81b8d4e4ad61964b230129e7a2b914793d96289029078fc9009f074ec"},
  ]
- 
+
  [[package]]
 @@ -3187,103 +3266,99 @@ ptyprocess = ">=0.5"
- 
+
  [[package]]
  name = "pillow"
 -version = "12.2.0"
@@ -1234,7 +1234,7 @@ index d3b2b96..6b5e94e 100644
 +    {file = "pillow-12.3.0-pp311-pypy311_pp73-win_amd64.whl", hash = "sha256:04f01d28a6aaff387bf842a13be313df23ba0597a44f1a976c9feb3c6ff4711a"},
 +    {file = "pillow-12.3.0.tar.gz", hash = "sha256:3b8182a766685eaa002637e28b4ec8d6b18819a0c71f579bf0dbaa5830297cce"},
  ]
- 
+
  [package.extras]
 @@ -3291,7 +3366,7 @@ docs = ["furo", "olefile", "sphinx (>=8.2)", "sphinx-autobuild", "sphinx-copybut
  fpx = ["olefile"]
@@ -1243,10 +1243,10 @@ index d3b2b96..6b5e94e 100644
 -tests = ["check-manifest", "coverage (>=7.4.2)", "defusedxml", "markdown2", "olefile", "packaging", "pyroma (>=5)", "pytest", "pytest-cov", "pytest-timeout", "pytest-xdist", "trove-classifiers (>=2024.10.12)"]
 +tests = ["coverage (>=7.4.2)", "defusedxml", "markdown2", "olefile", "packaging", "pytest", "pytest-cov", "pytest-timeout", "pytest-xdist", "setuptools", "trove-classifiers (>=2024.10.12)"]
  xmp = ["defusedxml"]
- 
+
  [[package]]
 @@ -3794,14 +3869,14 @@ typing-extensions = ">=4.14.1"
- 
+
  [[package]]
  name = "pydantic-settings"
 -version = "2.13.1"
@@ -1261,11 +1261,11 @@ index d3b2b96..6b5e94e 100644
 +    {file = "pydantic_settings-2.15.0-py3-none-any.whl", hash = "sha256:0ba092c291c94baceb5eff768aa0d56400a457585bc0175925a5a5510303da42"},
 +    {file = "pydantic_settings-2.15.0.tar.gz", hash = "sha256:694b793e84f766ba76a90ebdefc01d0a9a045dab0382bee70393da93712ad117"},
  ]
- 
+
  [package.dependencies]
 @@ -3810,7 +3885,7 @@ python-dotenv = ">=0.21.0"
  typing-inspection = ">=0.4.0"
- 
+
  [package.extras]
 -aws-secrets-manager = ["boto3 (>=1.35.0)", "boto3-stubs[secretsmanager]"]
 +aws-secrets-manager = ["boto3 (>=1.35.0)"]
@@ -1273,7 +1273,7 @@ index d3b2b96..6b5e94e 100644
  gcp-secret-manager = ["google-cloud-secret-manager (>=2.23.1)"]
  toml = ["tomli (>=2.0.1)"]
 @@ -3867,14 +3942,14 @@ windows-terminal = ["colorama (>=0.4.6)"]
- 
+
  [[package]]
  name = "pyjwt"
 -version = "2.12.1"
@@ -1288,20 +1288,20 @@ index d3b2b96..6b5e94e 100644
 +    {file = "pyjwt-2.15.1-py3-none-any.whl", hash = "sha256:42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193"},
 +    {file = "pyjwt-2.15.1.tar.gz", hash = "sha256:4f259e80cdfb6b3fc18a7de51fd1ef9ec79652f25019bae68975ca2468a34df8"},
  ]
- 
+
  [package.dependencies]
 @@ -3882,9 +3957,6 @@ cryptography = {version = ">=3.4.0", optional = true, markers = "extra == \"cryp
- 
+
  [package.extras]
  crypto = ["cryptography (>=3.4.0)"]
 -dev = ["coverage[toml] (==7.10.7)", "cryptography (>=3.4.0)", "pre-commit", "pytest (>=8.4.2,<9.0.0)", "sphinx", "sphinx-rtd-theme", "zope.interface"]
 -docs = ["sphinx", "sphinx-rtd-theme", "zope.interface"]
 -tests = ["coverage[toml] (==7.10.7)", "pytest (>=8.4.2,<9.0.0)"]
- 
+
  [[package]]
  name = "pyluach"
 @@ -4032,14 +4104,14 @@ cli = ["click (>=5.0)"]
- 
+
  [[package]]
  name = "python-multipart"
 -version = "0.0.26"
@@ -1316,10 +1316,10 @@ index d3b2b96..6b5e94e 100644
 +    {file = "python_multipart-0.0.32-py3-none-any.whl", hash = "sha256:ff6d3f776f16878c894e52e107296ffc890e913c611b1a4ec6c44e2821fe2e23"},
 +    {file = "python_multipart-0.0.32.tar.gz", hash = "sha256:be54b7f3fa167bb83e4fcd936b887b708f4e57fe75911c02aebf53efaf8d938e"},
  ]
- 
+
  [[package]]
 @@ -4635,14 +4707,14 @@ files = [
- 
+
  [[package]]
  name = "soupsieve"
 -version = "2.8.3"
@@ -1335,10 +1335,10 @@ index d3b2b96..6b5e94e 100644
 +    {file = "soupsieve-3.0.1-py3-none-any.whl", hash = "sha256:dd1d6bd1ba7cd39866edd704321c11b4df5e7ae98620174a9071a9af3a9c05cd"},
 +    {file = "soupsieve-3.0.1.tar.gz", hash = "sha256:713d5c69f90ef84deffec0b9c6244796575e3c9fc9081cefb96091ce1200a308"},
  ]
- 
+
  [[package]]
 @@ -4804,22 +4876,22 @@ tests = ["cython", "littleutils", "pygments", "pytest", "typeguard"]
- 
+
  [[package]]
  name = "starlette"
 -version = "1.0.0"
@@ -1353,20 +1353,20 @@ index d3b2b96..6b5e94e 100644
 +    {file = "starlette-1.7.0-py3-none-any.whl", hash = "sha256:67f8e99895493dd2911a03f11314af6ceebeae4e704bb9f43dfc6a9db151c93e"},
 +    {file = "starlette-1.7.0.tar.gz", hash = "sha256:c79f74ea63cff761804fbbfb182f1e0b440c2d07b164d24700c5a1bab5d6ff5d"},
  ]
- 
+
  [package.dependencies]
 -anyio = ">=3.6.2,<5"
 +anyio = ">=4.0.0,<5"
  typing-extensions = {version = ">=4.10.0", markers = "python_version < \"3.13\""}
- 
+
  [package.extras]
 -full = ["httpx (>=0.27.0,<0.29.0)", "itsdangerous", "jinja2", "python-multipart (>=0.0.18)", "pyyaml"]
 +full = ["httpx (>=0.27.0,<0.29.0)", "httpx2 (>=2.0.0)", "itsdangerous", "jinja2", "opentelemetry-api", "python-multipart (>=0.0.18)", "pyyaml"]
- 
+
  [[package]]
  name = "ta"
 @@ -4888,22 +4960,22 @@ files = [
- 
+
  [[package]]
  name = "tornado"
 -version = "6.5.5"
@@ -1397,10 +1397,10 @@ index d3b2b96..6b5e94e 100644
 +    {file = "tornado-6.5.10-cp39-abi3-win_arm64.whl", hash = "sha256:ce045d3c298fddd30e89a2777f97039d1b641eb9518ac7b26a4721903539c694"},
 +    {file = "tornado-6.5.10.tar.gz", hash = "sha256:a6b1ccd08c04b4a06fb5aeb381be99de5ad1e5375c1785e31d78c880feb57687"},
  ]
- 
+
  [[package]]
 @@ -5224,14 +5296,14 @@ files = [
- 
+
  [[package]]
  name = "weasyprint"
 -version = "68.1"
@@ -1415,10 +1415,10 @@ index d3b2b96..6b5e94e 100644
 +    {file = "weasyprint-70.0-py3-none-any.whl", hash = "sha256:5043e55e38d2a2af2b2b871e869697b1f65dad5f8b4a3677961d04ceacf9c5fe"},
 +    {file = "weasyprint-70.0.tar.gz", hash = "sha256:c263abf0e86c747b12af678b67f85f4abbfb97d18a20503031e7ba94e4b8cf8c"},
  ]
- 
+
  [package.dependencies]
 @@ -5333,140 +5405,150 @@ files = [
- 
+
  [[package]]
  name = "yarl"
 -version = "1.23.0"
@@ -1695,7 +1695,7 @@ index d3b2b96..6b5e94e 100644
 +    {file = "yarl-1.25.1-py3-none-any.whl", hash = "sha256:681c758b0490f9e96b78e5fa8e8dc6e648e9185bb6eaebe73183c33ea0c445f3"},
 +    {file = "yarl-1.25.1.tar.gz", hash = "sha256:03dd38de09bc213e9a8b29761eec33ee1d5318dac0e49d8af36e4d27830e23a7"},
  ]
- 
+
  [package.dependencies]
 @@ -5535,4 +5617,4 @@ mcp = ["mcp"]
  [metadata]
@@ -1715,15 +1715,15 @@ index c5a2741..f0bb420 100644
 +cryptography = ">=49.0.0"
  pydantic = ">=2.0.0"
  pydantic-settings = ">=2.0.0"
- 
+
 @@ -39,13 +39,14 @@ llama-cpp-python = ">=0.3.0"
- 
+
  # MCP server — expose tools to Claude Desktop / Claude Code
  #   pip install mcp   (on your laptop, not the Pi)
 -mcp = { version = ">=1.0.0", optional = true }
 +# Retain the supported v1 API until an explicit v2 adapter migration is tested.
 +mcp = { version = ">=1.28.1,<2", optional = true }
- 
+
  # ── Web framework ─────────────────────────────────────────────────────────────
  fastapi = ">=0.115.0"
  uvicorn = { version = ">=0.32.0", extras = ["standard"] }
@@ -1735,20 +1735,20 @@ index c5a2741..f0bb420 100644
  aiofiles = ">=24.1.0"
 @@ -75,7 +76,7 @@ coinbase-advanced-py = ">=1.7.0"
  python-binance = ">=1.0.19"
- 
+
  # ── Report generation ─────────────────────────────────────────────────────────
 -weasyprint = ">=65.0"
 +weasyprint = ">=70.0"
  exchange-calendars = "4.13.2"
- 
+
  [tool.poetry.extras]
 @@ -108,6 +109,7 @@ markers = [
- 
+
  [tool.coverage.run]
  source = ["src"]
 +relative_files = true
  omit = ["src/web/static/*", "tests/*", "*/__pycache__/*"]
- 
+
  [tool.coverage.report]
 diff --git a/src/web/routes.py b/src/web/routes.py
 index db72acd..df8eb98 100644
@@ -1761,7 +1761,7 @@ index db72acd..df8eb98 100644
 -        logger.warning("Readiness database check failed: %s", exc)
 +        logger.warning("Readiness database check failed: %s", type(exc).__name__)
      from src.agent.clients.llama_cpp_client import model_status
- 
+
      checks["model"] = model_status()["loaded"]
 @@ -362,7 +362,7 @@ async def login(request: Request) -> JSONResponse:
                  )
@@ -1779,8 +1779,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not register user: %s", exc)
 +        logger.error("Could not register user: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Account could not be created") from exc
- 
- 
+
+
 @@ -677,7 +677,7 @@ async def list_broker_accounts(request: Request) -> dict:
      except BrokerVaultUnavailable as exc:
          raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -1788,8 +1788,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not list broker accounts: %s", exc)
 +        logger.error("Could not list broker accounts: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Broker account service unavailable") from exc
- 
- 
+
+
 @@ -726,7 +726,7 @@ async def create_broker_account(request: Request) -> dict:
      except HTTPException:
          raise
@@ -1797,8 +1797,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not create broker account: %s", exc)
 +        logger.error("Could not create broker account: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Broker account could not be saved") from exc
- 
- 
+
+
 @@ -785,7 +785,7 @@ async def update_broker_account(account_id: str, request: Request) -> dict:
      except IntegrityError as exc:
          raise HTTPException(status_code=409, detail="Broker account update conflicted") from exc
@@ -1806,8 +1806,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not update broker account %s: %s", account_id, exc)
 +        logger.error("Could not update broker account (%s)", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Broker account could not be updated") from exc
- 
- 
+
+
 @@ -819,7 +819,7 @@ async def deactivate_broker_account(account_id: str, request: Request) -> dict:
      except HTTPException:
          raise
@@ -1815,8 +1815,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not deactivate broker account %s: %s", account_id, exc)
 +        logger.error("Could not deactivate broker account (%s)", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Broker account could not be disabled") from exc
- 
- 
+
+
 @@ -880,7 +880,7 @@ async def portfolio_snapshot(request: Request) -> dict:
      except BrokerVaultUnavailable as exc:
          raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -1824,7 +1824,7 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not load portfolio snapshot: %s", exc)
 +        logger.error("Could not load portfolio snapshot: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Portfolio service unavailable") from exc
- 
+
      positions = [_portfolio_position(position) for position in summary.get("positions", [])]
 @@ -1136,7 +1136,7 @@ async def list_projects(request: Request, search: str = "") -> dict:
      except HTTPException:
@@ -1833,8 +1833,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not list conversation projects: %s", exc)
 +        logger.error("Could not list conversation projects: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Conversation history unavailable") from exc
- 
- 
+
+
 @@ -1167,7 +1167,7 @@ async def list_conversations(
      except HTTPException:
          raise
@@ -1842,8 +1842,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not list conversations: %s", exc)
 +        logger.error("Could not list conversations: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Conversation history unavailable") from exc
- 
- 
+
+
 @@ -1211,7 +1211,7 @@ async def create_project(request: Request) -> dict:
              detail="A project with that name already exists",
          ) from exc
@@ -1851,8 +1851,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not create project: %s", exc)
 +        logger.error("Could not create project: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Project could not be created") from exc
- 
- 
+
+
 @@ -1264,7 +1264,7 @@ async def update_project(project_id: str, request: Request) -> dict:
              detail="A project with that name already exists",
          ) from exc
@@ -1860,8 +1860,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not update project %s: %s", project_id, exc)
 +        logger.error("Could not update project (%s)", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Project could not be updated") from exc
- 
- 
+
+
 @@ -1310,7 +1310,7 @@ async def create_conversation(request: Request) -> dict:
      except HTTPException:
          raise
@@ -1869,8 +1869,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not create conversation: %s", exc)
 +        logger.error("Could not create conversation: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Conversation could not be created") from exc
- 
- 
+
+
 @@ -1370,7 +1370,7 @@ async def get_conversation(conversation_id: str, request: Request) -> dict:
      except HTTPException:
          raise
@@ -1878,8 +1878,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not load conversation %s: %s", conversation_id, exc)
 +        logger.error("Could not load conversation (%s)", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Conversation could not be loaded") from exc
- 
- 
+
+
 @@ -1430,7 +1430,7 @@ async def update_conversation(conversation_id: str, request: Request) -> dict:
      except HTTPException:
          raise
@@ -1887,8 +1887,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not update conversation %s: %s", conversation_id, exc)
 +        logger.error("Could not update conversation (%s)", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Conversation could not be updated") from exc
- 
- 
+
+
 @@ -1470,7 +1470,7 @@ async def delete_conversation(conversation_id: str, request: Request) -> dict:
      except HTTPException:
          raise
@@ -1896,8 +1896,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not delete conversation %s: %s", conversation_id, exc)
 +        logger.error("Could not delete conversation (%s)", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Conversation could not be deleted") from exc
- 
- 
+
+
 @@ -1698,7 +1698,7 @@ async def list_expenses(
      except HTTPException:
          raise
@@ -1905,7 +1905,7 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not load expenses: %s", exc)
 +        logger.error("Could not load expenses: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Expense service unavailable") from exc
- 
+
      has_more = len(rows) > limit
 @@ -1951,7 +1951,7 @@ async def safety_status(request: Request) -> dict:
      except HTTPException:
@@ -1923,8 +1923,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not persist auto-trading kill switch: %s", exc)
 +        logger.error("Could not persist auto-trading kill switch: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Could not persist kill switch") from exc
- 
- 
+
+
 @@ -2170,7 +2170,7 @@ async def create_simulation(request: Request) -> dict:
              payload["trades_sample"] = result.get("trades_sample", [])
              return payload
@@ -1932,8 +1932,8 @@ index db72acd..df8eb98 100644
 -        logger.error("Could not persist simulation: %s", exc)
 +        logger.error("Could not persist simulation: %s", type(exc).__name__)
          raise HTTPException(status_code=503, detail="Simulation could not be saved") from exc
- 
- 
+
+
 @@ -2238,7 +2238,7 @@ async def download_report_pdf(report_id: str, request: Request) -> FileResponse:
              report_path = Path(report.pdf_path).resolve()
              reports_root = Path(settings.reports_dir).resolve()
@@ -1963,7 +1963,7 @@ index ac5e2d4..f3f6ed1 100644
 --- a/tests/unit/web_routes_test.py
 +++ b/tests/unit/web_routes_test.py
 @@ -474,6 +474,11 @@ class TestListReportsEndpoint:
- 
+
  @pytest.mark.unit
  class TestSimulationEndpoints:
 +    @pytest.fixture(autouse=True)

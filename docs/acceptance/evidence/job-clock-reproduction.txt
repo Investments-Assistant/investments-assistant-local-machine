@@ -23,12 +23,12 @@ clock_case = 'backwards'
         # Override only the database clock observation, never OS/DB clock settings.
         observed = row.lease_until - timedelta(seconds=61 if clock_case == "backwards" else 30)
         scalar = db_session.scalar
-    
+
         async def clock(statement, *args, **kwargs):
             if "clock_timestamp()" in str(statement):
                 return observed
             return await scalar(statement, *args, **kwargs)
-    
+
         monkeypatch.setattr(db_session, "scalar", clock)
         if clock_case == "completed_token_replay":
             await complete(db_session, lease_id=lease_id, token=token,
@@ -52,12 +52,12 @@ clock_case = 'completed_token_replay'
         # Override only the database clock observation, never OS/DB clock settings.
         observed = row.lease_until - timedelta(seconds=61 if clock_case == "backwards" else 30)
         scalar = db_session.scalar
-    
+
         async def clock(statement, *args, **kwargs):
             if "clock_timestamp()" in str(statement):
                 return observed
             return await scalar(statement, *args, **kwargs)
-    
+
         monkeypatch.setattr(db_session, "scalar", clock)
         if clock_case == "completed_token_replay":
             await complete(db_session, lease_id=lease_id, token=token,

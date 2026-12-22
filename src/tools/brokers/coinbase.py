@@ -156,9 +156,7 @@ def submit_coinbase_order(
 
 
 @disabled_external_write
-def cancel_coinbase_order(
-    order_id: str, account: BrokerAccountConfig | None = None
-) -> dict:
+def cancel_coinbase_order(order_id: str, account: BrokerAccountConfig | None = None) -> dict:
     if not _configured(account):
         return _not_configured(account)
     try:

@@ -31,8 +31,12 @@ async def observe_heartbeat(user_id):
         await _bounds(session)
         # Freeze active ownership and opt-in for this short database-only observation.
         user = await session.scalar(select(User).where(User.id == user_id).with_for_update(read=True))
-        if (user is None or not user.is_active or not isinstance(user.preferences, dict)
-                or user.preferences.get("monitoring_enabled") is not True):
+        if (
+            user is None
+            or not user.is_active
+            or not isinstance(user.preferences, dict)
+            or user.preferences.get("monitoring_enabled") is not True
+        ):
             return {"status": "monitoring_disabled"}
         lease = await acquire(session, user_id=user_id, name=NAME, lease_seconds=30)
         if lease is None:
@@ -44,17 +48,24 @@ async def observe_heartbeat(user_id):
         gap = delay is not None and delay > GRACE_SECONDS
         if gap:
             await emit(
-                session, user_id=user_id, rule="monitoring_heartbeat_gap",
-                observed_value=f"{delay} seconds overdue", threshold=f"{GRACE_SECONDS} seconds overdue",
+                session,
+                user_id=user_id,
+                rule="monitoring_heartbeat_gap",
+                observed_value=f"{delay} seconds overdue",
+                threshold=f"{GRACE_SECONDS} seconds overdue",
                 message="Monitoring resumed after a missed heartbeat. Review service health and account evidence.",
                 evidence_at=now,
             )
-        outcome = {"status": "gap_observed" if gap else "observed",
-                   "observed_at": now.isoformat(), "overdue_seconds": delay,
-                   "execution": "read_only_no_orders"}
+        outcome = {
+            "status": "gap_observed" if gap else "observed",
+            "observed_at": now.isoformat(),
+            "overdue_seconds": delay,
+            "execution": "read_only_no_orders",
+        }
         # A clock jump or expired lease rolls back the alert too.
-        await complete(session, lease_id=lease[0], token=lease[1],
-                       checkpoint=outcome, interval_seconds=INTERVAL_SECONDS)
+        await complete(
+            session, lease_id=lease[0], token=lease[1], checkpoint=outcome, interval_seconds=INTERVAL_SECONDS
+        )
         return outcome
 
 

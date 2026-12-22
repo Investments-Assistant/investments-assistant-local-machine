@@ -87,6 +87,7 @@ def test_failed_connection_disconnects_and_releases_worker_resources():
         sdk.disconnect = MagicMock(wraps=sdk.disconnect)
         created.append(sdk)
         return sdk
+
     fixture = BrokerAccountConfig(
         "fixture",
         "user",

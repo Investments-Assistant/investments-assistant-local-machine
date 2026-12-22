@@ -19,21 +19,21 @@ integration_engine = <sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x75b8
             ids = await seed(session)
         checked = asyncio.Event()
         worker = None
-    
+
         async def authorize():
             async with factory.begin() as session:
                 scalar = session.scalar
-    
+
                 async def observed(statement, *args, **kwargs):
                     result = await scalar(statement, *args, **kwargs)
                     if "FROM users" in str(statement):
                         checked.set()
                     return result
-    
+
                 session.scalar = observed
                 account = await account_for_user(session, ids[1], ids[0])
                 return account.id
-    
+
         try:
             async with factory.begin() as locker:
                 await locker.scalar(select(SimulatorAccount).where(SimulatorAccount.id == ids[1]).with_for_update())

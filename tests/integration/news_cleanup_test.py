@@ -28,8 +28,9 @@ async def seed(session):
         url = "https://fixture.invalid/" + uuid.uuid4().hex
         data = {"title": "Private fixture text " + suffix, "source": "Fixture", "url": url, "summary": "first version"}
         await ingest_articles([data], db_session=session, source_policy=policy, source_identity=identity)
-        await ingest_articles([dict(data, summary="second version")], db_session=session,
-                              source_policy=policy, source_identity=identity)
+        await ingest_articles(
+            [dict(data, summary="second version")], db_session=session, source_policy=policy, source_identity=identity
+        )
         row = await session.scalar(select(NewsArticle).where(NewsArticle.url == url))
         row.fetched_at = datetime.now(UTC) - timedelta(days=days)
         articles.append(row)
@@ -56,10 +57,15 @@ async def test_cleanup_removes_all_revision_text_preserves_ids_and_prevents_resu
     assert all(r.content_hash and r.available_at for r in revisions)
     assert all(article.summary == "second version" for article in articles[1:])
     assert await db_session.scalar(select(NewsArticle.id).where(NewsArticle.id == row.id, visible_to(None))) is None
-    assert await ingest_articles(
-        [{"title": "Attempted resurrection", "url": row.url, "source": "Fixture", "summary": "new text"}],
-        db_session=db_session, source_policy=policy, source_identity=source,
-    ) == 0
+    assert (
+        await ingest_articles(
+            [{"title": "Attempted resurrection", "url": row.url, "source": "Fixture", "summary": "new text"}],
+            db_session=db_session,
+            source_policy=policy,
+            source_identity=source,
+        )
+        == 0
+    )
     await db_session.refresh(row)
     assert row.title == "Expired news content removed"
     assert (await cleanup.cleanup_plan(db_session, **args))[0]["article_count"] == 0
@@ -104,7 +110,10 @@ async def test_private_cleanup_is_bound_to_one_active_owner(db_session):
     for selected in [owner, other]:
         await ingest_articles(
             [{"title": "Private mailbox fixture", "source": "Fixture", "url": "newsletter://" + "a" * 64}],
-            db_session=db_session, source_policy=policy, source_identity=identity, owner_user_id=selected,
+            db_session=db_session,
+            source_policy=policy,
+            source_identity=identity,
+            owner_user_id=selected,
         )
         row = await db_session.scalar(select(NewsArticle).where(NewsArticle.user_id == selected))
         row.fetched_at = now - timedelta(days=31)
@@ -141,9 +150,16 @@ async def test_operator_command_previews_then_commits_confirmed_cleanup(integrat
         assert plan["status"] == "preview" and plan["article_count"] == 1
         async with factory() as session:
             assert (await session.get(NewsArticle, ids[0])).summary == "second version"
-        monkeypatch.setattr("sys.argv", command + [
-            "--as-of", plan["as_of"], "--confirm-sha256", plan["plan_sha256"],
-        ])
+        monkeypatch.setattr(
+            "sys.argv",
+            command
+            + [
+                "--as-of",
+                plan["as_of"],
+                "--confirm-sha256",
+                plan["plan_sha256"],
+            ],
+        )
         assert await cleanup_news.main() == 0
         assert json.loads(capsys.readouterr().out)["removed_revisions"] == 2
         async with factory() as session:

@@ -246,14 +246,10 @@ def normalise_category(
     category_key = str(category or "").strip().lower().replace(" ", "_")
     subcategory_value = str(subcategory or "").strip().lower()
     if category_key in CATEGORY_TAXONOMY:
-        valid_subcategories = {
-            str(item) for item in CATEGORY_TAXONOMY[category_key]["subcategories"]
-        }
+        valid_subcategories = {str(item) for item in CATEGORY_TAXONOMY[category_key]["subcategories"]}
         if subcategory_value in valid_subcategories:
             return category_key, subcategory_value
-        return category_key, subcategory_value or str(
-            CATEGORY_TAXONOMY[category_key]["subcategories"][0]
-        )
+        return category_key, subcategory_value or str(CATEGORY_TAXONOMY[category_key]["subcategories"][0])
 
     if transaction_type == "refund":
         return "income", "refund"

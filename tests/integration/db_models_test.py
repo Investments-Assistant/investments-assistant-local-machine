@@ -25,9 +25,7 @@ class TestChatMessageModel:
         db_session.add(msg)
         await db_session.flush()
 
-        result = await db_session.execute(
-            select(ChatMessage).where(ChatMessage.session_id == "sess-1")
-        )
+        result = await db_session.execute(select(ChatMessage).where(ChatMessage.session_id == "sess-1"))
         rows = result.scalars().all()
 
         # Assert
@@ -111,9 +109,7 @@ class TestNewsArticleModel:
         db_session.add(article)
         await db_session.flush()
 
-        result = await db_session.execute(
-            select(NewsArticle).where(NewsArticle.source == "Reuters")
-        )
+        result = await db_session.execute(select(NewsArticle).where(NewsArticle.source == "Reuters"))
         rows = result.scalars().all()
 
         assert len(rows) == 1

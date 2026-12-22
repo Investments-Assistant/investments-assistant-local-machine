@@ -116,9 +116,14 @@ def test_late_available_news_and_syndication_do_not_create_early_signal():
 
 def timed_article(data, score_available_at):
     return NewsEvidence(
-        "timed-content", "FIXTURE", data[0].close_at,
-        data[2].close_at - timedelta(hours=1), D(1), "synthetic-fixture",
-        "synthetic-score-not-an-LLM", score_available_at=score_available_at,
+        "timed-content",
+        "FIXTURE",
+        data[0].close_at,
+        data[2].close_at - timedelta(hours=1),
+        D(1),
+        "synthetic-fixture",
+        "synthetic-score-not-an-LLM",
+        score_available_at=score_available_at,
     )
 
 
@@ -164,8 +169,7 @@ def test_invalid_explicit_score_times_are_rejected_even_for_fixtures(fixture, in
         "not_datetime": available_at.isoformat(),
     }[invalid_time]
     with pytest.raises(ValueError, match="Score availability must be timezone-aware"):
-        run(data, strategy="momentum_news", lookback=2,
-            news=[timed_article(data, score_at)], fixture=fixture)
+        run(data, strategy="momentum_news", lookback=2, news=[timed_article(data, score_at)], fixture=fixture)
 
 
 def test_score_time_equal_to_news_time_is_valid_and_changes_are_hashed():
@@ -173,9 +177,13 @@ def test_score_time_equal_to_news_time_is_valid_and_changes_are_hashed():
     article = timed_article(data, data[2].close_at - timedelta(hours=1))
     first = run(data, strategy="momentum_news", lookback=2, news=[article], fixture=False)
     same = run(data, strategy="momentum_news", lookback=2, news=[article], fixture=False)
-    later = run(data, strategy="momentum_news", lookback=2,
-                news=[replace(article, score_available_at=article.score_available_at + timedelta(seconds=1))],
-                fixture=False)
+    later = run(
+        data,
+        strategy="momentum_news",
+        lookback=2,
+        news=[replace(article, score_available_at=article.score_available_at + timedelta(seconds=1))],
+        fixture=False,
+    )
     assert first["trades"] == later["trades"]
     assert first["input_hash"] == same["input_hash"]
     assert first["input_hash"] != later["input_hash"]

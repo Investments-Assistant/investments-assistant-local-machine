@@ -24,7 +24,9 @@ def validate_payment(bar, base_currency, max_fx_age_seconds):
     if fx is not None and (not fx.is_finite() or fx <= 0):
         raise ValueError("Dividend payment FX must be positive and finite")
     if fx_at is not None and (
-        fx_at.tzinfo is None or fx_at.utcoffset() is None or fx_at > at
+        fx_at.tzinfo is None
+        or fx_at.utcoffset() is None
+        or fx_at > at
         or (at - fx_at).total_seconds() > max_fx_age_seconds
     ):
         raise ValueError("Dividend payment FX is unavailable or stale")
@@ -61,8 +63,13 @@ class DividendLedger:
         if bar.dividend_pay_at is None:
             self.unknown_dates += 1
         else:
-            claim = Claim(bar.symbol, amount, accrued, bar.dividend_pay_at,
-                          Decimal(1) if bar.currency == base_currency else bar.dividend_payment_fx)
+            claim = Claim(
+                bar.symbol,
+                amount,
+                accrued,
+                bar.dividend_pay_at,
+                Decimal(1) if bar.currency == base_currency else bar.dividend_payment_fx,
+            )
             self.sequence += 1
             heapq.heappush(self.payments, (claim.pay_at, self.sequence, claim))
 
@@ -83,7 +90,10 @@ class DividendLedger:
 
     def summary(self, rates):
         value = self.receivable(rates)
-        return dict(dividends=str(self.accrued), dividends_paid=str(self.paid),
-                    dividend_receivable=str(value),
-                    dividend_fx_pnl=str(self.settled_fx_pnl + value - self.outstanding_basis),
-                    dividend_payment_dates_missing=self.unknown_dates)
+        return dict(
+            dividends=str(self.accrued),
+            dividends_paid=str(self.paid),
+            dividend_receivable=str(value),
+            dividend_fx_pnl=str(self.settled_fx_pnl + value - self.outstanding_basis),
+            dividend_payment_dates_missing=self.unknown_dates,
+        )

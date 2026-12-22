@@ -25,8 +25,8 @@ self = <Coroutine test_flow_persisted_and_reconciled_without_inventing_profit_or
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -122,7 +122,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -146,8 +146,8 @@ self = <Coroutine test_cash_flow_rejects_scope_conflict_and_reserved_cash>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -243,7 +243,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -267,8 +267,8 @@ self = <Coroutine test_tampered_cash_flow_evidence_is_unverified>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -364,7 +364,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -388,8 +388,8 @@ self = <Coroutine test_deposit_cannot_hide_a_marked_loss>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -485,7 +485,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -509,8 +509,8 @@ self = <Coroutine test_strategy_withdrawal_is_not_drawdown_and_does_not_expand_l
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -606,7 +606,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -630,8 +630,8 @@ self = <Coroutine test_report_cash_flow_interval_and_owner_evidence>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -727,7 +727,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -751,8 +751,8 @@ self = <Coroutine test_concurrent_withdrawals_cannot_consume_same_cash>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -848,7 +848,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -872,8 +872,8 @@ self = <Coroutine test_alert_latest_observation_updates_all_display_fields>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -969,7 +969,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -993,8 +993,8 @@ self = <Coroutine test_delayed_evidence_cannot_reopen_resolved_alert>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -1090,7 +1090,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -1114,8 +1114,8 @@ self = <Coroutine test_stalled_local_sink_times_out_and_can_retry>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -1211,7 +1211,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -1235,8 +1235,8 @@ self = <Coroutine test_delivery_caller_cancellation_is_not_reported_as_success>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -1332,7 +1332,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -1356,8 +1356,8 @@ self = <Coroutine test_refresh_idempotency_revision_and_category_override>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -1453,7 +1453,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -1477,8 +1477,8 @@ self = <Coroutine test_failure_does_not_advance_checkpoint_and_retry_recovers>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -1574,7 +1574,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -1598,8 +1598,8 @@ self = <Coroutine test_invalid_batch_is_atomic_and_revoked_consent_disconnects>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -1695,7 +1695,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -1719,8 +1719,8 @@ self = <Coroutine test_account_and_user_binding>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -1816,7 +1816,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -1840,8 +1840,8 @@ self = <Coroutine test_reconnect_keeps_account_identity_and_checkpoint>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -1937,7 +1937,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -1961,8 +1961,8 @@ self = <Coroutine test_explicit_history_recovers_old_revision_and_keeps_absent_r
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -2058,7 +2058,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -2082,8 +2082,8 @@ self = <Coroutine test_history_retrieval_failure_preserves_success_and_honors_ba
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -2179,7 +2179,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -2203,8 +2203,8 @@ self = <Coroutine test_history_date_outside_local_bound_never_calls_provider[-1]
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -2300,7 +2300,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -2324,8 +2324,8 @@ self = <Coroutine test_history_date_outside_local_bound_never_calls_provider[731
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -2421,7 +2421,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -2445,8 +2445,8 @@ self = <Coroutine test_history_owner_inactive_and_disconnected_guards>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -2542,7 +2542,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -2566,8 +2566,8 @@ self = <Coroutine test_history_invalid_batch_preserves_previous_records_and_meta
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -2663,7 +2663,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -2687,8 +2687,8 @@ self = <Coroutine test_narrow_history_request_never_skips_incremental_cursor>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -2784,7 +2784,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -2808,8 +2808,8 @@ self = <Coroutine test_explicit_activation_is_finite_and_never_auto_restarts[obs
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -2905,7 +2905,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -2929,8 +2929,8 @@ self = <Coroutine test_explicit_activation_is_finite_and_never_auto_restarts[par
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -3026,7 +3026,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -3050,8 +3050,8 @@ self = <Coroutine test_explicit_activation_is_finite_and_never_auto_restarts[pri
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -3147,7 +3147,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -3171,8 +3171,8 @@ self = <Coroutine test_current_account_consent_and_ownership_before_activation>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -3268,7 +3268,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -3292,8 +3292,8 @@ self = <Coroutine test_explicit_stop_scope_slot_and_shutdown>
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -3389,7 +3389,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -3413,8 +3413,8 @@ self = <Coroutine test_browser_activation_requires_session_csrf_scope_and_curren
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -3510,7 +3510,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>
@@ -3534,8 +3534,8 @@ self = <Coroutine test_out_of_order_callbacks_retain_conflicts_and_mask_identifi
 >       return super().setup()
                ^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:458:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:743: in pytest_fixture_setup
     hook_result = yield
                   ^^^^^
@@ -3631,7 +3631,7 @@ tests/integration/conftest.py:37: in integration_engine
 /usr/lib/python3.12/asyncio/selector_events.py:651: in sock_connect
     return await fut
            ^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <_UnixSelectorEventLoop running=False closed=False debug=False>
 fut = None, sock = <socket.socket [closed] fd=-1, family=1, type=1, proto=0>

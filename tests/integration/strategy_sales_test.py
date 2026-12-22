@@ -22,20 +22,41 @@ async def band(session, ids):
     user, account_id, instrument_id = ids
     account = await session.get(SimulatorAccount, account_id)
     account.mandate = dict(account.mandate, fixture=True)
-    spec = MandateSpec.model_validate(fixture_spec(instrument_id).model_dump() | {
-        "strategy": "price_band_fixture", "buy_below": "100", "sell_above": "110",
-    })
-    proposed = await propose_mandate(session, user_id=user, account_id=account_id,
-                                    session_id="human-session", spec=spec)
-    await approve_mandate(session, user_id=user, account_id=account_id, session_id="human-session",
-                          mandate_id=proposed["mandate_id"], nonce=proposed["nonce"],
-                          details_hash=proposed["details_hash"], human_event=True)
+    spec = MandateSpec.model_validate(
+        fixture_spec(instrument_id).model_dump()
+        | {
+            "strategy": "price_band_fixture",
+            "buy_below": "100",
+            "sell_above": "110",
+        }
+    )
+    proposed = await propose_mandate(
+        session, user_id=user, account_id=account_id, session_id="human-session", spec=spec
+    )
+    await approve_mandate(
+        session,
+        user_id=user,
+        account_id=account_id,
+        session_id="human-session",
+        mandate_id=proposed["mandate_id"],
+        nonce=proposed["nonce"],
+        details_hash=proposed["details_hash"],
+        human_event=True,
+    )
     return dict(user_id=user, account_id=account_id, mandate_id=proposed["mandate_id"])
 
 
 async def fill(session, ids, result, *, price, fee):
-    return await record_fill(session, user_id=ids[0], account_id=ids[1], order_id=result["order_id"],
-                             execution_id="synthetic-strategy-fill", quantity="1", price=price, fee=fee)
+    return await record_fill(
+        session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=result["order_id"],
+        execution_id="synthetic-strategy-fill",
+        quantity="1",
+        price=price,
+        fee=fee,
+    )
 
 
 async def test_price_band_buys_and_sells_only_its_own_inventory(db_session):
@@ -107,11 +128,14 @@ async def test_pending_strategy_order_and_neutral_price_do_not_create_more_order
     assert order.side == "buy" and order.filled == 0
 
 
-@pytest.mark.parametrize("updates", [
-    {"strategy": "price_band_fixture"},
-    {"strategy": "price_band_fixture", "buy_below": "110", "sell_above": "100"},
-    {"strategy": "periodic_fixture_buy", "buy_below": "100", "sell_above": "110"},
-])
+@pytest.mark.parametrize(
+    "updates",
+    [
+        {"strategy": "price_band_fixture"},
+        {"strategy": "price_band_fixture", "buy_below": "110", "sell_above": "100"},
+        {"strategy": "periodic_fixture_buy", "buy_below": "100", "sell_above": "110"},
+    ],
+)
 def test_sale_thresholds_require_separate_explicit_strategy(updates):
     with pytest.raises(ValidationError):
         MandateSpec.model_validate(fixture_spec("synthetic").model_dump() | updates)
@@ -187,6 +211,7 @@ async def test_no_trade_replay_keeps_original_quote_and_survives_concurrent_rest
         now = datetime.now(UTC)
         quote.price, quote.as_of = Decimal("105"), now
     try:
+
         async def tick():
             async with factory.begin() as session:
                 return await run_tick(session, **args, tick_id="neutral-durable", now=now)
@@ -200,16 +225,24 @@ async def test_no_trade_replay_keeps_original_quote_and_survives_concurrent_rest
         replay = await tick()
         assert replay["status"] == "no_trade" and replay["deduplicated"]
         async with factory() as session:
-            decisions = (await session.scalars(select(StrategyDecision).where(
-                StrategyDecision.account_id == ids[1],
-            ))).all()
+            decisions = (
+                await session.scalars(
+                    select(StrategyDecision).where(
+                        StrategyDecision.account_id == ids[1],
+                    )
+                )
+            ).all()
             assert len(decisions) == 1
             evidence = decisions[0].evidence
             assert Decimal(evidence["instrument"]["price"]) == 105
             assert evidence["mandate_hash"] and decisions[0].evidence_hash == digest(evidence)
-            assert not (await session.scalars(select(SimulatorOrder).where(
-                SimulatorOrder.account_id == ids[1],
-            ))).all()
+            assert not (
+                await session.scalars(
+                    select(SimulatorOrder).where(
+                        SimulatorOrder.account_id == ids[1],
+                    )
+                )
+            ).all()
             account = await session.get(SimulatorAccount, ids[1])
             assert account.cash == 1000 and account.reserved == 0
     finally:

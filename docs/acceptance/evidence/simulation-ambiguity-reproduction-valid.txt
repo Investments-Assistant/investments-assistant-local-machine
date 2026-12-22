@@ -28,8 +28,8 @@ prompt = 'Backtest it again.'
         events = [event async for event in local.stream_response([{"role": "user", "content": prompt}], "fixture")]
 >       dispatch.assert_not_awaited()
 
-tests/unit/simulation_clarification_test.py:24: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/simulation_clarification_test.py:24:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <AsyncMock id='123247868028944'>
 
@@ -63,8 +63,8 @@ prompt = 'Simulate Apple from 2024-01-01.'
         events = [event async for event in local.stream_response([{"role": "user", "content": prompt}], "fixture")]
 >       dispatch.assert_not_awaited()
 
-tests/unit/simulation_clarification_test.py:24: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/simulation_clarification_test.py:24:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <AsyncMock id='123247854216128'>
 
@@ -98,8 +98,8 @@ prompt = 'Backtest a momentum strategy for SPYL on Xetra from 2024-01-01.'
         events = [event async for event in local.stream_response([{"role": "user", "content": prompt}], "fixture")]
 >       dispatch.assert_not_awaited()
 
-tests/unit/simulation_clarification_test.py:24: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/simulation_clarification_test.py:24:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <AsyncMock id='123247854673200'>
 
@@ -120,14 +120,14 @@ _____ test_unavailable_simulation_result_cannot_become_zero_return_success _____
         answer = client._format_simulation_result({"status": "unavailable"})
 >       assert "Simulation complete" not in answer
 E       AssertionError: assert 'Simulation complete' not in '# Simulatio...ure returns.'
-E         
+E
 E         'Simulation complete' is contained here:
 E           # Simulation complete — Paper simulation
-E           
-E           - **Symbols:** 
+E
+E           - **Symbols:**
 E           - **Period:** None → None
 E           - **Fake starting capital:** $0.00...
-E         
+E
 E         ...Full output truncated (7 lines hidden), use '-vv' to show
 
 tests/unit/simulation_clarification_test.py:33: AssertionError

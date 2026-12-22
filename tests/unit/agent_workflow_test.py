@@ -29,17 +29,13 @@ def test_report_request_defaults_to_the_last_seven_days(monkeypatch):
             return cls(2026, 8, 13, tzinfo=UTC)
 
     monkeypatch.setattr("src.agent.clients.llama_cpp_client.datetime", FrozenDate)
-    result = _report_request(
-        [{"role": "user", "content": "Generate my weekly investment report for the past 7 days."}]
-    )
+    result = _report_request([{"role": "user", "content": "Generate my weekly investment report for the past 7 days."}])
     assert result == {"period_start": "2026-08-06", "period_end": "2026-08-13"}
 
 
 @pytest.mark.unit
 def test_report_request_preserves_explicit_period():
-    result = _report_request(
-        [{"role": "user", "content": "Create a report from 2026-01-01 to 2026-01-31."}]
-    )
+    result = _report_request([{"role": "user", "content": "Create a report from 2026-01-01 to 2026-01-31."}])
     assert result == {"period_start": "2026-01-01", "period_end": "2026-01-31"}
 
 
@@ -164,10 +160,13 @@ def test_market_fallback_includes_every_snapshot_asset():
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("error", [
-    "YAHOO_MARKET_DATA_DISABLED_PENDING_OPERATOR_REVIEW",
-    "fixture-private-token\nFORGED provider error",
-])
+@pytest.mark.parametrize(
+    "error",
+    [
+        "YAHOO_MARKET_DATA_DISABLED_PENDING_OPERATOR_REVIEW",
+        "fixture-private-token\nFORGED provider error",
+    ],
+)
 def test_market_fallback_explains_unavailability_without_publishing_error_details(error):
     answer = _format_market_overview_result(json.dumps({"available": False, "error": error}))
     assert "market data is unavailable" in answer.lower()
@@ -189,26 +188,46 @@ async def test_unavailable_market_read_cannot_be_replaced_by_model_prices(native
         nonlocal calls
         calls += 1
         if native and calls == 1:
-            yield {"choices": [{"delta": {"tool_calls": [{
-                "index": 0, "id": "fixture-market", "type": "function",
-                "function": {"name": "get_market_overview", "arguments": "{}"},
-            }]}, "finish_reason": "tool_calls"}]}
+            yield {
+                "choices": [
+                    {
+                        "delta": {
+                            "tool_calls": [
+                                {
+                                    "index": 0,
+                                    "id": "fixture-market",
+                                    "type": "function",
+                                    "function": {"name": "get_market_overview", "arguments": "{}"},
+                                }
+                            ]
+                        },
+                        "finish_reason": "tool_calls",
+                    }
+                ]
+            }
         else:
             yield {"choices": [{"delta": {"content": "NASDAQ is 999999 today."}, "finish_reason": "stop"}]}
 
     client._stream_completion = fake_stream
     cfg = MagicMock(
-        llm_native_tool_calling=native, trading_mode="recommend", agent_max_tokens=64,
-        agent_max_tool_rounds=2, agent_max_tool_result_chars=5000,
+        llm_native_tool_calling=native,
+        trading_mode="recommend",
+        agent_max_tokens=64,
+        agent_max_tool_rounds=2,
+        agent_max_tool_result_chars=5000,
     )
     denied = json.dumps({"available": False, "error": "YAHOO_MARKET_DATA_DISABLED_PENDING_OPERATOR_REVIEW"})
     with (
         patch.object(llama_cpp_client, "settings", cfg),
         patch.object(llama_cpp_client, "dispatch_tool", AsyncMock(return_value=denied)),
     ):
-        events = [event async for event in client.stream_response(
-            [{"role": "user", "content": "Give me a market overview right now."}], "Test read workflow.",
-        )]
+        events = [
+            event
+            async for event in client.stream_response(
+                [{"role": "user", "content": "Give me a market overview right now."}],
+                "Test read workflow.",
+            )
+        ]
     answer = events[-2]["text"]
     assert events[-1]["type"] == "done"
     assert "unavailable" in answer.lower() and "approved" in answer

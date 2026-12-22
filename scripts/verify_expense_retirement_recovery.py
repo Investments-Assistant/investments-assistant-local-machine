@@ -75,20 +75,29 @@ async def main():
 
                 pair = dict(user_id=owners[0], pending_id=rows[0].id, booked_id=rows[1].id, as_of=now, now=now)
                 plan, _, _, _ = await reconciliation_plan(session, **pair)
-                result = await reconcile_pending(session, **pair, expected_plan=plan["plan_sha256"],
-                                                 export_sha256=plan["export_sha256"])
+                result = await reconcile_pending(
+                    session, **pair, expected_plan=plan["plan_sha256"], export_sha256=plan["export_sha256"]
+                )
                 if result["removed_pending"] != 1 or result["booked_amount_changed"]:
                     raise RuntimeError("SOURCE_RESOLUTION_NOT_VERIFIED")
                 await session.refresh(rows[1])
                 booked_before = export_row(rows[1])
-                audit_before = (await session.scalar(select(ExpenseAudit).where(
-                    ExpenseAudit.transaction_id == removed_ids[0], ExpenseAudit.action == "pending_reconciled"
-                ))).changes
+                audit_before = (
+                    await session.scalar(
+                        select(ExpenseAudit).where(
+                            ExpenseAudit.transaction_id == removed_ids[0], ExpenseAudit.action == "pending_reconciled"
+                        )
+                    )
+                ).changes
             else:
                 plan, _ = await history_plan(session, user_id=owners[0], policy=policy, now=now)
                 result = await purge_history(
-                    session, user_id=owners[0], policy=policy, expected_plan=plan["plan_sha256"],
-                    export_sha256=plan["export_sha256"], now=now,
+                    session,
+                    user_id=owners[0],
+                    policy=policy,
+                    expected_plan=plan["plan_sha256"],
+                    export_sha256=plan["export_sha256"],
+                    now=now,
                 )
                 if result["removed_transactions"] != 2:
                     raise RuntimeError("SOURCE_PURGE_NOT_VERIFIED")
@@ -125,17 +134,25 @@ async def main():
                 tombstones = (
                     await session.scalars(select(ExpenseRetirement).where(ExpenseRetirement.user_id == owners[0]))
                 ).all()
-                if (len(tombstones) != len(removed_ids)
-                        or any(row.plan_sha256 != plan["plan_sha256"] for row in tombstones)):
+                if len(tombstones) != len(removed_ids) or any(
+                    row.plan_sha256 != plan["plan_sha256"] for row in tombstones
+                ):
                     raise RuntimeError("RETIREMENT_EVIDENCE_MISMATCH")
                 if await upsert_transaction(session, user_id=owners[0], item=item, received_at=now) is not None:
                     raise RuntimeError("RESTORED_IMPORT_NOT_SUPPRESSED")
                 if args.pending_resolution:
                     booked_after = await session.get(ExpenseTransaction, booked_before["id"])
-                    audit_after = await session.scalar(select(ExpenseAudit).where(
-                        ExpenseAudit.transaction_id == removed_ids[0], ExpenseAudit.action == "pending_reconciled"))
-                    if (booked_after is None or export_row(booked_after) != booked_before
-                            or audit_after is None or audit_after.changes != audit_before):
+                    audit_after = await session.scalar(
+                        select(ExpenseAudit).where(
+                            ExpenseAudit.transaction_id == removed_ids[0], ExpenseAudit.action == "pending_reconciled"
+                        )
+                    )
+                    if (
+                        booked_after is None
+                        or export_row(booked_after) != booked_before
+                        or audit_after is None
+                        or audit_after.changes != audit_before
+                    ):
                         raise RuntimeError("RESTORED_RESOLUTION_EVIDENCE_MISMATCH")
                 await session.rollback()
                 evidence.write_text(

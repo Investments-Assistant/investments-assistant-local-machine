@@ -20,11 +20,16 @@ pytestmark = pytest.mark.integration
 
 def application(monkeypatch, factory):
     settings = Settings(
-        _env_file=None, environment="production", auth_require_login=True,
-        auth_cookie_secure=True, auth_allow_signup=True, auth_username="fixture",
+        _env_file=None,
+        environment="production",
+        auth_require_login=True,
+        auth_cookie_secure=True,
+        auth_allow_signup=True,
+        auth_username="fixture",
         auth_password_hash="configured-non-login-fixture",
         auth_session_secret="synthetic-credential-session-key-at-least-32-characters",
-        allowed_ips="127.0.0.1/32", trust_proxy_headers=False,
+        allowed_ips="127.0.0.1/32",
+        trust_proxy_headers=False,
     )
     monkeypatch.setattr(routes, "settings", settings)
     monkeypatch.setattr(auth.config, "settings", settings)
@@ -37,15 +42,21 @@ def application(monkeypatch, factory):
     return app
 
 
-@pytest.mark.parametrize("username,password", [
-    ("ç", "!"),
-    (" João|áàâãçéêíóôõú€ºª!#$%&/()=?»«\\\"' ", "ç"),
-    (" ", " "),
-    ("  João|çã€ºª!\\\"' " * 1000, "a"),
-    ("long-password", "çá| €!" * 2000),
-])
+@pytest.mark.parametrize(
+    "username,password",
+    [
+        ("ç", "!"),
+        (" João|áàâãçéêíóôõú€ºª!#$%&/()=?»«\\\"' ", "ç"),
+        (" ", " "),
+        ("  João|çã€ºª!\\\"' " * 1000, "a"),
+        ("long-password", "çá| €!" * 2000),
+    ],
+)
 async def test_registration_logout_and_login_preserve_exact_values(
-    db_session, monkeypatch, username, password,
+    db_session,
+    monkeypatch,
+    username,
+    password,
 ):
     @asynccontextmanager
     async def factory():
@@ -54,11 +65,17 @@ async def test_registration_logout_and_login_preserve_exact_values(
     factory.begin = factory
     app = application(monkeypatch, factory)
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="https://127.0.0.1",
+        transport=httpx.ASGITransport(app=app),
+        base_url="https://127.0.0.1",
     ) as client:
-        registered = await client.post("/api/auth/register", json={
-            "username": username, "password": password, "password_confirmation": password,
-        })
+        registered = await client.post(
+            "/api/auth/register",
+            json={
+                "username": username,
+                "password": password,
+                "password_confirmation": password,
+            },
+        )
         assert registered.status_code == 201, registered.text
         assert registered.json()["username"] == username
         original_token = client.cookies[auth.SESSION_COOKIE]
@@ -74,12 +91,24 @@ async def test_registration_logout_and_login_preserve_exact_values(
         login = await client.post("/api/auth/login", json={"username": username, "password": password})
         assert login.status_code == 200
         assert (await client.get("/api/auth/me")).json()["username"] == username
-        assert (await client.post("/api/auth/login", json={
-            "username": username, "password": password + "x",
-        })).status_code == 401
-        assert (await client.post("/api/auth/login", json={
-            "username": username + "x", "password": password,
-        })).status_code == 401
+        assert (
+            await client.post(
+                "/api/auth/login",
+                json={
+                    "username": username,
+                    "password": password + "x",
+                },
+            )
+        ).status_code == 401
+        assert (
+            await client.post(
+                "/api/auth/login",
+                json={
+                    "username": username + "x",
+                    "password": password,
+                },
+            )
+        ).status_code == 401
 
 
 @pytest.mark.parametrize("username,password", [("", "a"), ("a", ""), (None, "a"), (12, "a"), ("a", False)])
@@ -90,7 +119,8 @@ async def test_credentials_require_strings_and_nonempty_values(db_session, monke
 
     app = application(monkeypatch, factory)
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="https://127.0.0.1",
+        transport=httpx.ASGITransport(app=app),
+        base_url="https://127.0.0.1",
     ) as client:
         payload = {"username": username, "password": password, "password_confirmation": password}
         assert (await client.post("/api/auth/register", json=payload)).status_code == 400
@@ -104,11 +134,10 @@ async def test_concurrent_duplicate_registration_creates_only_one_identity(integ
     payload = {"username": username, "password": "ç", "password_confirmation": "ç"}
     try:
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="https://127.0.0.1",
+            transport=httpx.ASGITransport(app=app),
+            base_url="https://127.0.0.1",
         ) as client:
-            results = await asyncio.gather(*(
-                client.post("/api/auth/register", json=payload) for _ in range(2)
-            ))
+            results = await asyncio.gather(*(client.post("/api/auth/register", json=payload) for _ in range(2)))
             assert sorted(response.status_code for response in results) == [201, 409]
             assert (await client.post("/api/auth/login", json=payload)).status_code == 200
             assert (await client.get("/api/auth/me")).json()["username"] == username
@@ -131,15 +160,15 @@ async def test_login_rechecks_identity_after_password_worker(db_session, monkeyp
     app = application(monkeypatch, factory)
 
     async def raced_verification(_function, *_args, **_kwargs):
-        replacements = {"password_hash": auth.hash_password("b"),
-                        "username": username + "renamed", "is_active": False}
+        replacements = {"password_hash": auth.hash_password("b"), "username": username + "renamed", "is_active": False}
         setattr(user, changed_field, replacements[changed_field])
         await db_session.flush()
         return True
 
     monkeypatch.setattr(auth.credential_work, "arun", raced_verification)
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="https://127.0.0.1",
+        transport=httpx.ASGITransport(app=app),
+        base_url="https://127.0.0.1",
     ) as client:
         response = await client.post("/api/auth/login", json={"username": username, "password": "a"})
         assert response.status_code == 401

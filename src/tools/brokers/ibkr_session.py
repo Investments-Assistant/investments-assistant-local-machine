@@ -52,8 +52,7 @@ def _seconds(value, *, maximum):
 
 
 class ReadSessionWorker:
-    def __init__(self, account, *, maximum_seconds=60, queue_capacity=4,
-                 connection_factory=None, subscription=None):
+    def __init__(self, account, *, maximum_seconds=60, queue_capacity=4, connection_factory=None, subscription=None):
         _config(account)  # Reject missing scope/consent before thread or SDK construction.
         self.account = deepcopy(account)
         self.maximum_seconds = _seconds(maximum_seconds, maximum=600)
@@ -158,7 +157,7 @@ class ReadSessionWorker:
                         future, operation, due = self._queue.get_nowait()
                     except queue.Empty:
                         # SDK event-loop pumping, not time.sleep or tick-cache polling.
-                        ib.sleep(.05)
+                        ib.sleep(0.05)
                         continue
                     if time.monotonic() >= due:
                         future.cancel()

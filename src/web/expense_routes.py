@@ -40,9 +40,7 @@ async def set_category(transaction_id: str, body: CategoryInput, request: Reques
         )
         if row is None:
             raise HTTPException(404, "Transaction not found")
-        before = dict(
-            category=row.category, subcategory=row.subcategory, override=row.category_override
-        )
+        before = dict(category=row.category, subcategory=row.subcategory, override=row.category_override)
         flag_modified(row, "synced_at")  # User categorization is not a provider receipt.
         row.category, row.subcategory, row.category_override = body.category, subcategory, True
         after = dict(category=row.category, subcategory=row.subcategory, override=True)

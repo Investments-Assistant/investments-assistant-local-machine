@@ -19,16 +19,34 @@ pytestmark = pytest.mark.integration
 
 
 async def earn(session, ids, **changes):
-    args = dict(user_id=ids[0], account_id=ids[1], instrument_id=ids[2], allocation_id="manual",
-        event_key="earned", action_id="fixture-issuer-action", eligible_quantity="2", gross_base="10",
-        withholding_base="2.5", currency="EUR", effective_at=datetime.now(UTC),
-        source_reference="synthetic-dated-eligibility", fixture_event=True)
+    args = dict(
+        user_id=ids[0],
+        account_id=ids[1],
+        instrument_id=ids[2],
+        allocation_id="manual",
+        event_key="earned",
+        action_id="fixture-issuer-action",
+        eligible_quantity="2",
+        gross_base="10",
+        withholding_base="2.5",
+        currency="EUR",
+        effective_at=datetime.now(UTC),
+        source_reference="synthetic-dated-eligibility",
+        fixture_event=True,
+    )
     return await record_dividend_entitlement(session, **(args | changes))
 
 
 async def pay(session, ids, entitlement_id, **changes):
-    args = dict(user_id=ids[0], account_id=ids[1], entitlement_id=entitlement_id, event_key="paid",
-                effective_at=datetime.now(UTC), source_reference="synthetic-received-payment", fixture_event=True)
+    args = dict(
+        user_id=ids[0],
+        account_id=ids[1],
+        entitlement_id=entitlement_id,
+        event_key="paid",
+        effective_at=datetime.now(UTC),
+        source_reference="synthetic-received-payment",
+        fixture_event=True,
+    )
     return await record_dividend_settlement(session, **(args | changes))
 
 
@@ -46,8 +64,9 @@ async def test_unpaid_income_is_not_cash_and_settlement_is_not_double_income(db_
     await enforce_account_risk(db_session, account)
     assert Decimal(account.mandate["account_risk"]["dividend_receivable"]) == Decimal("7.5")
     middle = await capture_valuation(db_session, **scope, snapshot_key="unpaid")
-    unpaid = await period_performance(db_session, **scope, start=datetime.fromisoformat(start["as_of"]),
-                                      end=datetime.fromisoformat(middle["as_of"]))
+    unpaid = await period_performance(
+        db_session, **scope, start=datetime.fromisoformat(start["as_of"]), end=datetime.fromisoformat(middle["as_of"])
+    )
     assert Decimal(unpaid["portfolio_pnl"]) == Decimal("7.5")
     assert Decimal(unpaid["dividend_cash_net"]) == 0 and Decimal(unpaid["attribution_income"]) == Decimal("7.5")
     paid_at = datetime.now(UTC)
@@ -57,35 +76,48 @@ async def test_unpaid_income_is_not_cash_and_settlement_is_not_double_income(db_
     checked = await reconcile_account(db_session, account)
     assert checked["status"] == "consistent" and Decimal(checked["dividend_receivable"]) == 0
     finish = await capture_valuation(db_session, **scope, snapshot_key="paid")
-    paid = await period_performance(db_session, **scope, start=datetime.fromisoformat(middle["as_of"]),
-                                    end=datetime.fromisoformat(finish["as_of"]))
+    paid = await period_performance(
+        db_session, **scope, start=datetime.fromisoformat(middle["as_of"]), end=datetime.fromisoformat(finish["as_of"])
+    )
     assert Decimal(paid["portfolio_pnl"]) == Decimal(paid["attribution_income"]) == 0
     assert Decimal(paid["dividend_cash_net"]) == Decimal("7.5")
     assert Decimal(paid["dividend_receivable_change"]) == Decimal("-7.5")
     immutable = await db_session.get(ValuationSnapshot, middle["snapshot_id"])
     assert immutable.payload["schema"] == 3 and Decimal(immutable.payload["dividend_receivable"]) == Decimal("7.5")
-    report = await collect_execution_period(db_session, user_id=ids[0],
-        start=datetime.fromisoformat(start["as_of"]), end=datetime.fromisoformat(finish["as_of"]))
+    report = await collect_execution_period(
+        db_session,
+        user_id=ids[0],
+        start=datetime.fromisoformat(start["as_of"]),
+        end=datetime.fromisoformat(finish["as_of"]),
+    )
     row = report["accounts"][0]
     assert row["dividend_entitlement_count"] == row["dividend_count"] == 1
     assert Decimal(row["dividend_accrual_net"]) == Decimal(row["dividend_net"]) == Decimal("7.5")
-    rendered = _fallback_report({"period": {"start": at.date().isoformat(), "end": at.date().isoformat()},
-                                 "simulator_execution_period": report})
+    rendered = _fallback_report(
+        {"period": {"start": at.date().isoformat(), "end": at.date().isoformat()}, "simulator_execution_period": report}
+    )
     assert "Unpaid receivables are not spendable cash" in rendered and earned["event_id"] in rendered
     assert "Observed period portfolio P&L" in rendered and "it is unavailable here" not in rendered
-    later = await collect_execution_period(db_session, user_id=ids[0],
-        start=datetime.fromisoformat(middle["as_of"]), end=datetime.fromisoformat(finish["as_of"]))
+    later = await collect_execution_period(
+        db_session,
+        user_id=ids[0],
+        start=datetime.fromisoformat(middle["as_of"]),
+        end=datetime.fromisoformat(finish["as_of"]),
+    )
     assert Decimal(later["accounts"][0]["dividend_accrual_net"]) == 0
 
 
-@pytest.mark.parametrize("changes,code", [
-    ({"eligible_quantity": "3"}, "DIVIDEND_ELIGIBILITY_UNVERIFIED"),
-    ({"allocation_id": "unowned"}, "DIVIDEND_ELIGIBILITY_UNVERIFIED"),
-    ({"gross_base": "NaN"}, "INVALID_DIVIDEND_AMOUNT"),
-    ({"currency": "USD"}, "DIVIDEND_CURRENCY_MISMATCH"),
-    ({"fixture_event": False}, "SIMULATOR_EVENT_REQUIRED"),
-    ({"effective_at": datetime(2020, 1, 1, tzinfo=UTC)}, "HISTORICAL_DIVIDEND_ELIGIBILITY_UNAVAILABLE"),
-])
+@pytest.mark.parametrize(
+    "changes,code",
+    [
+        ({"eligible_quantity": "3"}, "DIVIDEND_ELIGIBILITY_UNVERIFIED"),
+        ({"allocation_id": "unowned"}, "DIVIDEND_ELIGIBILITY_UNVERIFIED"),
+        ({"gross_base": "NaN"}, "INVALID_DIVIDEND_AMOUNT"),
+        ({"currency": "USD"}, "DIVIDEND_CURRENCY_MISMATCH"),
+        ({"fixture_event": False}, "SIMULATOR_EVENT_REQUIRED"),
+        ({"effective_at": datetime(2020, 1, 1, tzinfo=UTC)}, "HISTORICAL_DIVIDEND_ELIGIBILITY_UNAVAILABLE"),
+    ],
+)
 async def test_eligibility_is_explicit_scoped_and_not_inferred_from_current_holdings(db_session, changes, code):
     ids, account, _ = await owned(db_session)
     with pytest.raises(PolicyDenied, match=code):
@@ -106,7 +138,7 @@ async def test_conflicts_duplicate_actions_and_repeated_settlement_do_not_create
     with pytest.raises(PolicyDenied, match="DUPLICATE_DIVIDEND_ACTION"):
         await earn(db_session, ids, event_key="another-key")
     with pytest.raises(PolicyDenied, match="DIVIDEND_PAYMENT_BEFORE_ENTITLEMENT"):
-        await pay(db_session, ids, earned["event_id"], effective_at=at-timedelta(seconds=1))
+        await pay(db_session, ids, earned["event_id"], effective_at=at - timedelta(seconds=1))
     await pay(db_session, ids, earned["event_id"])
     with pytest.raises(PolicyDenied, match="DIVIDEND_ENTITLEMENT_LINK_REQUIRED"):
         await dividend(db_session, ids)
@@ -188,9 +220,17 @@ async def test_receivable_cannot_fund_order_or_cross_account_settlement(db_sessi
         await pay(db_session, other, earned["event_id"])
     with pytest.raises(PolicyDenied, match="ACCOUNT_NOT_OWNED"):
         await pay(db_session, ids, earned["event_id"], user_id=other[0])
-    await record_cash_flow(db_session, user_id=ids[0], account_id=ids[1], event_key="withdraw-cash",
-        amount_base="-800", currency="EUR", effective_at=datetime.now(UTC),
-        source_reference="synthetic-withdrawal", fixture_event=True)
+    await record_cash_flow(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        event_key="withdraw-cash",
+        amount_base="-800",
+        currency="EUR",
+        effective_at=datetime.now(UTC),
+        source_reference="synthetic-withdrawal",
+        fixture_event=True,
+    )
     assert account.cash == 0
     quote = await db_session.get(SimulatorInstrument, ids[2])
     quote.price, quote.as_of = Decimal(100), datetime.now(UTC)  # Match the helper's marketable limit.

@@ -59,7 +59,7 @@ index 4b77245..b523f31 100644
 @@ -3,13 +3,134 @@
  import uuid
  from datetime import UTC, datetime
- 
+
 +from src.execution.broker_balances import CashFact
 +
 +
@@ -183,7 +183,7 @@ index 4b77245..b523f31 100644
 +        cash.append(dict(currency=currency, amount=str(fact.amount), source_tag=fact.source_tag))
 +    return cash, True
 +
- 
+
  def collect_balances(ib, actual):
      started = datetime.now(UTC)
      # Each synchronous call resolves its SDK end marker or raises/ times out.
@@ -225,8 +225,8 @@ index bb5fb86..65aaf5c 100644
 +++ b/tests/unit/ibkr_balances_test.py
 @@ -9,6 +9,23 @@ from src.tools.brokers.ibkr_balances import collect_balances
  from src.execution.broker_observations import OBSERVATION
- 
- 
+
+
 +class Event:
 +    def __init__(self):
 +        self.handlers = []
@@ -265,13 +265,13 @@ index bb5fb86..65aaf5c 100644
 +        self.end_accounts = ["selected"]
 +        self.return_without_end = False
 +        self.read_failure = None
- 
+
      def reqPositions(self):
          return self.positions
 @@ -38,6 +69,38 @@ class SDK:
          assert account == "selected" and self.summary_requested
          return self.values
- 
+
 +    def subscription(self, subscribed, account):
 +        assert account == "selected"
 +        self.subscription_calls.append((subscribed, account))
@@ -304,13 +304,13 @@ index bb5fb86..65aaf5c 100644
 +        if not self.download_complete and not self.return_without_end:
 +            raise TimeoutError("Synthetic selected-account download did not finish")
 +
- 
+
  def test_explicit_snapshot_preserves_fractional_quantity_and_separate_cash_currencies():
      result = OBSERVATION.validate_python(collect_balances(SDK(), "selected"))
 @@ -58,17 +121,359 @@ def test_empty_positions_are_explicit_but_missing_cash_is_not_zero():
      assert not result.balances.cash_request_complete and result.balances.cash == []
- 
- 
+
+
 +def test_fresh_selected_account_cash_is_not_lost_to_aggregate_summary():
 +    """Summary ledger rows can be All while completed account updates are scoped."""
 +    class ScopedSDK(SDK):
@@ -366,8 +366,8 @@ index bb5fb86..65aaf5c 100644
      sdk.positions.append(sdk.positions[0])
      with pytest.raises(ValidationError, match="Ambiguous duplicate contract"):
          OBSERVATION.validate_python(collect_balances(sdk, "selected"))
- 
- 
+
+
 +def test_repeated_key_keeps_latest_exact_value_and_equal_sources_do_not_double_count():
 +    sdk = SDK()
 +    sdk.values += [
@@ -669,7 +669,7 @@ index bb5fb86..65aaf5c 100644
 +
  def snapshot_row(*, minute, quantity="0.004", eur="100", usd="25"):
      from datetime import UTC, datetime
- 
+
 diff --git a/tests/unit/ibkr_observations_test.py b/tests/unit/ibkr_observations_test.py
 index 364ddff..7283438 100644
 --- a/tests/unit/ibkr_observations_test.py
@@ -687,12 +687,12 @@ index 364ddff..7283438 100644
 +        )
 +        self.client = Obj(reqAccountUpdates=lambda _subscribed, _account: None)
          self.failed = False
- 
+
      def reqAllOpenOrders(self):
 @@ -65,6 +73,12 @@ class SDK:
          assert account == "synthetic"
          return []
- 
+
 +    def reqAccountUpdates(self, account):
 +        assert account == "synthetic"
 +        self.client.reqAccountUpdates(True, account)

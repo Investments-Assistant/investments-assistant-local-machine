@@ -28,9 +28,7 @@ class Settings(BaseSettings):
     app_port: int = 8000
 
     # ── Security ───────────────────────────────────────────────────────────────
-    allowed_ips: str = (
-        "10.8.0.0/24"  # NOSONAR — private WireGuard VPN subnet; override via ALLOWED_IPS env var
-    )
+    allowed_ips: str = "10.8.0.0/24"  # NOSONAR — private WireGuard VPN subnet; override via ALLOWED_IPS env var
     # Nginx is the only public entry point in the Compose deployment.  Keep
     # proxy headers enabled there, but make the trust decision explicit so a
     # future direct deployment does not accidentally trust user-supplied XFF.
@@ -57,13 +55,15 @@ class Settings(BaseSettings):
         if self.auth_username_base64 is not None:
             try:
                 self.auth_username = base64.b64decode(
-                    self.auth_username_base64, validate=True,
+                    self.auth_username_base64,
+                    validate=True,
                 ).decode("utf-8")
             except (binascii.Error, UnicodeError, ValueError) as exc:
                 raise ValueError("AUTH_USERNAME_BASE64 must encode a literal UTF-8 login ID") from exc
         if not self.auth_username or "\x00" in self.auth_username:
             raise ValueError("A nonempty login ID without NUL is required")
         return self
+
     # Fernet key used to encrypt per-user brokerage credentials at rest.
     # Generate with scripts/create_broker_key.py and keep it outside the DB.
     broker_credentials_key: str = ""

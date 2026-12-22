@@ -32,8 +32,8 @@ change = 'owner', reason = 'IBKR_CLIENT_BUSY'
 >           other.user_id = "other-owner"
             ^^^^^^^^^^^^^
 
-tests/unit/ibkr_read_routing_test.py:48: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/ibkr_read_routing_test.py:48:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = BrokerAccountConfig(id='fixture', user_id='owner', broker='ibkr', display_name='Synthetic', config={'enabled': True, 'read_authorized': True, 'broker_account_id': 'SYNTHETIC-SESSION', 'environment': 'paper', 'client_id': 77})
 name = 'user_id', value = 'other-owner'
@@ -56,8 +56,8 @@ change = 'account', reason = 'IBKR_CLIENT_BUSY'
         worker = ReadSessionWorker(selected, connection_factory=lambda _: connection(sdk, trace))
 >       worker.register_reads()
 
-tests/unit/ibkr_read_routing_test.py:44: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/ibkr_read_routing_test.py:44:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.tools.brokers.ibkr_session.ReadSessionWorker object at 0x739811ae03b0>
 
@@ -86,8 +86,8 @@ change = 'config', reason = 'IBKR_SESSION_CONFIGURATION_CHANGED'
         worker = ReadSessionWorker(selected, connection_factory=lambda _: connection(sdk, trace))
 >       worker.register_reads()
 
-tests/unit/ibkr_read_routing_test.py:44: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/ibkr_read_routing_test.py:44:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.tools.brokers.ibkr_session.ReadSessionWorker object at 0x739811ae2720>
 
@@ -116,8 +116,8 @@ change = 'consent', reason = 'IBKR_READ_CONSENT_REQUIRED'
         worker = ReadSessionWorker(selected, connection_factory=lambda _: connection(sdk, trace))
 >       worker.register_reads()
 
-tests/unit/ibkr_read_routing_test.py:44: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/ibkr_read_routing_test.py:44:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.tools.brokers.ibkr_session.ReadSessionWorker object at 0x739811afd8e0>
 
@@ -139,8 +139,8 @@ __________ test_registry_retains_timed_out_owner_until_actual_cleanup __________
         worker = ReadSessionWorker(selected, connection_factory=lambda _: connection(sdk, trace))
 >       worker.register_reads()
 
-tests/unit/ibkr_read_routing_test.py:65: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/ibkr_read_routing_test.py:65:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.tools.brokers.ibkr_session.ReadSessionWorker object at 0x739811174320>
 
@@ -162,8 +162,8 @@ ____ test_sync_adapter_cannot_block_async_caller_even_with_registered_owner ____
         worker = ReadSessionWorker(selected, connection_factory=lambda _: connection(sdk, trace))
 >       worker.register_reads()
 
-tests/unit/ibkr_read_routing_test.py:96: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/ibkr_read_routing_test.py:96:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.tools.brokers.ibkr_session.ReadSessionWorker object at 0x7398111772c0>
 
@@ -185,26 +185,26 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x739811ae3aa0>
     def test_existing_snapshot_collector_runs_on_owned_session_and_removes_handlers(monkeypatch):
         import sys
         from types import SimpleNamespace
-    
+
         from tests.unit.ibkr_observations_test import SDK as CallbackSDK
         from src.tools.brokers.ibkr_observations import collect_ibkr_observations
-    
+
         class ConnectedSDK(CallbackSDK, SDK):
             def __init__(self):
                 CallbackSDK.__init__(self)
                 SDK.__init__(self)
                 self.trace = []
-    
+
             def connect(self, **kwargs):
                 assert kwargs["readonly"] is True and kwargs["account"] == "synthetic"
                 self.trace.append(("connect", threading.get_ident()))
-    
+
             def managedAccounts(self):
                 return ["synthetic"]
-    
+
             def disconnect(self):
                 self.trace.append(("disconnect", threading.get_ident()))
-    
+
         sdk = ConnectedSDK()
         monkeypatch.setitem(sys.modules, "ib_insync", SimpleNamespace(
             IB=lambda: sdk, ExecutionFilter=lambda **kwargs: "fixture-account-filter",
@@ -214,12 +214,12 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x739811ae3aa0>
 >       result = collect_ibkr_observations(selected)
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/unit/ibkr_session_test.py:223: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/ibkr_session_test.py:223:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/tools/brokers/ibkr_observations.py:191: in collect_ibkr_observations
     handled, result = route_read(account, collect)
                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 account = BrokerAccountConfig(id='fixture', user_id='owner', broker='ibkr', display_name='Synthetic', config={'enabled': True, 'read_authorized': True, 'broker_account_id': 'synthetic', 'environment': 'paper', 'client_id': 77})
 operation = <function collect_ibkr_observations.<locals>.collect at 0x73981112c180>
@@ -259,7 +259,7 @@ _______ test_failed_connection_disconnects_and_releases_worker_resources _______
         with patch.dict("sys.modules", {"ib_insync": SimpleNamespace(IB=lambda: sdk)}):
 >           assert ibkr.get_ibkr_account(fixture)["error"] == "IBKR_READ_UNAVAILABLE"
 E           AssertionError: assert 'IBKR_CLIENT_BUSY' == 'IBKR_READ_UNAVAILABLE'
-E             
+E
 E             - IBKR_READ_UNAVAILABLE
 E             + IBKR_CLIENT_BUSY
 
@@ -271,7 +271,7 @@ port = 4001
     @pytest.mark.parametrize("port", [4001, 4002])
     def test_ibkr_account_match_does_not_turn_environment_configuration_into_proof(port):
         from contextlib import contextmanager
-    
+
         fixture = BrokerAccountConfig(
             "fixture",
             "fixture-user",
@@ -284,12 +284,12 @@ port = 4001
         )
         sdk = MagicMock()
         sdk.accountSummary.return_value = []
-    
+
         @contextmanager
         def connected(account):
             assert account is fixture
             yield sdk, "synthetic-managed-account"
-    
+
         with patch.object(ibkr, "_connection", connected):
             result = ibkr.get_ibkr_account(fixture)
 >       assert result["managed_account_match"] is True
@@ -304,7 +304,7 @@ port = 4002
     @pytest.mark.parametrize("port", [4001, 4002])
     def test_ibkr_account_match_does_not_turn_environment_configuration_into_proof(port):
         from contextlib import contextmanager
-    
+
         fixture = BrokerAccountConfig(
             "fixture",
             "fixture-user",
@@ -317,12 +317,12 @@ port = 4002
         )
         sdk = MagicMock()
         sdk.accountSummary.return_value = []
-    
+
         @contextmanager
         def connected(account):
             assert account is fixture
             yield sdk, "synthetic-managed-account"
-    
+
         with patch.object(ibkr, "_connection", connected):
             result = ibkr.get_ibkr_account(fixture)
 >       assert result["managed_account_match"] is True
@@ -354,7 +354,7 @@ scenario = 'success'
             account.config_encrypted = vault.encrypt_config(config | {"broker_account_id": "synthetic"})
         original = broker_stream.checkpoint_batch
         batches = []
-    
+
         async def checkpoint(session, **kwargs):
             result = await original(session, **kwargs)
             batches.append(result)
@@ -372,11 +372,11 @@ scenario = 'success'
                     sdk.observed.execution.shares = -1
                     sdk.sleep = bad_callback
             return result
-    
+
         def bad_callback(seconds):
             sdk.execDetailsEvent.emit(None, sdk.observed)
             threading.Event().wait(min(seconds, .01))
-    
+
         monkeypatch.setattr(broker_stream, "checkpoint_batch", checkpoint)
         task = asyncio.create_task(broker_stream.capture_observations(
             user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1))
@@ -412,11 +412,11 @@ scenario = 'success'
 >               result = await task
                          ^^^^^^^^^^
 
-tests/integration/broker_stream_test.py:141: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/broker_stream_test.py:141:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/execution/broker_stream.py:51: in capture_observations
     worker.register_reads()
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.tools.brokers.ibkr_session.ReadSessionWorker object at 0x7398111911f0>
 
@@ -455,7 +455,7 @@ scenario = 'gap'
             account.config_encrypted = vault.encrypt_config(config | {"broker_account_id": "synthetic"})
         original = broker_stream.checkpoint_batch
         batches = []
-    
+
         async def checkpoint(session, **kwargs):
             result = await original(session, **kwargs)
             batches.append(result)
@@ -473,11 +473,11 @@ scenario = 'gap'
                     sdk.observed.execution.shares = -1
                     sdk.sleep = bad_callback
             return result
-    
+
         def bad_callback(seconds):
             sdk.execDetailsEvent.emit(None, sdk.observed)
             threading.Event().wait(min(seconds, .01))
-    
+
         monkeypatch.setattr(broker_stream, "checkpoint_batch", checkpoint)
         task = asyncio.create_task(broker_stream.capture_observations(
             user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1))
@@ -513,11 +513,11 @@ scenario = 'gap'
 >               result = await task
                          ^^^^^^^^^^
 
-tests/integration/broker_stream_test.py:141: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/broker_stream_test.py:141:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/execution/broker_stream.py:51: in capture_observations
     worker.register_reads()
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.tools.brokers.ibkr_session.ReadSessionWorker object at 0x7398111499d0>
 
@@ -556,7 +556,7 @@ scenario = 'revoke'
             account.config_encrypted = vault.encrypt_config(config | {"broker_account_id": "synthetic"})
         original = broker_stream.checkpoint_batch
         batches = []
-    
+
         async def checkpoint(session, **kwargs):
             result = await original(session, **kwargs)
             batches.append(result)
@@ -574,11 +574,11 @@ scenario = 'revoke'
                     sdk.observed.execution.shares = -1
                     sdk.sleep = bad_callback
             return result
-    
+
         def bad_callback(seconds):
             sdk.execDetailsEvent.emit(None, sdk.observed)
             threading.Event().wait(min(seconds, .01))
-    
+
         monkeypatch.setattr(broker_stream, "checkpoint_batch", checkpoint)
         task = asyncio.create_task(broker_stream.capture_observations(
             user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1))
@@ -608,11 +608,11 @@ scenario = 'revoke'
                 with pytest.raises(PolicyDenied, match="IBKR_READ_CONSENT_REQUIRED"):
 >                   await task
 
-tests/integration/broker_stream_test.py:136: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/broker_stream_test.py:136:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/execution/broker_stream.py:51: in capture_observations
     worker.register_reads()
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <src.tools.brokers.ibkr_session.ReadSessionWorker object at 0x739812afb200>
 
@@ -651,7 +651,7 @@ scenario = 'disconnect'
             account.config_encrypted = vault.encrypt_config(config | {"broker_account_id": "synthetic"})
         original = broker_stream.checkpoint_batch
         batches = []
-    
+
         async def checkpoint(session, **kwargs):
             result = await original(session, **kwargs)
             batches.append(result)
@@ -669,11 +669,11 @@ scenario = 'disconnect'
                     sdk.observed.execution.shares = -1
                     sdk.sleep = bad_callback
             return result
-    
+
         def bad_callback(seconds):
             sdk.execDetailsEvent.emit(None, sdk.observed)
             threading.Event().wait(min(seconds, .01))
-    
+
         monkeypatch.setattr(broker_stream, "checkpoint_batch", checkpoint)
         task = asyncio.create_task(broker_stream.capture_observations(
             user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1))
@@ -711,7 +711,7 @@ scenario = 'disconnect'
                 assert result["complete_history"] is False and result["execution_authority"] == "none"
 >           assert [item[0] for item in sdk.trace] == ["connect", "disconnect"]
 E           AssertionError: assert [] == ['connect', 'disconnect']
-E             
+E
 E             Right contains 2 more items, first extra item: 'connect'
 E             Use -v to get more diff
 
@@ -740,7 +740,7 @@ scenario = 'cancel'
             account.config_encrypted = vault.encrypt_config(config | {"broker_account_id": "synthetic"})
         original = broker_stream.checkpoint_batch
         batches = []
-    
+
         async def checkpoint(session, **kwargs):
             result = await original(session, **kwargs)
             batches.append(result)
@@ -758,11 +758,11 @@ scenario = 'cancel'
                     sdk.observed.execution.shares = -1
                     sdk.sleep = bad_callback
             return result
-    
+
         def bad_callback(seconds):
             sdk.execDetailsEvent.emit(None, sdk.observed)
             threading.Event().wait(min(seconds, .01))
-    
+
         monkeypatch.setattr(broker_stream, "checkpoint_batch", checkpoint)
         task = asyncio.create_task(broker_stream.capture_observations(
             user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1))
@@ -786,8 +786,8 @@ scenario = 'cancel'
                                 break
 >                       await asyncio.sleep(.01)
 
-tests/integration/broker_stream_test.py:130: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/broker_stream_test.py:130:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 delay = 0.01, result = None
 
@@ -796,7 +796,7 @@ delay = 0.01, result = None
         if delay <= 0:
             await __sleep0()
             return result
-    
+
         loop = events.get_running_loop()
         future = loop.create_future()
         h = loop.call_later(delay,
@@ -833,7 +833,7 @@ scenario = 'cancel'
             account.config_encrypted = vault.encrypt_config(config | {"broker_account_id": "synthetic"})
         original = broker_stream.checkpoint_batch
         batches = []
-    
+
         async def checkpoint(session, **kwargs):
             result = await original(session, **kwargs)
             batches.append(result)
@@ -851,11 +851,11 @@ scenario = 'cancel'
                     sdk.observed.execution.shares = -1
                     sdk.sleep = bad_callback
             return result
-    
+
         def bad_callback(seconds):
             sdk.execDetailsEvent.emit(None, sdk.observed)
             threading.Event().wait(min(seconds, .01))
-    
+
         monkeypatch.setattr(broker_stream, "checkpoint_batch", checkpoint)
         task = asyncio.create_task(broker_stream.capture_observations(
             user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1))
@@ -873,8 +873,8 @@ scenario = 'cancel'
                 # reads; use a bounded test deadline, no elapsed-time success claim.
 >               async with asyncio.timeout(3):
 
-tests/integration/broker_stream_test.py:124: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/broker_stream_test.py:124:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <Timeout [expired]>
 exc_type = <class 'asyncio.exceptions.CancelledError'>
@@ -887,14 +887,14 @@ exc_val = CancelledError(), exc_tb = <traceback object at 0x739803691700>
         exc_tb: Optional[TracebackType],
     ) -> Optional[bool]:
         assert self._state in (_State.ENTERED, _State.EXPIRING)
-    
+
         if self._timeout_handler is not None:
             self._timeout_handler.cancel()
             self._timeout_handler = None
-    
+
         if self._state is _State.EXPIRING:
             self._state = _State.EXPIRED
-    
+
             if self._task.uncancel() <= self._cancelling and exc_type is exceptions.CancelledError:
                 # Since there are no new cancel requests, we're
                 # handling this.
@@ -926,7 +926,7 @@ scenario = 'startup_cancel'
             account.config_encrypted = vault.encrypt_config(config | {"broker_account_id": "synthetic"})
         original = broker_stream.checkpoint_batch
         batches = []
-    
+
         async def checkpoint(session, **kwargs):
             result = await original(session, **kwargs)
             batches.append(result)
@@ -944,11 +944,11 @@ scenario = 'startup_cancel'
                     sdk.observed.execution.shares = -1
                     sdk.sleep = bad_callback
             return result
-    
+
         def bad_callback(seconds):
             sdk.execDetailsEvent.emit(None, sdk.observed)
             threading.Event().wait(min(seconds, .01))
-    
+
         monkeypatch.setattr(broker_stream, "checkpoint_batch", checkpoint)
         task = asyncio.create_task(broker_stream.capture_observations(
             user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1))
@@ -982,7 +982,7 @@ scenario = 'cleanup_failure'
             account.config_encrypted = vault.encrypt_config(config | {"broker_account_id": "synthetic"})
         original = broker_stream.checkpoint_batch
         batches = []
-    
+
         async def checkpoint(session, **kwargs):
             result = await original(session, **kwargs)
             batches.append(result)
@@ -1000,11 +1000,11 @@ scenario = 'cleanup_failure'
                     sdk.observed.execution.shares = -1
                     sdk.sleep = bad_callback
             return result
-    
+
         def bad_callback(seconds):
             sdk.execDetailsEvent.emit(None, sdk.observed)
             threading.Event().wait(min(seconds, .01))
-    
+
         monkeypatch.setattr(broker_stream, "checkpoint_batch", checkpoint)
         task = asyncio.create_task(broker_stream.capture_observations(
             user_id=user.id, account_id=account.id, duration_seconds=1, batch_seconds=1))
@@ -1050,7 +1050,7 @@ RuntimeError: IBKR_CLIENT_BUSY
                 assert result["complete_history"] is False and result["execution_authority"] == "none"
 >           assert [item[0] for item in sdk.trace] == ["connect", "disconnect"]
 E           AssertionError: assert [] == ['connect', 'disconnect']
-E             
+E
 E             Right contains 2 more items, first extra item: 'connect'
 E             Use -v to get more diff
 

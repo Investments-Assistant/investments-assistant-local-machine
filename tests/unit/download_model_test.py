@@ -37,9 +37,7 @@ def test_qwen_7b_resolves_current_official_shards(downloader: ModuleType, monkey
     assert resolved.files[0].endswith("-00001-of-00002.gguf")
 
 
-def test_resolver_uses_single_file_fallback_when_preferred_source_is_stale(
-    downloader: ModuleType, monkeypatch
-) -> None:
+def test_resolver_uses_single_file_fallback_when_preferred_source_is_stale(downloader: ModuleType, monkeypatch) -> None:
     fallback = downloader.PRESETS["qwen2.5-7b"].sources[1]
 
     def files_for(repo: str) -> set[str]:
@@ -80,9 +78,7 @@ class _FakeResponse:
         return next(self._chunks, b"")
 
 
-def test_download_publishes_only_after_complete_file(
-    downloader: ModuleType, monkeypatch, tmp_path
-) -> None:
+def test_download_publishes_only_after_complete_file(downloader: ModuleType, monkeypatch, tmp_path) -> None:
     destination = tmp_path / "model.gguf"
     monkeypatch.setattr(
         downloader.urllib.request,
@@ -96,9 +92,7 @@ def test_download_publishes_only_after_complete_file(
     assert not destination.with_name("model.gguf.part").exists()
 
 
-def test_download_removes_partial_file_after_failure(
-    downloader: ModuleType, monkeypatch, tmp_path
-) -> None:
+def test_download_removes_partial_file_after_failure(downloader: ModuleType, monkeypatch, tmp_path) -> None:
     destination = tmp_path / "model.gguf"
 
     class FailingResponse(_FakeResponse):

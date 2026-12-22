@@ -23,29 +23,29 @@ failure = 'disk'
         owner = str(uuid.uuid4())
         db_session.add(User(id=owner, username="report-" + owner, password_hash="fixture", is_active=True))
         await db_session.flush()
-    
+
         @asynccontextmanager
         async def factory():
             from src.operations.report_cleanup import report_directory_lock
-    
+
             # A published PDF must stay protected until its DB reference commits.
             with pytest.raises(BlockingIOError), report_directory_lock(tmp_path, exclusive=True):
                 pass
             if failure == "persistence":
                 raise RuntimeError("private database fixture diagnostic")
             yield db_session
-    
+
         class Client:
             async def stream_response(self, **kwargs):
                 if failure != "model_empty":
                     yield {"type": "final_answer", "text": '{"status":"abstain","observations":[]}' }
                 yield {"type": "done"}
-    
+
         def write_fixture(destination, render, **kwargs):
             if failure == "disk":
                 raise StorageUnavailable("DISK_LOW")
             # Real rendering and file ownership are covered by the Chromium tier.
-    
+
         context = {
             "period": {"start": "2026-09-01", "end": "2026-09-07"},
             "portfolio": {"available": failure != "missing_portfolio",

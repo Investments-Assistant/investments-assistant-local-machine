@@ -14,9 +14,7 @@ from src.operations.models import JobLease
 async def acquire(session, *, user_id: str, name: str, lease_seconds=60):
     if not 1 <= lease_seconds <= 600 or not name or len(name) > 64:
         raise ValueError("Invalid bounded lease")
-    if not await session.scalar(
-        select(User.id).where(User.id == user_id, User.is_active.is_(True))
-    ):
+    if not await session.scalar(select(User.id).where(User.id == user_id, User.is_active.is_(True))):
         raise PolicyDenied("PRINCIPAL_INACTIVE")
     now = await session.scalar(select(func.clock_timestamp()))
     token = str(uuid.uuid4())
@@ -61,8 +59,13 @@ async def complete(
         values.update(last_success=now, checkpoint=checkpoint)
     result = await session.execute(
         update(JobLease)
-        .where(JobLease.id == lease_id, JobLease.token == token,
-               JobLease.leased_at.is_not(None), JobLease.leased_at <= now, JobLease.lease_until > now)
+        .where(
+            JobLease.id == lease_id,
+            JobLease.token == token,
+            JobLease.leased_at.is_not(None),
+            JobLease.leased_at <= now,
+            JobLease.lease_until > now,
+        )
         .values(**values)
     )
     if result.rowcount != 1:

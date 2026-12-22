@@ -17,7 +17,7 @@ revocation = 'session'
     @pytest.mark.parametrize("revocation", ["session", "account"])
     async def test_portfolio_does_not_publish_after_mid_read_revocation(monkeypatch, revocation):
         from src.tools.broker_accounts import BrokerAccountConfig
-    
+
         principal = SimpleNamespace(user_id="fixture-owner")
         account = BrokerAccountConfig("fixture-id", "fixture-owner", "alpaca", "fixture", {})
         auth = AsyncMock(side_effect=[principal, routes.HTTPException(status_code=401)] if revocation == "session" else None)
@@ -30,12 +30,12 @@ revocation = 'session'
             accounts.return_value = [account]
         monkeypatch.setattr(routes, "load_user_broker_accounts", accounts)
         entered, release = Event(), Event()
-    
+
         def private_read(**kwargs):
             entered.set()
             assert release.wait(5)
             return {"positions": [], "accounts": [], "errors": []}
-    
+
         monkeypatch.setattr(routes, "get_portfolio_summary", private_read)
         task = asyncio.create_task(routes.portfolio_snapshot(SimpleNamespace()))
         try:
@@ -53,7 +53,7 @@ revocation = 'account'
     @pytest.mark.parametrize("revocation", ["session", "account"])
     async def test_portfolio_does_not_publish_after_mid_read_revocation(monkeypatch, revocation):
         from src.tools.broker_accounts import BrokerAccountConfig
-    
+
         principal = SimpleNamespace(user_id="fixture-owner")
         account = BrokerAccountConfig("fixture-id", "fixture-owner", "alpaca", "fixture", {})
         auth = AsyncMock(side_effect=[principal, routes.HTTPException(status_code=401)] if revocation == "session" else None)
@@ -66,12 +66,12 @@ revocation = 'account'
             accounts.return_value = [account]
         monkeypatch.setattr(routes, "load_user_broker_accounts", accounts)
         entered, release = Event(), Event()
-    
+
         def private_read(**kwargs):
             entered.set()
             assert release.wait(5)
             return {"positions": [], "accounts": [], "errors": []}
-    
+
         monkeypatch.setattr(routes, "get_portfolio_summary", private_read)
         task = asyncio.create_task(routes.portfolio_snapshot(SimpleNamespace()))
         try:

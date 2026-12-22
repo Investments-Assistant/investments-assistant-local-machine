@@ -32,9 +32,7 @@ class TestDispatchTool:
         assert json.loads(result) == {"ok": True}
 
     async def test_exception_returns_error_json(self):
-        with patch(
-            "src.tools.dispatcher._dispatch", new=AsyncMock(side_effect=RuntimeError("boom"))
-        ):
+        with patch("src.tools.dispatcher._dispatch", new=AsyncMock(side_effect=RuntimeError("boom"))):
             result = await dispatch_tool("bad_tool", {})
 
         payload = json.loads(result)
@@ -45,9 +43,7 @@ class TestDispatchTool:
         """Non-serialisable objects (e.g. datetime) must not raise."""
         from datetime import date
 
-        with patch(
-            "src.tools.dispatcher._dispatch", new=AsyncMock(return_value={"d": date(2024, 1, 1)})
-        ):
+        with patch("src.tools.dispatcher._dispatch", new=AsyncMock(return_value={"d": date(2024, 1, 1)})):
             result = await dispatch_tool("anything", {})
 
         assert "2024-01-01" in result
@@ -69,8 +65,8 @@ class TestSetTradingMode:
         session.__aexit__ = AsyncMock(return_value=False)
         session.execute = AsyncMock(return_value=result_row)
         with (
-            patch('src.tools.dispatcher.async_session', return_value=session),
-            tool_context('test', 'user-1', 'auto'),
+            patch("src.tools.dispatcher.async_session", return_value=session),
+            tool_context("test", "user-1", "auto"),
         ):
             result = await _set_trading_mode("recommend")
 
@@ -87,8 +83,8 @@ class TestSetTradingMode:
         session.__aexit__ = AsyncMock(return_value=False)
         session.execute = AsyncMock(return_value=result_row)
         with (
-            patch('src.tools.dispatcher.async_session', return_value=session),
-            tool_context('test', 'user-1', 'recommend'),
+            patch("src.tools.dispatcher.async_session", return_value=session),
+            tool_context("test", "user-1", "recommend"),
         ):
             result = await _set_trading_mode("auto")
 
@@ -227,11 +223,20 @@ class TestExecuteTrade:
     @pytest.fixture(autouse=True)
     def fixture_user_account(self):
         from src.tools.broker_accounts import BrokerAccountConfig
-        account = BrokerAccountConfig(id="fixture-account", user_id="fixture-user",
-            broker="alpaca", display_name="Synthetic", config={"paper": True})
-        with tool_context("fixture-session", "fixture-user"), patch(
-            "src.tools.dispatcher._resolve_single_account",
-            new=AsyncMock(return_value=(account, None)),
+
+        account = BrokerAccountConfig(
+            id="fixture-account",
+            user_id="fixture-user",
+            broker="alpaca",
+            display_name="Synthetic",
+            config={"paper": True},
+        )
+        with (
+            tool_context("fixture-session", "fixture-user"),
+            patch(
+                "src.tools.dispatcher._resolve_single_account",
+                new=AsyncMock(return_value=(account, None)),
+            ),
         ):
             yield
 
@@ -325,8 +330,8 @@ class TestExecuteTrade:
             mock_cfg.auto_allowed_symbols_set = set()
 
             with (
-                patch('src.tools.dispatcher._route_order', return_value=mock_order),
-                patch('src.tools.dispatcher.async_session') as mock_session_cls,
+                patch("src.tools.dispatcher._route_order", return_value=mock_order),
+                patch("src.tools.dispatcher.async_session") as mock_session_cls,
             ):
                 session = AsyncMock()
                 session.__aenter__ = AsyncMock(return_value=session)
@@ -353,8 +358,8 @@ class TestExecuteTrade:
             mock_cfg.auto_allowed_symbols_set = {"SPY", "AAPL"}
 
             with (
-                patch('src.tools.dispatcher._route_order', return_value=mock_order),
-                patch('src.tools.dispatcher.async_session') as mock_session_cls,
+                patch("src.tools.dispatcher._route_order", return_value=mock_order),
+                patch("src.tools.dispatcher.async_session") as mock_session_cls,
             ):
                 session = AsyncMock()
                 session.__aenter__ = AsyncMock(return_value=session)
@@ -372,8 +377,9 @@ class TestExecuteTrade:
             mock_cfg.trading_mode = "auto"
             mock_cfg.auto_allowed_symbols_set = set()
 
-            with patch("src.tools.dispatcher._route_order", return_value=mock_order), patch(
-                "src.tools.dispatcher.async_session", side_effect=RuntimeError("db down")
+            with (
+                patch("src.tools.dispatcher._route_order", return_value=mock_order),
+                patch("src.tools.dispatcher.async_session", side_effect=RuntimeError("db down")),
             ):
                 result = await _execute_trade(self._trade_input())
 
@@ -387,9 +393,7 @@ class TestExecuteTrade:
             mock_cfg.auto_allow_market_orders = False
             mock_cfg.auto_max_trade_usd = 500.0
             with patch("src.tools.dispatcher._is_daily_halted", new=AsyncMock(return_value=False)):
-                result = await _execute_trade(
-                    self._trade_input(quantity=3, order_type="limit", limit_price=200)
-                )
+                result = await _execute_trade(self._trade_input(quantity=3, order_type="limit", limit_price=200))
 
         assert result["blocked"] is True
         assert "cap" in result["reason"]

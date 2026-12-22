@@ -66,7 +66,7 @@ self = <expenses_test.TestExpenseEndpoints object at 0x7327f3ae1a90>
         expense_result = MagicMock()
         expense_result.scalars.return_value.all.return_value = [row]
         session = _db_session(login_result, expense_result)
-    
+
         with (
             patch("src.web.routes.settings", cfg),
             patch("src.web.auth.config.settings", cfg),
@@ -81,7 +81,7 @@ self = <expenses_test.TestExpenseEndpoints object at 0x7327f3ae1a90>
                 == 200
             )
             response = client.get("/api/expenses?period=year")
-    
+
 >       assert response.status_code == 200
 E       assert 401 == 200
 E        +  where 401 = <Response [401 Unauthorized]>.status_code
@@ -99,7 +99,7 @@ self = <expenses_test.TestExpenseEndpoints object at 0x7327f3ae0f80>
         existing_result = MagicMock()
         existing_result.scalar_one_or_none.return_value = None
         session = _db_session(login_result, existing_result)
-    
+
         with (
             patch("src.web.routes.settings", cfg),
             patch("src.web.auth.config.settings", cfg),
@@ -130,7 +130,7 @@ self = <expenses_test.TestExpenseEndpoints object at 0x7327f3ae0f80>
                     ],
                 },
             )
-    
+
 >       assert response.status_code == 200
 E       assert 503 == 200
 E        +  where 503 = <Response [503 Service Unavailable]>.status_code

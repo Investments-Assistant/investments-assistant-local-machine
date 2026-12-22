@@ -18,7 +18,7 @@ scope = 'holdings'
         requests = _factual_requests([user(f"Review my {scope} and news about interest rates.")])
 >       assert {name for name, _ in requests} == {"get_portfolio_summary", "search_market_news"}
 E       AssertionError: assert {'get_portfolio_summary'} == {'get_portfol..._market_news'}
-E         
+E
 E         Extra items in the right set:
 E         'search_market_news'
 E         Use -v to get more diff
@@ -33,7 +33,7 @@ scope = 'positions'
         requests = _factual_requests([user(f"Review my {scope} and news about interest rates.")])
 >       assert {name for name, _ in requests} == {"get_portfolio_summary", "search_market_news"}
 E       AssertionError: assert {'get_portfolio_summary'} == {'get_portfol..._market_news'}
-E         
+E
 E         Extra items in the right set:
 E         'search_market_news'
 E         Use -v to get more diff
@@ -48,7 +48,7 @@ scope = 'carteira'
         requests = _factual_requests([user(f"Review my {scope} and news about interest rates.")])
 >       assert {name for name, _ in requests} == {"get_portfolio_summary", "search_market_news"}
 E       AssertionError: assert {'get_portfolio_summary'} == {'get_portfol..._market_news'}
-E         
+E
 E         Extra items in the right set:
 E         'search_market_news'
 E         Use -v to get more diff
@@ -63,7 +63,7 @@ scope = 'posições'
         requests = _factual_requests([user(f"Review my {scope} and news about interest rates.")])
 >       assert {name for name, _ in requests} == {"get_portfolio_summary", "search_market_news"}
 E       AssertionError: assert {'search_market_news'} == {'get_portfol..._market_news'}
-E         
+E
 E         Extra items in the right set:
 E         'get_portfolio_summary'
 E         Use -v to get more diff
@@ -78,7 +78,7 @@ followup = 'Refresh that.'
         messages = [user("Show my portfolio."), {"role": "assistant", "content": "Synthetic evidence."}, user(followup)]
 >       assert _factual_requests(messages) == [("get_portfolio_summary", {})]
 E       AssertionError: assert [] == [('get_portfo...summary', {})]
-E         
+E
 E         Right contains one more item: ('get_portfolio_summary', {})
 E         Use -v to get more diff
 
@@ -92,7 +92,7 @@ followup = 'Check again'
         messages = [user("Show my portfolio."), {"role": "assistant", "content": "Synthetic evidence."}, user(followup)]
 >       assert _factual_requests(messages) == [("get_portfolio_summary", {})]
 E       AssertionError: assert [] == [('get_portfo...summary', {})]
-E         
+E
 E         Right contains one more item: ('get_portfolio_summary', {})
 E         Use -v to get more diff
 
@@ -106,7 +106,7 @@ followup = 'Atualiza isso.'
         messages = [user("Show my portfolio."), {"role": "assistant", "content": "Synthetic evidence."}, user(followup)]
 >       assert _factual_requests(messages) == [("get_portfolio_summary", {})]
 E       AssertionError: assert [] == [('get_portfo...summary', {})]
-E         
+E
 E         Right contains one more item: ('get_portfolio_summary', {})
 E         Use -v to get more diff
 
@@ -119,7 +119,7 @@ _ test_followup_preserves_exclusions_and_never_uses_tool_or_assistant_requests _
                     {"role": "assistant", "content": "Show my portfolio"}, user("Refresh that")]
 >       assert _factual_requests(messages) == [("get_latest_news", {"limit": 10})]
 E       AssertionError: assert [] == [('get_latest...'limit': 10})]
-E         
+E
 E         Right contains one more item: ('get_latest_news', {'limit': 10})
 E         Use -v to get more diff
 

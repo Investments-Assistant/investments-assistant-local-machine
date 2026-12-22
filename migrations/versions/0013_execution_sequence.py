@@ -17,9 +17,9 @@ def upgrade():
         SELECT id, row_number() OVER (ORDER BY observed_at, id) AS ordinal FROM execution_events
     ) UPDATE execution_events SET ledger_sequence = ranked.ordinal
       FROM ranked WHERE execution_events.id = ranked.id""")
-    next_value = int(op.get_bind().scalar(sa.text(
-        "SELECT COALESCE(MAX(ledger_sequence), 0) + 1 FROM execution_events"
-    )))
+    next_value = int(
+        op.get_bind().scalar(sa.text("SELECT COALESCE(MAX(ledger_sequence), 0) + 1 FROM execution_events"))
+    )
     op.alter_column("execution_events", "ledger_sequence", nullable=False)
     op.execute(
         "ALTER TABLE execution_events ALTER COLUMN ledger_sequence "

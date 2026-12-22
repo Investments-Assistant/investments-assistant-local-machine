@@ -11,8 +11,12 @@ BODY = (
 def test_syndicated_body_groups_across_titles_but_preserves_every_source():
     articles = [
         dict(title="First headline", content=BODY, source="Primary", url="https://one.invalid/news"),
-        dict(title="Different headline", content=BODY.replace(" ", "\n  "),
-             source="Syndicator", url="https://two.invalid/news"),
+        dict(
+            title="Different headline",
+            content=BODY.replace(" ", "\n  "),
+            source="Syndicator",
+            url="https://two.invalid/news",
+        ),
     ]
     original = [dict(item) for item in articles]
     result = group_evidence(articles)
@@ -35,8 +39,9 @@ def test_corrections_and_distinct_full_bodies_do_not_merge():
 
 
 def test_short_headlines_and_unknown_text_are_not_corroboration_or_copy_proof():
-    rows = [dict(title="Markets rise", summary="Markets rise", url=f"https://{host}.invalid")
-            for host in ("one", "two")]
+    rows = [
+        dict(title="Markets rise", summary="Markets rise", url=f"https://{host}.invalid") for host in ("one", "two")
+    ]
     result = group_evidence(rows)
     assert len(result) == 2
     assert all(row["syndication"]["method"] == "attributed_record_v1" for row in result)
@@ -46,10 +51,25 @@ def test_short_headlines_and_unknown_text_are_not_corroboration_or_copy_proof():
 def test_ephemeral_news_does_not_count_copies_as_sentiment_votes(monkeypatch):
     from src.tools import news
 
-    rows = [dict(title="Inflation", summary=BODY, source=f"Copy {i}", url=f"https://copy{i}.invalid",
-                 sentiment={"label": "bullish", "score": 1.0}) for i in range(3)]
-    rows.append(dict(title="Other", summary=BODY.replace("2 percent", "3 percent"),
-                     source="Other", url="https://other.invalid", sentiment={"label": "bearish", "score": -1.0}))
+    rows = [
+        dict(
+            title="Inflation",
+            summary=BODY,
+            source=f"Copy {i}",
+            url=f"https://copy{i}.invalid",
+            sentiment={"label": "bullish", "score": 1.0},
+        )
+        for i in range(3)
+    ]
+    rows.append(
+        dict(
+            title="Other",
+            summary=BODY.replace("2 percent", "3 percent"),
+            source="Other",
+            url="https://other.invalid",
+            sentiment={"label": "bearish", "score": -1.0},
+        )
+    )
     monkeypatch.setattr(news, "_fetch_newsapi", lambda *args: rows)
     result = news.search_market_news("inflation")
     assert result["articles_found"] == 2

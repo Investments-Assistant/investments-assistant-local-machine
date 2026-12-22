@@ -151,30 +151,53 @@ async def test_foreign_execution_price_fx_and_fees_reconcile_for_open_and_closed
     opening = await capture(db_session, ids, "before-foreign-buy")
     purchase = await proposal(db_session, ids, quantity="2")
     await confirmation(db_session, ids, purchase)
-    await record_fill(db_session, user_id=ids[0], account_id=ids[1], order_id=purchase["order_id"],
-                      execution_id="foreign-buy", quantity="2", price="100", fee="0.2")
+    await record_fill(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=purchase["order_id"],
+        execution_id="foreign-buy",
+        quantity="2",
+        price="100",
+        fee="0.2",
+    )
     if sale_quantity != "0":
         quote.price, quote.fx_to_base, quote.as_of = Decimal(120), Decimal("0.95"), datetime.now(UTC)
         sale = await sell(db_session, ids, sale_quantity)
         await confirmation(db_session, ids, sale)
-        await record_fill(db_session, user_id=ids[0], account_id=ids[1], order_id=sale["order_id"],
-                          execution_id="foreign-sale", quantity=sale_quantity, price="120", fee="0.1")
+        await record_fill(
+            db_session,
+            user_id=ids[0],
+            account_id=ids[1],
+            order_id=sale["order_id"],
+            execution_id="foreign-sale",
+            quantity=sale_quantity,
+            price="120",
+            fee="0.1",
+        )
     quote.price, quote.fx_to_base, quote.as_of = Decimal(110), Decimal(1), datetime.now(UTC)
     if stale:
         quote.as_of -= timedelta(minutes=2)
     closing = await capture(db_session, ids, "after-foreign-trades")
-    result = await period_performance(db_session, user_id=ids[0], account_id=ids[1],
-                                     start=datetime.fromisoformat(opening["as_of"]),
-                                     end=datetime.fromisoformat(closing["as_of"]))
-    price, fx, fees = {"0": ("20", "20", "0.2"), "1": ("30", "14", "0.3"),
-                       "2": ("40", "8", "0.3")}[sale_quantity]
+    result = await period_performance(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        start=datetime.fromisoformat(opening["as_of"]),
+        end=datetime.fromisoformat(closing["as_of"]),
+    )
+    price, fx, fees = {"0": ("20", "20", "0.2"), "1": ("30", "14", "0.3"), "2": ("40", "8", "0.3")}[sale_quantity]
     if stale:
         assert result["status"] == "complete" and Decimal(result["portfolio_pnl"]) == Decimal("47.7")
         assert result["fx_effect"] is None and result["fx_attribution_reason"] == "CLOSING_FX_MARK_UNAVAILABLE"
         later = await capture(db_session, ids, "dormant-closed-position")
-        unchanged = await period_performance(db_session, user_id=ids[0], account_id=ids[1],
-                                            start=datetime.fromisoformat(closing["as_of"]),
-                                            end=datetime.fromisoformat(later["as_of"]))
+        unchanged = await period_performance(
+            db_session,
+            user_id=ids[0],
+            account_id=ids[1],
+            start=datetime.fromisoformat(closing["as_of"]),
+            end=datetime.fromisoformat(later["as_of"]),
+        )
         assert unchanged["fx_attribution_status"] == "complete" and Decimal(unchanged["fx_effect"]) == 0
         return
     assert result["fx_attribution_status"] == "complete"
@@ -199,9 +222,13 @@ async def test_legacy_snapshot_keeps_period_pnl_but_cannot_invent_fx_history(db_
     row.payload = legacy
     row.evidence_hash = digest(evidence(row))  # Faithful fixture of previously emitted schema1.
     closing = await capture(db_session, ids, "new")
-    result = await period_performance(db_session, user_id=ids[0], account_id=ids[1],
-                                     start=datetime.fromisoformat(opening["as_of"]),
-                                     end=datetime.fromisoformat(closing["as_of"]))
+    result = await period_performance(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        start=datetime.fromisoformat(opening["as_of"]),
+        end=datetime.fromisoformat(closing["as_of"]),
+    )
     assert result["status"] == "complete" and Decimal(result["portfolio_pnl"]) == 0
     assert result["fx_effect"] is None and result["fx_attribution_reason"] == "ATTRIBUTION_HISTORY_UNAVAILABLE"
 
@@ -259,14 +286,25 @@ async def test_opening_foreign_holding_attributes_interaction_to_closing_rate_pr
     quote.currency, quote.fx_to_base = "USD", Decimal("0.9")
     purchase = await proposal(db_session, ids, quantity="2")
     await confirmation(db_session, ids, purchase)
-    await record_fill(db_session, user_id=ids[0], account_id=ids[1], order_id=purchase["order_id"],
-                      execution_id="foreign-buy", quantity="2", price="100")
+    await record_fill(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        order_id=purchase["order_id"],
+        execution_id="foreign-buy",
+        quantity="2",
+        price="100",
+    )
     opening = await capture(db_session, ids, "held-opening")
     quote.price, quote.fx_to_base, quote.as_of = Decimal(110), Decimal("0.95"), datetime.now(UTC)
     closing = await capture(db_session, ids, "held-closing")
-    result = await period_performance(db_session, user_id=ids[0], account_id=ids[1],
-                                     start=datetime.fromisoformat(opening["as_of"]),
-                                     end=datetime.fromisoformat(closing["as_of"]))
+    result = await period_performance(
+        db_session,
+        user_id=ids[0],
+        account_id=ids[1],
+        start=datetime.fromisoformat(opening["as_of"]),
+        end=datetime.fromisoformat(closing["as_of"]),
+    )
     assert Decimal(result["portfolio_pnl"]) == 29
     assert Decimal(result["price_effect"]) == 19
     assert Decimal(result["fx_effect"]) == 10

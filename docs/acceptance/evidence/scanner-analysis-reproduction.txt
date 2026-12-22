@@ -24,7 +24,7 @@ native = False
         dispatch = AsyncMock(side_effect=lambda name, inputs: results[name])
         monkeypatch.setattr(client, "dispatch_tool", dispatch)
         analysis_calls = 0
-    
+
         async def infer(messages, tools, max_tokens=None, response_schema=None, preserve_context=False):
             nonlocal analysis_calls
             if response_schema:
@@ -36,7 +36,7 @@ native = False
             else:
                 answer = "Unverified model summary."  # native read recovery must collect actual evidence
             yield {"choices": [{"delta": {"content": answer}, "finish_reason": "stop"}]}
-    
+
         local._stream_completion = infer
         events = [event async for event in local.stream_response([dict(role="user", content=
             "Review latest stored news, market overview and my portfolio exposure.")], "fixture")]
@@ -60,7 +60,7 @@ native = True
         dispatch = AsyncMock(side_effect=lambda name, inputs: results[name])
         monkeypatch.setattr(client, "dispatch_tool", dispatch)
         analysis_calls = 0
-    
+
         async def infer(messages, tools, max_tokens=None, response_schema=None, preserve_context=False):
             nonlocal analysis_calls
             if response_schema:
@@ -72,7 +72,7 @@ native = True
             else:
                 answer = "Unverified model summary."  # native read recovery must collect actual evidence
             yield {"choices": [{"delta": {"content": answer}, "finish_reason": "stop"}]}
-    
+
         local._stream_completion = infer
         events = [event async for event in local.stream_response([dict(role="user", content=
             "Review latest stored news, market overview and my portfolio exposure.")], "fixture")]

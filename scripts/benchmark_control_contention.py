@@ -47,20 +47,32 @@ async def run(args):
     client = llama_cpp_client.LlamaCppClient()
     load_seconds = time.perf_counter() - started
     samples, rounds = [], []
-    result = dict(tier="same-process native model and real authenticated ASGI/PostgreSQL halt",
-                  status="RUNNING", model=model.name, threads=4, output_limit=768,
-                  load_seconds=load_seconds, halt_p95_budget_ms=250, minimum_overlap_samples=20,
-                  broker_connections=0, external_orders=0, samples=samples, rounds=rounds)
+    result = dict(
+        tier="same-process native model and real authenticated ASGI/PostgreSQL halt",
+        status="RUNNING",
+        model=model.name,
+        threads=4,
+        output_limit=768,
+        load_seconds=load_seconds,
+        halt_p95_budget_ms=250,
+        minimum_overlap_samples=20,
+        broker_connections=0,
+        external_orders=0,
+        samples=samples,
+        rounds=rounds,
+    )
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     task = None
     try:
         async with (
             fixture_server.lifespan(fixture_server.app),
-            httpx.AsyncClient(transport=httpx.ASGITransport(app=fixture_server.app),
-                              base_url="http://127.0.0.1", timeout=5) as http,
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=fixture_server.app), base_url="http://127.0.0.1", timeout=5
+            ) as http,
         ):
-            login = await http.post("/api/auth/login", json={
-                "username": username, "password": "fixture-browser-password"})
+            login = await http.post(
+                "/api/auth/login", json={"username": username, "password": "fixture-browser-password"}
+            )
             login.raise_for_status()
             http.headers["X-CSRF-Token"] = http.cookies["ia_csrf"]
             fixture = await http.post("/api/simulator/fixtures")
@@ -69,14 +81,26 @@ async def run(args):
 
             async def infer():
                 began = time.perf_counter()
-                events = [event async for event in client.stream_response(
-                    [{"role": "user",
-                      "content": "Explain decimal arithmetic and rounding with ten simple examples."}],
-                    "NO_TOOL_CALLING. Explain only arithmetic. No tools or financial advice.", max_tokens=768)]
+                events = [
+                    event
+                    async for event in client.stream_response(
+                        [
+                            {
+                                "role": "user",
+                                "content": "Explain decimal arithmetic and rounding with ten simple examples.",
+                            }
+                        ],
+                        "NO_TOOL_CALLING. Explain only arithmetic. No tools or financial advice.",
+                        max_tokens=768,
+                    )
+                ]
                 answers = [e.get("text", "") for e in events if e["type"] == "final_answer"]
-                return dict(seconds=time.perf_counter() - began, event_types=[e["type"] for e in events],
-                            final_answer_present=any(answers),
-                            tool_events=sum(e["type"] in {"tool_call", "tool_result"} for e in events))
+                return dict(
+                    seconds=time.perf_counter() - began,
+                    event_types=[e["type"] for e in events],
+                    final_answer_present=any(answers),
+                    tool_events=sum(e["type"] in {"tool_call", "tool_result"} for e in events),
+                )
 
             for number in range(3):
                 task = asyncio.create_task(infer())
@@ -89,8 +113,9 @@ async def run(args):
                     response.raise_for_status()
                     if response.json().get("halted") is not True:
                         raise RuntimeError("HALT_NOT_PERSISTED")
-                    samples.append(dict(round=number + 1, milliseconds=elapsed,
-                                        native_before=before, native_after=after))
+                    samples.append(
+                        dict(round=number + 1, milliseconds=elapsed, native_before=before, native_after=after)
+                    )
                     await asyncio.sleep(0.05)
                 rounds.append(await task)
                 snapshot = await http.get(f"/api/simulator/accounts/{account}")
@@ -99,13 +124,23 @@ async def run(args):
                     raise RuntimeError("HALT_STATE_LOST")
                 args.output.write_text(json.dumps(result, indent=2) + "\n")
         overlap = sorted(s["milliseconds"] for s in samples if s["native_before"] and s["native_after"])
-        p95 = overlap[math.ceil(len(overlap) * .95) - 1] if overlap else None
-        result.update(overlap_samples=len(overlap), halt_p95_ms=p95,
-                      peak_process_rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
-                      status="PASS" if len(overlap) >= 20 and p95 <= 250
-                      and all(r["final_answer_present"] and r["event_types"][-1] == "done"
-                              and "error" not in r["event_types"]
-                              and r["tool_events"] == 0 for r in rounds) else "FAIL")
+        p95 = overlap[math.ceil(len(overlap) * 0.95) - 1] if overlap else None
+        result.update(
+            overlap_samples=len(overlap),
+            halt_p95_ms=p95,
+            peak_process_rss_mib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
+            status="PASS"
+            if len(overlap) >= 20
+            and p95 <= 250
+            and all(
+                r["final_answer_present"]
+                and r["event_types"][-1] == "done"
+                and "error" not in r["event_types"]
+                and r["tool_events"] == 0
+                for r in rounds
+            )
+            else "FAIL",
+        )
     except BaseException:
         result["status"] = "FAILED_OR_INTERRUPTED"
         raise

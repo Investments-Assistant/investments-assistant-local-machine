@@ -15,8 +15,8 @@ class TestSearchStoredNews:
         mock_articles = [{"title": "Test", "url": "https://x.com"}]
 
         with (
-            patch('src.tools.news_memory.search_news', new=AsyncMock(return_value=mock_articles)),
-            patch('src.tools.news_memory.get_article_count', new=AsyncMock(return_value=100)),
+            patch("src.tools.news_memory.search_news", new=AsyncMock(return_value=mock_articles)),
+            patch("src.tools.news_memory.get_article_count", new=AsyncMock(return_value=100)),
         ):
             result = await search_stored_news("ECB rate cut")
 
@@ -27,8 +27,8 @@ class TestSearchStoredNews:
 
     async def test_filters_included_in_response(self):
         with (
-            patch('src.tools.news_memory.search_news', new=AsyncMock(return_value=[])),
-            patch('src.tools.news_memory.get_article_count', new=AsyncMock(return_value=0)),
+            patch("src.tools.news_memory.search_news", new=AsyncMock(return_value=[])),
+            patch("src.tools.news_memory.get_article_count", new=AsyncMock(return_value=0)),
         ):
             result = await search_stored_news(
                 "inflation", days_back=7, sources=["Reuters"], sentiment="bearish", limit=5
@@ -41,8 +41,8 @@ class TestSearchStoredNews:
     async def test_passes_all_args_to_search(self):
         mock_search = AsyncMock(return_value=[])
         with (
-            patch('src.tools.news_memory.search_news', new=mock_search),
-            patch('src.tools.news_memory.get_article_count', new=AsyncMock(return_value=0)),
+            patch("src.tools.news_memory.search_news", new=mock_search),
+            patch("src.tools.news_memory.get_article_count", new=AsyncMock(return_value=0)),
         ):
             await search_stored_news("test", days_back=14, limit=10)
 
@@ -56,9 +56,10 @@ class TestGetLatestNews:
     async def test_returns_articles_and_count(self):
         headlines = [{"title": "Headline 1"}, {"title": "Headline 2"}]
 
-        with patch(
-            "src.tools.news_memory.get_recent_headlines", new=AsyncMock(return_value=headlines)
-        ), patch("src.tools.news_memory.get_article_count", new=AsyncMock(return_value=50)):
+        with (
+            patch("src.tools.news_memory.get_recent_headlines", new=AsyncMock(return_value=headlines)),
+            patch("src.tools.news_memory.get_article_count", new=AsyncMock(return_value=50)),
+        ):
             result = await get_latest_news(limit=20)
 
         assert result["articles"] == headlines
@@ -67,8 +68,8 @@ class TestGetLatestNews:
     async def test_limit_passed_to_get_recent_headlines(self):
         mock_headlines = AsyncMock(return_value=[])
         with (
-            patch('src.tools.news_memory.get_recent_headlines', new=mock_headlines),
-            patch('src.tools.news_memory.get_article_count', new=AsyncMock(return_value=0)),
+            patch("src.tools.news_memory.get_recent_headlines", new=mock_headlines),
+            patch("src.tools.news_memory.get_article_count", new=AsyncMock(return_value=0)),
         ):
             await get_latest_news(limit=5)
 
@@ -90,8 +91,8 @@ async def test_ingestion_tool_passes_authenticated_context_instead_of_service_fa
     from src.tools.dispatcher import tool_context
 
     with (
-        tool_context('fixture-session', 'fixture-owner'),
-        patch('src.tools.news_memory.run_ingestion', new=AsyncMock(return_value={})) as run,
+        tool_context("fixture-session", "fixture-owner"),
+        patch("src.tools.news_memory.run_ingestion", new=AsyncMock(return_value={})) as run,
     ):
         await trigger_news_ingestion()
     run.assert_awaited_once_with(days_back=1, user_id="fixture-owner")

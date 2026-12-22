@@ -22,8 +22,7 @@ def _fresh_cash(ib, actual):
     original_request = client.reqAccountUpdates
     missing = object()
     restored_attributes = [
-        (wrapper, name, vars(wrapper).get(name, missing))
-        for name in ("updateAccountValue", "accountDownloadEnd")
+        (wrapper, name, vars(wrapper).get(name, missing)) for name in ("updateAccountValue", "accountDownloadEnd")
     ] + [(client, "reqAccountUpdates", vars(client).get("reqAccountUpdates", missing))]
     values = {}
     accepting = completed = ready = invalid = requested = False

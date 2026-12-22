@@ -28,17 +28,18 @@ async def source_fixture(integration_engine, monkeypatch):
     from src.config import Settings
 
     monkeypatch.setattr(
-        runtime.config, "settings", Settings(
-            _env_file=None, environment="production",
+        runtime.config,
+        "settings",
+        Settings(
+            _env_file=None,
+            environment="production",
             news_source_policies={
                 identity: news_policy_fixture() for identity in [url, "rss:" + url, "rss:" + url + "/bad"]
             },
-        )
+        ),
     )
     async with factory.begin() as session:
-        session.add(
-            User(id=owner, username=uuid.uuid4().hex, password_hash="fixture", is_active=True)
-        )
+        session.add(User(id=owner, username=uuid.uuid4().hex, password_hash="fixture", is_active=True))
     try:
         yield factory, owner, url
     finally:
@@ -69,9 +70,7 @@ async def make_due(factory, owner):
 
 async def test_conditional_restart_keeps_evidence_and_source_checkpoint(source_fixture):
     factory, owner, url = source_fixture
-    first = AsyncMock(
-        return_value=([article(url)], PublicResponse(200, b"fixture", {"etag": '"v1"'}, url))
-    )
+    first = AsyncMock(return_value=([article(url)], PublicResponse(200, b"fixture", {"etag": '"v1"'}, url)))
     assert (await runtime.run_source(owner, url, first))["inserted"] == 1
     first.assert_awaited_once_with({})
     # An independent DB session sees committed article and checkpoint, without process memory.
@@ -90,9 +89,7 @@ async def test_conditional_restart_keeps_evidence_and_source_checkpoint(source_f
         assert row.available_at == original
         assert (
             await session.scalar(
-                select(func.count())
-                .select_from(NewsRevision)
-                .where(NewsRevision.article_id == row.id)
+                select(func.count()).select_from(NewsRevision).where(NewsRevision.article_id == row.id)
             )
             == 1
         )
@@ -103,9 +100,7 @@ async def test_failure_backoff_preserves_success_and_recovers(source_fixture):
     good = AsyncMock(return_value=([article(url)], PublicResponse(200, b"", {"etag": "v1"}, url)))
     await runtime.run_source(owner, url, good)
     async with factory() as session:
-        success = (
-            await session.scalar(select(JobLease).where(JobLease.user_id == owner))
-        ).last_success
+        success = (await session.scalar(select(JobLease).where(JobLease.user_id == owner))).last_success
     await make_due(factory, owner)
     fail = AsyncMock(side_effect=PublicFetchError("PUBLIC_HTTP_429", retry_after=900))
     result = await runtime.run_source(owner, url, fail)
@@ -119,9 +114,7 @@ async def test_failure_backoff_preserves_success_and_recovers(source_fixture):
         assert lease.next_due - lease.lease_until == timedelta(seconds=900)
         assert (
             await session.scalar(
-                select(func.count())
-                .select_from(OperationalAlert)
-                .where(OperationalAlert.user_id == owner)
+                select(func.count()).select_from(OperationalAlert).where(OperationalAlert.user_id == owner)
             )
             == 1
         )
@@ -149,9 +142,7 @@ async def test_concurrent_worker_and_stale_fetch_cannot_publish(source_fixture):
         other.assert_not_awaited()
         # Simulate authoritative takeover by another worker after expiry.
         async with factory.begin() as session:
-            await session.execute(
-                update(JobLease).where(JobLease.user_id == owner).values(token=str(uuid.uuid4()))
-            )
+            await session.execute(update(JobLease).where(JobLease.user_id == owner).values(token=str(uuid.uuid4())))
     finally:
         release.set()
     assert (await worker)["error_code"] == "STALE_JOB_LEASE"
@@ -196,10 +187,7 @@ async def test_scheduled_sources_isolate_failures_and_reuse_due_state(source_fix
     assert len(result["source_failures"]) == 1 and len(calls) == 2
     second = await runtime.run_sources(user_id=owner)
     assert second["sources_not_due"] == 2 and len(calls) == 2
-    assert (
-        second["status"] == "partial_failure"
-        and second["source_failures"][0]["status"] == "retry_wait"
-    )
+    assert second["status"] == "partial_failure" and second["source_failures"][0]["status"] == "retry_wait"
 
 
 async def test_missing_or_invalid_policy_blocks_before_fetch_and_lease(source_fixture, monkeypatch):
@@ -217,18 +205,25 @@ async def test_missing_or_invalid_policy_blocks_before_fetch_and_lease(source_fi
 async def test_policy_change_refetches_and_records_permitted_scope(source_fixture, monkeypatch):
     factory, owner, url = source_fixture
     policy = runtime.config.settings.news_source_policies[url]
-    initial = AsyncMock(return_value=(
-        [dict(article(url), content="Unapproved full text")], PublicResponse(200, b"", {"etag": "v1"}, url),
-    ))
+    initial = AsyncMock(
+        return_value=(
+            [dict(article(url), content="Unapproved full text")],
+            PublicResponse(200, b"", {"etag": "v1"}, url),
+        )
+    )
     await runtime.run_source(owner, url, initial)
     async with factory() as session:
         row = await session.scalar(select(NewsArticle).where(NewsArticle.url == url))
         assert row.content is None and row.summary == "Fixture"
         assert row.provenance["source_policy"]["policy"]["content_scope"] == "summary"
     await make_due(factory, owner)
-    monkeypatch.setattr(runtime.config.settings, "news_source_policies", {
-        url: dict(policy, policy_id="fixture-headline-only", content_scope="headline"),
-    })
+    monkeypatch.setattr(
+        runtime.config.settings,
+        "news_source_policies",
+        {
+            url: dict(policy, policy_id="fixture-headline-only", content_scope="headline"),
+        },
+    )
     await runtime.run_source(owner, url, initial)
     assert initial.await_args.args == ({},)
     async with factory() as session:

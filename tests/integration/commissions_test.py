@@ -150,9 +150,12 @@ async def test_fee_revision_preserves_discrepant_balances_and_records_required_r
     assert result["status"] == "reconciliation_required" and result["halted"]
     assert account.halt_reason == "COMMISSION_RECONCILIATION_REQUIRED"
     assert account.cash == original_cash and position.cost_basis == original_basis
-    event = await db_session.scalar(select(ExecutionEvent).where(
-        ExecutionEvent.order_id == order_id, ExecutionEvent.kind == "commission",
-    ))
+    event = await db_session.scalar(
+        select(ExecutionEvent).where(
+            ExecutionEvent.order_id == order_id,
+            ExecutionEvent.kind == "commission",
+        )
+    )
     assert event.payload["fee_base"] == "0.05"
 
 

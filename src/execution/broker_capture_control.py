@@ -19,8 +19,13 @@ class CaptureController:
     def status(self, *, user_id, account_id):
         # Never disclose another owner's activity or failure details.
         state = self.state if self.scope == (user_id, account_id) else "inactive"
-        return {"status": state, "complete_history": False, "execution_authority": "none",
-                "native_cleanup_verified": False, "automatic_restart": False}
+        return {
+            "status": state,
+            "complete_history": False,
+            "execution_authority": "none",
+            "native_cleanup_verified": False,
+            "automatic_restart": False,
+        }
 
     async def start(self, *, user_id, account_id, duration_seconds):
         if type(duration_seconds) is not int or not 1 <= duration_seconds <= 480:
@@ -48,8 +53,7 @@ class CaptureController:
     async def _run(self, user_id, account_id, duration):
         self.state = "running"
         try:
-            summary = await capture_observations(user_id=user_id, account_id=account_id,
-                                                 duration_seconds=duration)
+            summary = await capture_observations(user_id=user_id, account_id=account_id, duration_seconds=duration)
             self.state = "observed" if summary.get("status") == "observed" else "partial"
         except asyncio.CancelledError:
             self.state = "interrupted"

@@ -31,6 +31,7 @@ def _provider_failure(exc, fallback: str) -> dict:
     logger.warning("Market provider read failed: %s", code)
     return {"available": False, "error": code, "error_code": code}
 
+
 # ── OHLCV Data ─────────────────────────────────────────────────────────────────
 
 

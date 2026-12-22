@@ -39,26 +39,41 @@ async def report_plan(session, *, user_id, policy, now=None, lock=False):
     cutoff = policy.cutoff(now or datetime.now(UTC))
     await active_owner(session, user_id)
     content = func.jsonb_build_array(
-        Report.title, Report.html_content, Report.pdf_path, Report.generation_status,
-        Report.generation_errors, Report.total_pnl_usd, Report.period_start, Report.period_end,
-    )
-    query = select(
-        Report.id,
+        Report.title,
+        Report.html_content,
+        Report.pdf_path,
         Report.generation_status,
-        func.encode(func.sha256(func.convert_to(cast(content, Text), "UTF8")), "hex").label("content_sha256"),
-    ).where(
-        Report.user_id == user_id, Report.created_at < cutoff, Report.generation_status != "retired"
-    ).order_by(Report.created_at, Report.id).limit(BATCH_SIZE)
+        Report.generation_errors,
+        Report.total_pnl_usd,
+        Report.period_start,
+        Report.period_end,
+    )
+    query = (
+        select(
+            Report.id,
+            Report.generation_status,
+            func.encode(func.sha256(func.convert_to(cast(content, Text), "UTF8")), "hex").label("content_sha256"),
+        )
+        .where(Report.user_id == user_id, Report.created_at < cutoff, Report.generation_status != "retired")
+        .order_by(Report.created_at, Report.id)
+        .limit(BATCH_SIZE)
+    )
     if lock:
         query = query.with_for_update()
     rows = (await session.execute(query)).all()
     identity = {
-        "owner": user_id, "policy": policy.model_dump(mode="json"), "scope": "report_content_and_pdf",
+        "owner": user_id,
+        "policy": policy.model_dump(mode="json"),
+        "scope": "report_content_and_pdf",
         "rows": [{"id": row.id, "sha256": row.content_sha256} for row in rows],
     }
     return {
-        "policy": identity["policy"], "scope": identity["scope"], "count": len(rows),
-        "batch_limit": BATCH_SIZE, "may_have_more": len(rows) == BATCH_SIZE, "plan_sha256": digest(identity),
+        "policy": identity["policy"],
+        "scope": identity["scope"],
+        "count": len(rows),
+        "batch_limit": BATCH_SIZE,
+        "may_have_more": len(rows) == BATCH_SIZE,
+        "plan_sha256": digest(identity),
         "retained": "Report ID, owner, dates and content digest tombstone; source ledgers and chat copies remain",
     }, rows
 
@@ -72,14 +87,25 @@ async def prepare_retention(session, *, user_id, policy, expected_plan, now=None
     for row in rows:
         if row.generation_status == "retention_pending":
             continue
-        await session.execute(update(Report).where(Report.id == row.id, Report.user_id == user_id).values(
-            title="Removed report", html_content="<p>Report content removed by its owner.</p>",
-            total_pnl_usd=None, generation_status="retention_pending",
-            generation_errors=[{
-                "stage": "retention", "code": "PDF_REMOVAL_PENDING", "content_sha256": row.content_sha256,
-                "plan_sha256": expected_plan, "requested_at": now.isoformat(),
-            }],
-        ))
+        await session.execute(
+            update(Report)
+            .where(Report.id == row.id, Report.user_id == user_id)
+            .values(
+                title="Removed report",
+                html_content="<p>Report content removed by its owner.</p>",
+                total_pnl_usd=None,
+                generation_status="retention_pending",
+                generation_errors=[
+                    {
+                        "stage": "retention",
+                        "code": "PDF_REMOVAL_PENDING",
+                        "content_sha256": row.content_sha256,
+                        "plan_sha256": expected_plan,
+                        "requested_at": now.isoformat(),
+                    }
+                ],
+            )
+        )
     await session.flush()
     return [row.id for row in rows]
 
@@ -113,17 +139,29 @@ async def finish_retention(session, *, user_id, report_id, root):
     pending tombstone; retry accepts absence and completes the retained record.
     """
     await active_owner(session, user_id)
-    row = await session.scalar(select(Report).where(
-        Report.id == report_id, Report.user_id == user_id,
-    ).with_for_update())
+    row = await session.scalar(
+        select(Report)
+        .where(
+            Report.id == report_id,
+            Report.user_id == user_id,
+        )
+        .with_for_update()
+    )
     if row is None or row.generation_status not in {"retention_pending", "retired"}:
         raise PolicyDenied("REPORT_RETENTION_NOT_AUTHORIZED")
     if row.generation_status == "retired":
         return {"status": "complete", "pdf": "already_retired"}
     if row.pdf_path:
-        references = list(await session.scalars(select(Report.pdf_path).where(
-            Report.pdf_path.is_not(None), Report.id != row.id,
-        ).limit(10001)))
+        references = list(
+            await session.scalars(
+                select(Report.pdf_path)
+                .where(
+                    Report.pdf_path.is_not(None),
+                    Report.id != row.id,
+                )
+                .limit(10001)
+            )
+        )
         if len(references) > 10000:
             return {"status": "pending", "reason_code": "REPORT_REFERENCE_LIMIT"}
         try:

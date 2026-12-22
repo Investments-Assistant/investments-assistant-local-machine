@@ -11,6 +11,7 @@ def visible_to(user_id: str | None):
     if not user_id:
         return and_(public, policy_eligible())
     active = exists(select(User.id).where(User.id == user_id, User.is_active.is_(True)))
-    return and_(policy_eligible(), or_(
-        public, and_(NewsArticle.visibility == "private", NewsArticle.user_id == user_id, active)
-    ))
+    return and_(
+        policy_eligible(),
+        or_(public, and_(NewsArticle.visibility == "private", NewsArticle.user_id == user_id, active)),
+    )

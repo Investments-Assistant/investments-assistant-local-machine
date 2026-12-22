@@ -83,25 +83,28 @@ async def search_news(
     async with async_session() as session:
         rows = (await session.execute(stmt)).scalars().all()
 
-    return group_evidence([
-        {
-            "_syndication": fingerprint({"content": r.content, "summary": r.summary, "url": r.url,
-                                         "content_hash": r.content_hash}),
-            "title": r.title,
-            "summary": r.summary,
-            "source": r.source,
-            "url": r.url,
-            "published_at": r.published_at.isoformat() if r.published_at else None,
-            "sentiment": r.sentiment_label,
-            "first_seen_at": r.fetched_at.isoformat(),
-            "available_at": r.available_at.isoformat() if r.available_at else None,
-            "content_hash": r.content_hash,
-            "provenance": r.provenance,
-            "sentiment_score": r.sentiment_score,
-            "tags": r.tags,
-        }
-        for r in rows
-    ])
+    return group_evidence(
+        [
+            {
+                "_syndication": fingerprint(
+                    {"content": r.content, "summary": r.summary, "url": r.url, "content_hash": r.content_hash}
+                ),
+                "title": r.title,
+                "summary": r.summary,
+                "source": r.source,
+                "url": r.url,
+                "published_at": r.published_at.isoformat() if r.published_at else None,
+                "sentiment": r.sentiment_label,
+                "first_seen_at": r.fetched_at.isoformat(),
+                "available_at": r.available_at.isoformat() if r.available_at else None,
+                "content_hash": r.content_hash,
+                "provenance": r.provenance,
+                "sentiment_score": r.sentiment_score,
+                "tags": r.tags,
+            }
+            for r in rows
+        ]
+    )
 
 
 async def get_recent_headlines(limit: int = 20, *, user_id: str | None = None) -> list[dict]:
@@ -114,27 +117,28 @@ async def get_recent_headlines(limit: int = 20, *, user_id: str | None = None) -
     )
     async with async_session() as session:
         rows = (await session.execute(stmt)).scalars().all()
-    return group_evidence([
-        {
-            "_syndication": fingerprint({"content": r.content, "summary": r.summary, "url": r.url,
-                                         "content_hash": r.content_hash}),
-            "title": r.title,
-            "source": r.source,
-            "url": r.url,
-            "published_at": r.published_at.isoformat() if r.published_at else None,
-            "sentiment": r.sentiment_label,
-            "first_seen_at": r.fetched_at.isoformat(),
-            "available_at": r.available_at.isoformat() if r.available_at else None,
-            "content_hash": r.content_hash,
-            "provenance": r.provenance,
-        }
-        for r in rows
-    ])
+    return group_evidence(
+        [
+            {
+                "_syndication": fingerprint(
+                    {"content": r.content, "summary": r.summary, "url": r.url, "content_hash": r.content_hash}
+                ),
+                "title": r.title,
+                "source": r.source,
+                "url": r.url,
+                "published_at": r.published_at.isoformat() if r.published_at else None,
+                "sentiment": r.sentiment_label,
+                "first_seen_at": r.fetched_at.isoformat(),
+                "available_at": r.available_at.isoformat() if r.available_at else None,
+                "content_hash": r.content_hash,
+                "provenance": r.provenance,
+            }
+            for r in rows
+        ]
+    )
 
 
-async def get_news_evidence_as_of(
-    as_of: datetime, *, user_id: str | None = None, limit: int = 100
-) -> list[dict]:
+async def get_news_evidence_as_of(as_of: datetime, *, user_id: str | None = None, limit: int = 100) -> list[dict]:
     """Latest observed revision per visible URL at a historical decision instant.
 
     Unknown legacy availability is excluded. Ownership is evaluated now as well,
@@ -174,12 +178,14 @@ async def get_news_evidence_as_of(
     )
     async with async_session() as session:
         rows = (await session.execute(statement)).scalars().all()
-    return group_evidence([
-        dict(
-            row.evidence,
-            revision_id=row.id,
-            content_hash=row.content_hash,
-            available_at=row.available_at.isoformat(),
-        )
-        for row in rows
-    ])
+    return group_evidence(
+        [
+            dict(
+                row.evidence,
+                revision_id=row.id,
+                content_hash=row.content_hash,
+                available_at=row.available_at.isoformat(),
+            )
+            for row in rows
+        ]
+    )

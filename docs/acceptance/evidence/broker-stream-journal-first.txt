@@ -29,14 +29,14 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7f487f4af3
 >       result = await checkpoint_batch(db_session, scope=recovered, observations=[event, commission()], final=True)
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/integration/broker_stream_journal_test.py:105: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/broker_stream_journal_test.py:105:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7f487f4af3e0>
 
     async def checkpoint_batch(session, *, scope, observations, final=False, failures=()):
         """Facts and checkpoint commit together, fenced by live authority and DB time.
-    
+
         The final flag attests that the trusted SDK caller already detached capture.
         It does not attest to complete history, fees or financial reconciliation.
         Gaps terminate this lease as partial; they cannot be cleared by a later batch.

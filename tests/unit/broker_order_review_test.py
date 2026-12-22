@@ -42,9 +42,15 @@ def test_reported_fill_without_execution_is_an_evidence_gap():
 
 
 def test_partial_fills_and_duplicate_statuses_are_not_added_twice():
-    rows = [status("Submitted", "0.004", "0.006"), status("Submitted", "0.0040", "0.0060"),
-            status("Filled", "0.010", "0"), execution("a", "0.004", "a"),
-            execution("b", "0.006", "b"), commission("a"), commission("b")]
+    rows = [
+        status("Submitted", "0.004", "0.006"),
+        status("Submitted", "0.0040", "0.0060"),
+        status("Filled", "0.010", "0"),
+        execution("a", "0.004", "a"),
+        execution("b", "0.006", "b"),
+        commission("a"),
+        commission("b"),
+    ]
     result = review_observations(rows)
     assert result["reason_codes"] == []
     order = result["order_lifecycle"]["orders"][0]
@@ -60,7 +66,6 @@ def test_pending_cancel_is_not_confirmed_cancel_and_same_client_id_can_have_new_
     assert len(orders) == 2
     assert any(order["pending_cancel_observed"] for order in orders)
     assert all(order["current_state"] == "not_established" for order in orders)
-
 
 
 def test_corrections_or_cross_order_execution_conflicts_do_not_produce_a_fill_total():

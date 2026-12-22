@@ -16,7 +16,7 @@ role = 'user'
     @pytest.mark.parametrize("role", ["user", "tool"])
     def test_repair_budget_preserves_tool_evidence_or_rejects(role):
         from src.inference.budget import InferenceUnavailable, fit_messages
-    
+
         messages = [
             {"role": "system", "content": "Use evidence only."},
             {"role": "user", "content": "Summarize the scoped portfolio."},

@@ -15,7 +15,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x703a2cc474
 
     async def test_changed_allocation_cannot_reassign_retained_fill_ownership(db_session):
         from src.execution.models import SimulatorOrder
-    
+
         ids, order_id, account = await setup_order(db_session)
         await execution(db_session, ids, order_id)
         before = await reconcile_account(db_session, account)
@@ -26,7 +26,7 @@ db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x703a2cc474
         after = await reconcile_account(db_session, account)
 >       assert after["status"] == "unverified"
 E       AssertionError: assert 'consistent' == 'unverified'
-E         
+E
 E         - unverified
 E         + consistent
 

@@ -64,9 +64,7 @@ def test_compose_proxy_identity_preserves_https_origin_without_trusting_other_pe
         trusted_proxy_ips="172.30.80.3/32",
     )
     with patch("src.web.auth.config.settings", settings):
-        assert websocket_origin_allowed(
-            socket("ws", "https://localhost:8443", peer="172.30.80.3", forwarded="https")
-        )
+        assert websocket_origin_allowed(socket("ws", "https://localhost:8443", peer="172.30.80.3", forwarded="https"))
         assert not websocket_origin_allowed(
             socket("ws", "https://localhost:8443", peer="172.30.80.4", forwarded="https")
         )

@@ -46,9 +46,7 @@ def test_yahoo_provider_is_disabled_by_default_before_network(monkeypatch):
     from src.config import Settings
     from src.tools.simulator import _simulate
 
-    monkeypatch.setattr(
-        "src.research.history.get_settings", lambda: Settings(_env_file=None)
-    )
+    monkeypatch.setattr("src.research.history.get_settings", lambda: Settings(_env_file=None))
     provider = Mock(side_effect=AssertionError("provider must not be contacted"))
     monkeypatch.setattr("src.research.history.yf.Ticker", provider)
     with pytest.raises(ValueError, match="YAHOO_RESEARCH_SOURCE_DISABLED"):
@@ -107,15 +105,19 @@ def test_fx_uses_only_a_preceding_daily_close():
 
 @pytest.mark.parametrize("currency,exchange", [(None, "GER"), ("EUR", "UNKNOWN")])
 def test_unknown_currency_or_exchange_is_not_guessed(currency, exchange):
-    with patch(
-        "src.research.history.yf.Ticker",
-        return_value=ticker(frame(["2024-04-02", "2024-04-03"]), currency, exchange),
-    ), pytest.raises(ValueError, match="currency, supported exchange"):
+    with (
+        patch(
+            "src.research.history.yf.Ticker",
+            return_value=ticker(frame(["2024-04-02", "2024-04-03"]), currency, exchange),
+        ),
+        pytest.raises(ValueError, match="currency, supported exchange"),
+    ):
         load_history(["FIXTURE"], "2024-04-02", "2024-04-04", "EUR")
 
 
 def test_holiday_bar_is_rejected_instead_of_inventing_a_session():
-    with patch(
-        "src.research.history.yf.Ticker", return_value=ticker(frame(["2024-03-29", "2024-04-01"]))
-    ), pytest.raises(ValueError, match="calendar"):
+    with (
+        patch("src.research.history.yf.Ticker", return_value=ticker(frame(["2024-03-29", "2024-04-01"]))),
+        pytest.raises(ValueError, match="calendar"),
+    ):
         load_history(["SPYL.DE"], "2024-03-28", "2024-04-03", "EUR")

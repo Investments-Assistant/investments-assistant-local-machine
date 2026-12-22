@@ -20,9 +20,15 @@ def test_combined_execution_impact_must_leave_a_positive_sale_price(engine, spre
         if engine == "single":
             run(data, strategy="buy_and_hold", costs=costs)
         else:
-            replay_portfolio({"FIXTURE": data}, capital=D(100), base_currency="EUR",
-                             strategy="buy_and_hold", params={}, costs=costs, source={"fixture": True})
-
+            replay_portfolio(
+                {"FIXTURE": data},
+                capital=D(100),
+                base_currency="EUR",
+                strategy="buy_and_hold",
+                params={},
+                costs=costs,
+                source={"fixture": True},
+            )
 
 
 def test_positive_price_boundary_is_valid_but_does_not_create_leverage():

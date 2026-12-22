@@ -8,12 +8,12 @@ index fd782ad4ceb4ed0bd203c459e5ef9cbf69c0632d..0b082df61c54e51457fc60f39a0dc0fb
  from decimal import Decimal, localcontext
 +import hashlib
  from datetime import UTC, datetime
- 
+
  from pydantic import Field, BaseModel, ConfigDict, TypeAdapter, field_validator
 @@ -22,6 +23,16 @@ from src.execution.broker_balances import BalanceFacts
  READ_PAYLOAD_BUDGET = 2 * 1024 * 1024
- 
- 
+
+
 +def hash_order_reference(value):
 +    """Retain correlation evidence, never raw broker free text or authority.
 +
@@ -41,13 +41,13 @@ index 33ed3fb8902c91dcc99faf7b5cb73823c63b1c3c..7bdf43fedaf56e86dfe16e671c937b22
 +++ b/src/execution/broker_submission.py
 @@ -20,7 +20,7 @@ from pathlib import Path
  from threading import Lock
- 
+
  from pydantic import Field, BaseModel, ConfigDict, field_validator, model_validator
 -from sqlalchemy import Text, cast, func, text, select
 +from sqlalchemy import Text, or_, and_, cast, func, text, select
  from sqlalchemy.engine import make_url
  from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
- 
+
 @@ -28,7 +28,7 @@ from src.db.models import BrokerObservation
  from src.execution.policy import PolicyDenied, digest
  from src.execution.external import external_write_denied
@@ -55,22 +55,22 @@ index 33ed3fb8902c91dcc99faf7b5cb73823c63b1c3c..7bdf43fedaf56e86dfe16e671c937b22
 -from src.execution.broker_observations import READ_PAYLOAD_BUDGET, selected_account
 +from src.execution.broker_observations import READ_PAYLOAD_BUDGET, selected_account, hash_order_reference
  from src.execution.broker_submission_models import BrokerSubmissionEvent, BrokerSubmissionIntent
- 
+
  ROOT = Path(__file__).resolve().parents[2]
 @@ -118,7 +118,8 @@ class TransportReceipt(BaseModel):
- 
- 
+
+
  class OfflineTransport(Protocol):
 -    async def submit(self, request: SubmissionRequest, *, intent_id: str, attempt_id: str) -> TransportReceipt:
 +    async def submit(self, request: SubmissionRequest, *, intent_id: str, attempt_id: str,
 +                     order_ref: str) -> TransportReceipt:
          """Tests inject finite synthetic behavior. No runtime implementation exists."""
- 
- 
+
+
 @@ -136,6 +137,69 @@ def _request(value):
          raise PolicyDenied("INVALID_SUBMISSION_REQUEST") from None
- 
- 
+
+
 +def _attempt_reference(attempt_id):
 +    """An existing committed UUID4 supplies an opaque32-character reference."""
 +    try:
@@ -147,18 +147,18 @@ index 33ed3fb8902c91dcc99faf7b5cb73823c63b1c3c..7bdf43fedaf56e86dfe16e671c937b22
              # Commit before final scope check and handoff. A lost process here
 @@ -414,7 +479,8 @@ class BrokerSubmissionJournal:
              args = dict(user_id=user_id, account_id=account_id, intent_id=intent_id, attempt_id=attempt)
- 
+
              async def invoke():
 -                return await transport.submit(request, intent_id=intent_id, attempt_id=attempt)
 +                return await transport.submit(request, intent_id=intent_id, attempt_id=attempt,
 +                                              order_ref=_attempt_reference(attempt))
- 
+
              task = asyncio.create_task(invoke())
              self._track(task, token)
 @@ -460,11 +526,126 @@ class BrokerSubmissionJournal:
                               {"reason_code": "HANDOFF_RECOVERY_UNCERTAIN", "attempt_id": intent.attempt_id})
              return _view(intent)
- 
+
 +    async def _review_identity(self, session, intent, request, *, start=False):
 +        """Under the account/intent locks, correlate retained executions only.
 +
@@ -321,12 +321,12 @@ index 5b81606325531d7cef6fd96e94cce3cd5ce2e32c..ac9a2bd5317846abc35bbd191b5d5287
 +++ b/src/tools/brokers/ibkr_observations.py
 @@ -9,7 +9,7 @@ import threading
  from contextlib import contextmanager
- 
+
  from src.execution.policy import PolicyDenied
 -from src.execution.broker_observations import OBSERVATION
 +from src.execution.broker_observations import OBSERVATION, hash_order_reference
- 
- 
+
+
  class CallbackWindow:
 @@ -51,6 +51,7 @@ class CallbackWindow:
                      client_id=execution.clientId,
@@ -352,7 +352,7 @@ index 43bb92442a2513b2ac12d75ca4ec26ae60e5f58f..7055dcaea938deaa727bc44ece385fea
 @@ -64,7 +64,7 @@ class AcceptedTransport:
      def __init__(self, factory):
          self.factory, self.calls = factory, 0
- 
+
 -    async def submit(self, request, *, intent_id, attempt_id):
 +    async def submit(self, request, *, intent_id, attempt_id, order_ref):
          self.calls += 1
@@ -366,7 +366,7 @@ index 43bb92442a2513b2ac12d75ca4ec26ae60e5f58f..7055dcaea938deaa727bc44ece385fea
 +            assert event.payload["order_ref_sha256"] == hash_order_reference(order_ref)
          return TransportReceipt(status="acknowledged", client_id=request.client_id,
                                  order_id=request.order_id, permanent_id=9)
- 
+
 @@ -499,3 +501,243 @@ async def test_correction_family_quantities_are_not_summed_as_fresh_fills(submis
      assert comparison["observed_execution_quantity"] is None
      assert "SUBMISSION_EXECUTION_QUANTITY_UNRESOLVED" in comparison["reason_codes"]
@@ -617,15 +617,15 @@ index d5dd209aa3ab0aa3c4ad7f66952e9075e8929f99..6a0df99958e475f4fd794e4832645876
 +++ b/tests/unit/broker_submission_test.py
 @@ -1,5 +1,7 @@
  """Pure offline contract validation; no SDK construction or database connection."""
- 
+
 +import uuid
 +from types import SimpleNamespace
  from decimal import Decimal
  import importlib
- 
+
 @@ -7,7 +9,15 @@ import pytest
  from pydantic import ValidationError
- 
+
  from src.execution.policy import PolicyDenied, digest
 -from src.execution.broker_submission import TransportReceipt, SubmissionRequest, BrokerSubmissionJournal, _request
 +from src.execution.broker_submission import (
@@ -637,13 +637,13 @@ index d5dd209aa3ab0aa3c4ad7f66952e9075e8929f99..6a0df99958e475f4fd794e4832645876
 +    _identity_candidates,
 +)
 +from src.execution.broker_observations import hash_order_reference
- 
- 
+
+
  def request_values(**changes):
 @@ -52,6 +62,55 @@ def test_large_exact_decimal_text_does_not_undergo_float_rounding():
      assert request.limit_price == Decimal("9007199254740993")
- 
- 
+
+
 +def test_attempt_reference_reuses_random_identity_without_changing_request():
 +    request = SubmissionRequest(**request_values())
 +    before = digest(request.model_dump(mode="json"))
@@ -701,17 +701,17 @@ index 7283438e39b027a33ff54279310d330b4d08fba4..d40df3f7574e864c42cef5d2c25a2dae
 --- a/tests/unit/ibkr_observations_test.py
 +++ b/tests/unit/ibkr_observations_test.py
 @@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
- 
+
  import pytest
- 
+
 +from src.execution.broker_observations import hash_order_reference
  from src.tools.brokers.ibkr_observations import CallbackWindow
- 
- 
+
+
 @@ -132,6 +133,31 @@ def test_capacity_malformed_and_mismatched_commission_fail_closed():
      assert "INVALID_BROKER_CALLBACK" in window.failures
- 
- 
+
+
 +def test_only_decoded_execution_reference_is_hashed_not_cached_trade_order():
 +    window = CallbackWindow("synthetic")
 +    observed = fill()

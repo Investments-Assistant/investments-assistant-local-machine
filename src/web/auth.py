@@ -145,8 +145,11 @@ def verify_session(token: str | None) -> Principal | None:
                 return None
             user_id, username, expires_raw, nonce, issued_raw = parts
         if (
-            not isinstance(user_id, str) or not user_id or len(user_id) > 36
-            or not isinstance(nonce, str) or not nonce
+            not isinstance(user_id, str)
+            or not user_id
+            or len(user_id) > 36
+            or not isinstance(nonce, str)
+            or not nonce
             or int(expires_raw) <= int(time.time())
         ):
             return None
@@ -217,9 +220,7 @@ async def validate_principal(principal, token):
 
     try:
         async with async_session() as session:
-            await assert_active(
-                session, principal.user_id, token=token, issued_at=principal.issued_at
-            )
+            await assert_active(session, principal.user_id, token=token, issued_at=principal.issued_at)
     except SessionInactive as exc:
         raise HTTPException(401, "Session is no longer active") from exc
     except Exception as exc:
@@ -241,14 +242,10 @@ async def require_mcp_or_browser(request: Request) -> Principal:
     if config.settings.mcp_enabled and config.settings.mcp_auth_token:
         authorization = request.headers.get("Authorization", "")
         scheme, _, token = authorization.partition(" ")
-        if scheme.lower() == "bearer" and hmac.compare_digest(
-            token, config.settings.mcp_auth_token
-        ):
+        if scheme.lower() == "bearer" and hmac.compare_digest(token, config.settings.mcp_auth_token):
             if not config.settings.mcp_user_id:
                 raise HTTPException(403, "MCP requires an explicitly bound local account")
-            principal = Principal(
-                username="mcp", mechanism="bearer", user_id=config.settings.mcp_user_id
-            )
+            principal = Principal(username="mcp", mechanism="bearer", user_id=config.settings.mcp_user_id)
             await validate_principal(principal, None)
             return principal
     return await require_authenticated(request)
@@ -276,9 +273,7 @@ def websocket_origin_allowed(websocket: WebSocket) -> bool:
         return False
     scheme = "https" if websocket.url.scheme == "wss" else "http"
     forwarded_proto = (
-        websocket.headers.get("X-Forwarded-Proto", scheme)
-        if trusted_proxy(websocket, config.settings)
-        else scheme
+        websocket.headers.get("X-Forwarded-Proto", scheme) if trusted_proxy(websocket, config.settings) else scheme
     )
     if forwarded_proto not in {"http", "https"}:
         return False

@@ -14,10 +14,19 @@ from src.news.search import search_news, get_recent_headlines
 def _make_db_article(**kwargs) -> NewsArticle:
     """Construct actual ORM values; mocks must not substitute for nullable text."""
     values = dict(
-        title="Headline", summary="Summary text", content=None, source="Reuters",
-        url="https://reuters.com/1", published_at=datetime(2024, 1, 1, tzinfo=UTC),
-        fetched_at=datetime(2024, 1, 2, tzinfo=UTC), available_at=None,
-        content_hash=None, provenance={}, sentiment_label="neutral", sentiment_score=0.0, tags=[],
+        title="Headline",
+        summary="Summary text",
+        content=None,
+        source="Reuters",
+        url="https://reuters.com/1",
+        published_at=datetime(2024, 1, 1, tzinfo=UTC),
+        fetched_at=datetime(2024, 1, 2, tzinfo=UTC),
+        available_at=None,
+        content_hash=None,
+        provenance={},
+        sentiment_label="neutral",
+        sentiment_score=0.0,
+        tags=[],
     )
     values.update(kwargs)
     return NewsArticle(**values)

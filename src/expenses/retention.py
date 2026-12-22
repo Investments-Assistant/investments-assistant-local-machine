@@ -36,9 +36,9 @@ async def raw_payload_plan(session, *, user_id: str, policy: RawRetentionPolicy,
             ExpenseTransaction.id,
             ExpenseTransaction.synced_at,
             ExpenseTransaction.updated_at,
-            func.encode(
-                func.sha256(func.convert_to(cast(ExpenseTransaction.raw_data, Text), "UTF8")), "hex"
-            ).label("raw_sha256"),
+            func.encode(func.sha256(func.convert_to(cast(ExpenseTransaction.raw_data, Text), "UTF8")), "hex").label(
+                "raw_sha256"
+            ),
         )
         .where(
             ExpenseTransaction.user_id == user_id,
@@ -56,9 +56,7 @@ async def raw_payload_plan(session, *, user_id: str, policy: RawRetentionPolicy,
         "owner": user_id,
         "scope": "expense_raw_payload_only",
         "policy": policy.model_dump(mode="json"),
-        "rows": [
-            {"id": row.id, "received": row.synced_at.isoformat(), "raw_sha256": row.raw_sha256} for row in rows
-        ],
+        "rows": [{"id": row.id, "received": row.synced_at.isoformat(), "raw_sha256": row.raw_sha256} for row in rows],
     }
     return {
         "scope": identity["scope"],

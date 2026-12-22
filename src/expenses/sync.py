@@ -113,10 +113,7 @@ def normalise_transaction(raw: object, provider: str, account_name: str = "") ->
         or "Unknown merchant"
     ).strip()[:256]
     description = str(
-        raw.get("description")
-        or raw.get("remittanceInformationUnstructured")
-        or raw.get("additionalInformation")
-        or ""
+        raw.get("description") or raw.get("remittanceInformationUnstructured") or raw.get("additionalInformation") or ""
     ).strip()[:2000]
     occurred_at = parse_transaction_datetime(
         raw.get("occurred_at")
@@ -148,10 +145,8 @@ def normalise_transaction(raw: object, provider: str, account_name: str = "") ->
     safe_provider_fields = {
         key: value
         for key, value in {
-            "bank_transaction_code": raw.get("bankTransactionCode")
-            or raw.get("bank_transaction_code"),
-            "merchant_category_code": raw.get("merchantCategoryCode")
-            or raw.get("merchant_category_code"),
+            "bank_transaction_code": raw.get("bankTransactionCode") or raw.get("bank_transaction_code"),
+            "merchant_category_code": raw.get("merchantCategoryCode") or raw.get("merchant_category_code"),
             "booking_date": raw.get("bookingDate") or raw.get("booking_date"),
             "value_date": raw.get("valueDate") or raw.get("value_date"),
         }.items()
@@ -173,9 +168,7 @@ def normalise_transaction(raw: object, provider: str, account_name: str = "") ->
         "provider": provider[:32],
         "account_key": account_key,
         "lifecycle": lifecycle,
-        "account_name": str(raw.get("account_name") or account_name or "Bank account").strip()[
-            :128
-        ],
+        "account_name": str(raw.get("account_name") or account_name or "Bank account").strip()[:128],
         "merchant": merchant,
         "description": description,
         "amount": amount,

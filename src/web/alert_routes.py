@@ -17,9 +17,7 @@ router = APIRouter(prefix="/api/alerts", dependencies=[Depends(require_authentic
 async def list_alerts(request: Request, offset: int = 0, limit: int = 50):
     principal = await require_authenticated(request)
     async with async_session() as session:
-        if not await session.scalar(
-            select(User.id).where(User.id == principal.user_id, User.is_active.is_(True))
-        ):
+        if not await session.scalar(select(User.id).where(User.id == principal.user_id, User.is_active.is_(True))):
             raise HTTPException(401, "Account inactive")
         rows = (
             (

@@ -170,8 +170,7 @@ The `news_articles` table has a GIN index on the tsvector:
 Index(
     "ix_news_articles_fts",
     func.to_tsvector(
-        "english",
-        func.coalesce("title", "") + " " + func.coalesce("summary", "") + " " + func.coalesce("content", "")
+        "english", func.coalesce("title", "") + " " + func.coalesce("summary", "") + " " + func.coalesce("content", "")
     ),
     postgresql_using="gin",
 )
@@ -186,8 +185,8 @@ this makes the difference between milliseconds and seconds.
 
 ```python
 ts_vector = func.to_tsvector("english", title + " " + summary + " " + content)
-ts_query  = func.plainto_tsquery("english", query)
-rank      = func.ts_rank(ts_vector, ts_query)
+ts_query = func.plainto_tsquery("english", query)
+rank = func.ts_rank(ts_vector, ts_query)
 
 stmt = select(NewsArticle).where(ts_vector.op("@@")(ts_query)).order_by(rank.desc())
 ```

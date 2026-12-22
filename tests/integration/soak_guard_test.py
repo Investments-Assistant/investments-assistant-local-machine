@@ -30,9 +30,14 @@ async def soak_database(integration_engine, monkeypatch):
             await conn.execute(text("CREATE TABLE ia_disposable_marker(token text NOT NULL)"))
             await conn.execute(text("INSERT INTO ia_disposable_marker VALUES (:token)"), {"token": token})
         process = await asyncio.create_subprocess_exec(
-            sys.executable, "-m", "alembic", "upgrade", "head",
+            sys.executable,
+            "-m",
+            "alembic",
+            "upgrade",
+            "head",
             env={**os.environ, "DATABASE_URL": rendered},
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
         )
         try:
             _, stderr = await asyncio.wait_for(process.communicate(), 30)
@@ -83,9 +88,7 @@ async def test_soak_extends_only_synthetic_fixture_mandate(integration_engine):
         )
 
     try:
-        await extend_synthetic_fixture_mandate(
-            os.environ["TEST_DATABASE_URL"], account_id, 24
-        )
+        await extend_synthetic_fixture_mandate(os.environ["TEST_DATABASE_URL"], account_id, 24)
         async with integration_engine.connect() as connection:
             extended = await connection.scalar(
                 text("SELECT mandate FROM simulator_accounts WHERE id = :id"),
@@ -93,9 +96,7 @@ async def test_soak_extends_only_synthetic_fixture_mandate(integration_engine):
             )
         assert extended["fixture"] is True
         assert extended["environment"] == "simulator"
-        assert datetime.fromisoformat(extended["expires_at"]) >= (
-            datetime.now(UTC) + timedelta(hours=24)
-        )
+        assert datetime.fromisoformat(extended["expires_at"]) >= (datetime.now(UTC) + timedelta(hours=24))
 
         async with integration_engine.begin() as connection:
             await connection.execute(
@@ -103,9 +104,7 @@ async def test_soak_extends_only_synthetic_fixture_mandate(integration_engine):
                 {"id": account_id, "mandate": json.dumps({"environment": "simulator"})},
             )
         with pytest.raises(RuntimeError, match="SOAK_ACCOUNT_NOT_SYNTHETIC_FIXTURE"):
-            await extend_synthetic_fixture_mandate(
-                os.environ["TEST_DATABASE_URL"], account_id, 24
-            )
+            await extend_synthetic_fixture_mandate(os.environ["TEST_DATABASE_URL"], account_id, 24)
     finally:
         async with integration_engine.begin() as connection:
             await connection.execute(
@@ -206,7 +205,7 @@ async def test_soak_cannot_count_an_unobserved_day_as_a_pass(soak_database):
 
     root = Path(__file__).resolve().parents[2]
     output = root / ".qa" / ("soak-gap-" + uuid.uuid4().hex)
-    code = r'''
+    code = r"""
 import json, sys
 from pathlib import Path
 from scripts import soak_acceptance as soak
@@ -227,10 +226,15 @@ soak.STOP.wait = wait
 sys.argv = ["soak_acceptance", "--hours", "24", "--interval", "1",
             "--restart-every", "5", "--output", str(output)]
 raise SystemExit(soak.main())
-'''
+"""
     process = await asyncio.create_subprocess_exec(
-        sys.executable, "-c", code, str(output), cwd=root,
-        env=os.environ.copy(), stdout=asyncio.subprocess.PIPE,
+        sys.executable,
+        "-c",
+        code,
+        str(output),
+        cwd=root,
+        env=os.environ.copy(),
+        stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
     try:

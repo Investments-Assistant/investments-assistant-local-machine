@@ -131,11 +131,11 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c9e3367b260>
                     )
 >                   await upsert_transaction(session, user_id=user, item=item, received_at=datetime.now(UTC))
 
-tests/integration/expense_export_test.py:45: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/expense_export_test.py:45:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/expenses/persistence.py:36: in upsert_transaction
     await expense_write_lock(session, user_id)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7c9e44e8ee70>
 user_id = '110b917e-aa3d-4767-a6fc-190bc09f694e'
@@ -182,11 +182,11 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c9e33620500>
                     )
 >                   await upsert_transaction(session, user_id=user, item=item, received_at=datetime.now(UTC))
 
-tests/integration/expense_export_test.py:45: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/expense_export_test.py:45:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/expenses/persistence.py:36: in upsert_transaction
     await expense_write_lock(session, user_id)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7c9e336cad50>
 user_id = '17b62ae8-c9e7-494d-9836-c88ae647b8b3'
@@ -233,11 +233,11 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c9e3362b9e0>
                     )
 >                   await upsert_transaction(session, user_id=user, item=item, received_at=datetime.now(UTC))
 
-tests/integration/expense_export_test.py:45: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/expense_export_test.py:45:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 src/expenses/persistence.py:36: in upsert_transaction
     await expense_write_lock(session, user_id)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7c9e33c80fe0>
 user_id = '3f72fdeb-effc-4064-aa23-bb7a821077db'
