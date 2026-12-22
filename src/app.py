@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from src import __version__
 from src.config import settings
 from src.web.routes import STATIC_DIR, router
 from src.db.database import create_all_tables
@@ -46,7 +47,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Investment Assistant",
     description="AI-powered investment agent with real-time market data and brokerage integrations",
-    version="1.0.0",
+    version=__version__,
     lifespan=lifespan,
     # Disable docs in production to reduce attack surface
     docs_url="/docs" if settings.is_development else None,

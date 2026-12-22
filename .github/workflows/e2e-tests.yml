@@ -242,3 +242,40 @@ jobs:
             docs/acceptance/evidence/nginx-ci*
             .qa/browser-evidence/*.png
             .qa/browser-evidence/server.log
+
+  release:
+    name: Publish GitHub release
+    needs: sonar-quality-gate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # Skip superseded runs. Only the exact commit that passed CI may release.
+      - name: Tag the existing 1.0.0 baseline before the first release
+        if: steps.checkout.outputs.commit == github.sha
+        env:
+          BASELINE_COMMIT: fac1f8beab5df7c43918856ab3b62ee895e0d7e3
+        run: |
+          if [ -z "$(git tag --merged HEAD --list 'v[0-9]*.[0-9]*.[0-9]*')" ]; then
+            git merge-base --is-ancestor "$BASELINE_COMMIT" HEAD
+            git tag v1.0.0 "$BASELINE_COMMIT"
+            git push origin refs/tags/v1.0.0
+          fi
+
+      - name: Update versions and changelog, tag and publish release notes
+        if: steps.checkout.outputs.commit == github.sha
+        uses: python-semantic-release/python-semantic-release@b700dbeb1f431a0fcc30a79f3f0869407fe07278 # v10.7.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          build: false
+          vcs_release: true

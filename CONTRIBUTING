@@ -5,9 +5,46 @@ Thank you for considering contributing to this project!
 ## How to Contribute
 
 1. Fork the repository and create your branch from `main`.
-2. Make your changes with clear, descriptive commit messages.
+2. Use Conventional Commits for your commits and pull request title.
 3. Ensure your code passes all tests and follows the project's style guidelines.
 4. Submit a pull request with a detailed description of your changes.
+
+## Commits and pull requests
+
+After installing development dependencies, run `poetry run pre-commit install`
+to install both the file checks and the `commit-msg` hook. Run it again if you
+already had the file checks installed.
+
+Use `type(scope): description` with an optional scope. The same check runs on
+local commit subjects and PR titles. When squash merging, keep the checked PR
+title as the commit subject. Put `!` before the colon for a breaking change.
+
+| Example | Release |
+| --- | --- |
+| `feat(api)!: remove the legacy quotes endpoint` | Major |
+| `feat(reports): add a monthly summary` | Minor |
+| `fix: handle missing quotes` | Patch |
+| `docs: explain local setup` | No release |
+
+`perf` and `revert` also produce a patch. `build`, `chore`, `ci`, `docs`,
+`refactor`, `style` and `test` produce no release unless marked as breaking.
+A `BREAKING CHANGE:` footer in the merged commit also triggers a major release.
+
+## GitHub releases
+
+On a push to `main`, Python Semantic Release runs after the full test suite
+and SonarCloud quality gate pass. The first run tags the pre-automation commit
+`fac1f8b` as `v1.0.0`. The highest change since the last version tag determines
+the next release. For example, a fix alone produces `v1.0.1` from that baseline.
+
+The job updates `pyproject.toml`, `src/__init__.py` and [CHANGELOG.md](CHANGELOG.md),
+pushes a release commit and a `vX.Y.Z` tag, and publishes GitHub release notes.
+It does not publish to PyPI or deploy the application.
+
+In GitHub, set the default squash message to the PR title and make
+`Check PR title` a required check. The release job uses the built-in
+`GITHUB_TOKEN` and needs permission to push the release commit to `main`
+and create version tags.
 
 ## Dependency updates
 

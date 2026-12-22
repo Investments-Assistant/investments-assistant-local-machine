@@ -102,6 +102,23 @@ playwright = ">=1.50,<2"
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
+[tool.semantic_release]
+commit_parser = "conventional"
+commit_message = "chore(release): v{version}"
+tag_format = "v{version}"
+version_toml = ["pyproject.toml:project.version"]
+version_variables = ["src/__init__.py:__version__"]
+
+[tool.semantic_release.branches.main]
+match = "^main$"
+
+[tool.semantic_release.commit_parser_options]
+allowed_tags = ["build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test"]
+minor_tags = ["feat"]
+patch_tags = ["fix", "perf", "revert"]
+# Only the squash commit's own header and breaking-change footer determine the bump.
+parse_squash_commits = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py", "*_test.py"]
