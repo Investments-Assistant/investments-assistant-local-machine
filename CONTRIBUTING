@@ -9,6 +9,21 @@ Thank you for considering contributing to this project!
 3. Ensure your code passes all tests and follows the project's style guidelines.
 4. Submit a pull request with a detailed description of your changes.
 
+## Dependency updates
+
+Once `renovate.json` is on `main`, an organization admin can enable the
+[Renovate GitHub App](https://github.com/apps/renovate) for this repository.
+The Dependency Dashboard issue tracks pending updates.
+
+Renovate opens routine pull requests on Mondays (Europe/Lisbon), grouped by
+Python dependencies, GitHub Actions, pre-commit hooks and container images.
+Major upgrades and changes to exact Python pins get separate review. All
+pull requests require a manual merge. Security alerts can trigger earlier PRs.
+
+Check the resolved versions in `poetry.lock` when reviewing Python updates.
+For image digests and manual updates to the hash-locked `requirements-poetry.txt`
+bootstrap, follow the amd64 and arm64 checks in [BUILD.md](docs/acceptance/BUILD.md).
+
 ## Reporting Issues
 
 - Please use the issue tracker to report bugs or suggest features.

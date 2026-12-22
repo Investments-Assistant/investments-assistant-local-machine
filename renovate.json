@@ -1,0 +1,57 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":enablePreCommit"],
+  "timezone": "Europe/Lisbon",
+  "schedule": ["* * * * 1"],
+  "automerge": false,
+  "separateMajorMinor": true,
+  "poetry": {
+    "rangeStrategy": "update-lockfile"
+  },
+  "packageRules": [
+    {
+      "description": "Rebuild the Poetry bootstrap and its platform-specific wheel hashes together.",
+      "matchFileNames": ["requirements-poetry.txt"],
+      "enabled": false
+    },
+    {
+      "matchManagers": ["docker-compose"],
+      "matchDepNames": ["investment-assistant"],
+      "enabled": false
+    },
+    {
+      "description": "Keep the Docker and CI interpreters compatible with the Python 3.12 bootstrap.",
+      "matchManagers": ["dockerfile", "github-actions"],
+      "matchDepNames": ["python"],
+      "allowedVersions": "/^3\\.12(\\.|-|$)/"
+    },
+    {
+      "description": "MCP v2 needs an adapter migration.",
+      "matchManagers": ["poetry"],
+      "matchPackageNames": ["mcp"],
+      "allowedVersions": "<2"
+    },
+    {
+      "description": "Review changes to exact Python pins individually.",
+      "matchManagers": ["poetry"],
+      "matchCurrentValue": ">=*",
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Python dependencies"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "matchManagers": ["pre-commit"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "pre-commit hooks"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "container images"
+    }
+  ]
+}
