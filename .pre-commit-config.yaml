@@ -75,7 +75,7 @@ repos:
 
   # PYTHON
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.14.11
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         args:
@@ -88,7 +88,7 @@ repos:
 
   # OPENTOFU
   - repo: https://github.com/antonbabenko/pre-commit-terraform
-    rev: "v1.105.0"
+    rev: "v1.110.0"
     hooks:
       - id: terraform_fmt
         name: OpenTofu - Formatter
@@ -109,7 +109,7 @@ repos:
 
   # DOCKER
   - repo: https://github.com/hadolint/hadolint.git
-    rev: v2.14.0
+    rev: v2.17.0
     hooks:
       - id: hadolint-docker
         name: Docker - Hadolint
