@@ -31,6 +31,8 @@ def get_latest_snapshot() -> dict:
 
 async def _refresh_market_data() -> None:
     """Pull latest market overview + major news. Runs every N minutes."""
+    if settings.offline is True:
+        return
     global _latest_snapshot
     logger.info("Scheduled: refreshing market data")
     try:
@@ -73,6 +75,8 @@ async def _run_weekly_report() -> None:
 
 async def _ingest_news() -> None:
     """Fetch and persist articles from all configured sources."""
+    if settings.offline is True:
+        return
     logger.info("Scheduled: news ingestion")
     stats = await run_ingestion(days_back=1, user_id=settings.news_service_user_id or None)
     logger.info("News ingestion outcome: %s", stats)
@@ -80,6 +84,8 @@ async def _ingest_news() -> None:
 
 async def _ingest_newsletter() -> None:
     """Check inbox for new newsletters and ingest them (runs Saturday mornings)."""
+    if settings.offline is True:
+        return
     logger.info("Scheduled: newsletter email ingestion")
     stats = await read_and_ingest_newsletters(since_days=8)
     logger.info("Newsletter ingestion complete: %s", stats)

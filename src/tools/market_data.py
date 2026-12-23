@@ -20,6 +20,8 @@ logger = get_logger(__name__)
 
 def yahoo_market_data_denial() -> dict | None:
     """No market/provider import or egress without exact operator opt-in."""
+    if getattr(get_settings(), "offline", False) is True:
+        return {"available": False, "error": "OFFLINE", "error_code": "OFFLINE"}
     if get_settings().yahoo_market_data_enabled is not True:
         code = "YAHOO_MARKET_DATA_DISABLED_PENDING_OPERATOR_REVIEW"
         return {"available": False, "error": code, "error_code": code}

@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     app_host: str = "0.0.0.0"
     app_port: int = 8000
+    offline: bool = False
+    event_broker_grants_file: str = ""
+    sec_user_agent: str = ""
+    issuer_feeds: dict[str, str] = Field(default_factory=dict)
+    sec_issuers: dict[str, str] = Field(default_factory=dict)
+    iex_owner_user_id: str = ""
+    iex_zero_cost_entitled: bool = False
+    iex_symbols: list[str] = Field(default_factory=list)
 
     # ── Security ───────────────────────────────────────────────────────────────
     allowed_ips: str = "10.8.0.0/24"  # NOSONAR — private WireGuard VPN subnet; override via ALLOWED_IPS env var

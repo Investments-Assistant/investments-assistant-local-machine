@@ -15,7 +15,11 @@ from src.expenses.provider_sync import sync_account
 
 def configured():
     settings = config.settings
-    return settings.bank_sync_enabled is True and bool(settings.bank_credentials_key)
+    return (
+        getattr(settings, "offline", False) is not True
+        and settings.bank_sync_enabled is True
+        and bool(settings.bank_credentials_key)
+    )
 
 
 def dependencies():

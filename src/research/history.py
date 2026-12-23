@@ -28,6 +28,8 @@ CALENDARS = {
 
 
 def load_history(symbols: list[str], start: str, end: str, base_currency: str):
+    if getattr(get_settings(), "offline", False) is True:
+        raise ValueError("OFFLINE")
     if not get_settings().yahoo_historical_data_enabled:
         raise ValueError("YAHOO_RESEARCH_SOURCE_DISABLED_PENDING_OPERATOR_REVIEW")
     start_at, end_at = datetime.fromisoformat(start), datetime.fromisoformat(end)

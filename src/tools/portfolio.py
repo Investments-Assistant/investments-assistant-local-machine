@@ -57,6 +57,10 @@ def _safe_read_error(value: dict, fallback: str) -> str:
 
 def _enrich_position(pos: dict, symbol_key: str = "symbol") -> dict:
     """Add current market price to a position if not already present."""
+    from src.tools.market_data import yahoo_market_data_denial
+
+    if yahoo_market_data_denial():
+        return pos
     import yfinance as yf
 
     sym = pos.get(symbol_key)

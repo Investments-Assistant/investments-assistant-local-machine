@@ -1,8 +1,7 @@
 [project]
 name = "investment-assistant"
 version = "1.0.0"
-description = "AI-powered investment assistant with real-time market data, brokerage integrations, and autonomous trading — runs fully local on a Raspberry Pi with GGUF models"
-license = "MIT"
+description = "Local investment research, monitoring and simulation with GGUF inference and optional broker connections"
 readme = "README.md"
 requires-python = ">=3.12,<3.15,!=3.14.1"
 authors = [
@@ -36,11 +35,11 @@ pydantic = ">=2.0.0"
 pydantic-settings = ">=2.0.0"
 
 # ── LLM backend (local, in-process) ───────────────────────────────────────────
-# GGUF models via llama-cpp-python, CPU-optimised for Raspberry Pi 5.
+# GGUF models via llama-cpp-python, CPU inference on the deployment host.
 llama-cpp-python = ">=0.3.0"
 
 # MCP server — expose tools to Claude Desktop / Claude Code
-#   pip install mcp   (on your laptop, not the Pi)
+#   pip install mcp   (optional local integration)
 # Retain the supported v1 API until an explicit v2 adapter migration is tested.
 mcp = { version = ">=1.28.1,<2", optional = true }
 
