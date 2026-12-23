@@ -22,7 +22,7 @@ Legacy [NewsAPI](https://newsapi.org/pricing) and Guardian adapters have no prod
 
 ## Additional issuer configuration
 
-Set `ISSUER_FEEDS` to a JSON object mapping an issuer name to a public HTTPS release feed. Use exact URLs without credentials, redirects or tokens. The existing NVIDIA and Intel catalog entries are `https://nvidianews.nvidia.com/cats/press_release.xml` and `https://www.intc.com/news-events/press-releases/rss`. Approval requires an exact `rss:` identity in `NEWS_SOURCE_POLICIES`. The following example is fictional. Substitute only independently verified permissions, article hosts, review dates and limits. Reduce cadence if terms require it. `allow_notification` requires separate headline and link sharing rights. The legacy hourly scheduler also requires an explicit `NEWS_SERVICE_USER_ID`.
+Set `ISSUER_FEEDS` to a JSON object mapping an issuer name to a public HTTPS release feed. Use exact URLs without credentials, redirects or tokens. The existing NVIDIA and Intel catalog entries are `https://nvidianews.nvidia.com/cats/press_release.xml` and `https://www.intc.com/news-events/press-releases/rss`. Approval requires an exact `rss:` identity in `NEWS_SOURCE_POLICIES`. The following example is fictional. Substitute only independently verified permissions, article hosts, review dates and limits. Reduce cadence if terms require it. `allow_notification` requires separate headline and link sharing rights. The legacy hourly scheduler also requires an explicit `NEWS_SERVICE_USER_ID`. The legacy on-demand reader has its own process-local rate cap for fixed, unmetered RSS feeds. It shares that cap between chat and broad market refreshes. Only scheduled source counters survive restarts. Never configure a metered source in either profile.
 
 ```dotenv
 ISSUER_FEEDS='{"Example":"https://issuer.invalid/releases.xml"}'
@@ -40,7 +40,7 @@ On 23 December 2026 the adapter and policy projection processed the following cr
 | 18:09:05 | Federal Reserve | 200, 20 | `03d9767b44f826f3c4acda79854cba87ea297f564f4b44a51fd6948f7e4dadcd` |
 | 18:09:06 | Techdirt | 200, 10 | `b7e7149d5a06c02146de497ba025e6101aa5c53f7d6f34fc4a6a29fb341a4ce6` |
 
-The isolated suite below passed 193 tests on 23 December. It replays synthetic issuer, regulator, press, macro and quote inputs with no provider credentials. SEC online access awaits contact details and tracked issuers. IEX awaits the verified grant. Recheck all permitted feeds on the final host.
+The isolated suite below passed 194 tests on 23 December. It replays synthetic issuer, regulator, press, macro and quote inputs with no provider credentials. SEC online access awaits contact details and tracked issuers. IEX awaits the verified grant. Recheck all permitted feeds on the final host.
 
 ```sh
 scripts/local_check.sh tests/integration/{collection_runtime,news*}_test.py tests/unit/{source_collection,news*,email_reader,public_fetch}_test.py

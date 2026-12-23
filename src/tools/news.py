@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime, timedelta
+import threading
 
 from src.config import settings
+from src.news.http import PublicFetchError
 from src.news.policy import source_policy, permitted_articles
 from src.news.sources import ArticleBatch
 from src.news.registry import (
@@ -24,8 +26,7 @@ def _public_policy(identity):
     if settings.offline is True:
         raise PolicyDenied("OFFLINE")
     policy = source_policy(settings, identity)
-    if not policy.zero_cost:
-        raise PolicyDenied("ZERO_COST_UNVERIFIED")
+    policy.require_collection()
     if policy.transport != "public_https":
         raise PolicyDenied("SOURCE_POLICY_SCOPE_MISMATCH")
     return policy
@@ -48,10 +49,34 @@ def _failure(batch, source, exc):
     batch.failures.append({"source": source, "code": code})
 
 
+# Shared by concurrent synchronous chat and market-refresh workers. This extra
+# cap is only for the fixed, keyless RSS subset. Metered providers are excluded.
+_read_lock = threading.Lock()
+_reads = {}
+
+
 def _rss_entries(source: str, url: str):
     from src.news.http import fetch_public
 
-    feed = parse_feed(fetch_public(url, exact=True).body)
+    policy = _public_policy("rss:" + url)
+    with _read_lock:
+        now = datetime.now(UTC)
+        due, used, day = _reads.get(url, (now, 0, now.date()))
+        if now < due:
+            raise PolicyDenied("RSS_COOLDOWN")
+        if day < now.date():
+            used = 0
+        if used >= policy.daily_budget:
+            raise PolicyDenied("RSS_DAILY_LIMIT")
+        _reads[url] = now + timedelta(seconds=policy.minimum_interval_seconds), used + 1, now.date()
+    try:
+        feed = parse_feed(fetch_public(url, exact=True).body)
+    except PublicFetchError as exc:
+        if exc.retry_after:
+            with _read_lock:
+                due, used, day = _reads[url]
+                _reads[url] = max(due, datetime.now(UTC) + timedelta(seconds=exc.retry_after)), used, day
+        raise
     for entry in feed.entries[:200]:
         yield source, entry
 

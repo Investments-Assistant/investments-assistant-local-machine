@@ -93,6 +93,8 @@ async def source_status(session, user_id):
     def report(name, key, host, cap, seconds, reason=None):
         row, budget = jobs.get(key), budgets.get(host)
         used = budget.used if budget and budget.day == now.date() else 0
+        if key == IEX_NAME and user_id != config.settings.iex_owner_user_id:
+            used = 0
         last = row.last_success if row else None
         stale = last is None or now < last or now - last > timedelta(seconds=seconds * 2)
         checkpoint = row.checkpoint if row else {}
@@ -125,6 +127,8 @@ async def source_status(session, user_id):
             report(feed.name, key, feed.host, 0, 0, getattr(exc, "code", "SOURCE_POLICY_INVALID"))
         else:
             report(feed.name, key, feed.host, policy.daily_budget, policy.minimum_interval_seconds)
+    if not config.settings.sec_issuers:
+        report("SEC EDGAR", "unconfigured", "sec.gov", 0, 0, "TRACKED_CIK_REQUIRED")
     reason = None
     try:
         quotes.iex_scope(user_id)

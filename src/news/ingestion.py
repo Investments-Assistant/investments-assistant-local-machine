@@ -114,6 +114,9 @@ async def ingest_articles(
             await assert_active(session, owner_user_id)
         # Collapse exact repeated URLs within a batch before PostgreSQL upsert.
         rows = list({row["url"]: row for row in rows}.values())
+        # PostgreSQL assigns receipt times in row order. The newest-first queue
+        # should see a recent release before the backfill returned beside it.
+        rows.sort(key=lambda row: row["published_at"].timestamp() if row["published_at"] else float("-inf"))
         insert = pg_insert(NewsArticle).values(rows)
         mutable = (
             "title",

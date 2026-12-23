@@ -142,7 +142,7 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600, feed=No
                 db_session=session,
                 source_policy=policy,
                 source_identity=identity,
-                issuer=feed.issuer if feed else None,
+                issuer=(feed.cik or feed.issuer) if feed else None,
                 official=bool(feed and feed.issuer),
             )
             metadata = response.headers if response else {}
