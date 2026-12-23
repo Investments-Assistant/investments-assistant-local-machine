@@ -35,7 +35,8 @@ async def main():
         or os.environ.get("TEST_DATABASE_DISPOSABLE_TOKEN") != "fixture-acceptance-20260909"
     ):
         raise SystemExit("Checkout, new test target and explicit fixture marker required")
-    output = root / "docs/acceptance/evidence"
+    output = root / ".qa"
+    output.mkdir(exist_ok=True)
     evidence = output / (args.prefix + "-retirement.json")
     database_evidence = output / (args.prefix + "-database.json")
     if evidence.exists() or database_evidence.exists():
@@ -51,7 +52,7 @@ async def main():
                 await session.scalar(text("SELECT current_database()")) != "test_acceptance_expenses"
                 or await session.scalar(text("SELECT token FROM public.ia_disposable_marker"))
                 != "fixture-acceptance-20260909"
-                or await session.scalar(text("SELECT version_num FROM alembic_version")) != "0020_broker_submission"
+                or await session.scalar(text("SELECT version_num FROM alembic_version")) != "0021_event_monitor"
             ):
                 raise RuntimeError("DISPOSABLE_IDENTITY_REQUIRED")
             if await session.scalar(text("SELECT 1 FROM pg_database WHERE datname=:name"), {"name": args.target}):
@@ -159,7 +160,7 @@ async def main():
                     json.dumps(
                         dict(
                             status="PASS",
-                            revision="0020_broker_submission",
+                            revision="0021_event_monitor",
                             removed_rows_absent=True,
                             retirement_hashes_preserved=len(removed_ids),
                             pending_resolution_verified=args.pending_resolution,

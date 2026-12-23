@@ -32,7 +32,7 @@ from src.execution.broker_observations import READ_PAYLOAD_BUDGET, selected_acco
 from src.execution.broker_submission_models import BrokerSubmissionEvent, BrokerSubmissionIntent
 
 ROOT = Path(__file__).resolve().parents[2]
-SCHEMA = "0020_broker_submission"
+SCHEMA = "0021_event_monitor"
 MAX_OBSERVATIONS = 1000
 MAX_OFFLINE_HANDOFFS = 4  # Technical resource bound, never a financial mandate.
 _admissions = set()

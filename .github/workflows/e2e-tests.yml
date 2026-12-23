@@ -207,7 +207,7 @@ jobs:
           COVERAGE_FILE: .qa/browser-coverage/.coverage.browser
         run: |
           mkdir -p .qa/browser-coverage
-          poetry run coverage run --rcfile=config/coverage-browser.ini scripts/verify_browser.py > docs/acceptance/evidence/browser-ci.txt 2>&1
+          poetry run coverage run --rcfile=config/coverage-browser.ini scripts/verify_browser.py > .qa/browser-ci.txt 2>&1
       - name: Upload measured browser-server coverage
         uses: actions/upload-artifact@v4
         with:
@@ -222,15 +222,15 @@ jobs:
           apt-get download nginx
           packages=(nginx_*.deb)
           test "${#packages[@]}" -eq 1
-          sha256sum "${packages[0]}" > ../../docs/acceptance/evidence/nginx-ci-package.txt
+          sha256sum "${packages[0]}" > ../../.qa/nginx-ci-package.txt
           dpkg-deb -x "${packages[0]}" ../nginx-root
-          ../nginx-root/usr/sbin/nginx -V >> ../../docs/acceptance/evidence/nginx-ci-package.txt 2>&1
+          ../nginx-root/usr/sbin/nginx -V >> ../../.qa/nginx-ci-package.txt 2>&1
       - name: Exercise actual isolated TLS and WebSocket ingress
         run: >-
           poetry run python scripts/verify_nginx_ingress.py
           --nginx .qa/nginx-root/usr/sbin/nginx
-          --output docs/acceptance/evidence/nginx-ci.json
-          > docs/acceptance/evidence/nginx-ci.txt 2>&1
+          --output .qa/nginx-ci.json
+          > .qa/nginx-ci.txt 2>&1
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -238,8 +238,8 @@ jobs:
           name: browser-synthetic-evidence
           include-hidden-files: true
           path: |
-            docs/acceptance/evidence/browser-ci.txt
-            docs/acceptance/evidence/nginx-ci*
+            .qa/browser-ci.txt
+            .qa/nginx-ci*
             .qa/browser-evidence/*.png
             .qa/browser-evidence/server.log
 

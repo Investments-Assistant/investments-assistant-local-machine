@@ -77,7 +77,8 @@ async def main():
             await connection.commit()
     finally:
         await engine.dispose()
-    output = root / "docs/acceptance/evidence/retention-index-reproducible.json"
+    output = root / ".qa/retention-index-reproducible.json"
+    output.parent.mkdir(exist_ok=True)
     output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result))
 
