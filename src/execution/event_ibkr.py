@@ -14,7 +14,10 @@ from src.db.database import async_session
 from src.execution.models import identifier
 from src.execution.policy import PolicyDenied, digest, positive
 from src.execution.event_models import EventMandate, EventDecision
-from src.execution.event_strategy import Limits
+from src.execution.event_strategy import (
+    Limits,
+    us_regular_session as _regular,
+)
 from src.execution.event_authority import PENDING, ledger, permission, locked_user
 from src.execution.broker_submission import begin_handoff, _attempt_reference
 from src.execution.broker_submission_models import BrokerSubmissionEvent, BrokerSubmissionIntent
@@ -76,13 +79,6 @@ async def open_gateway(config, grant):
                 ib.disconnect()
         finally:
             _connection_lock.release()
-
-
-def _regular(now):
-    import pandas as pd
-    import exchange_calendars as calendars
-
-    return calendars.get_calendar("XNYS").is_open_on_minute(pd.Timestamp(now).floor("min"))
 
 
 def _cash(values, tag):

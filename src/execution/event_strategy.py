@@ -55,6 +55,13 @@ class Limits(BaseModel):
         return self
 
 
+def us_regular_session(now):
+    import pandas as pd
+    import exchange_calendars as calendars
+
+    return calendars.get_calendar("XNYS").is_open_on_minute(pd.Timestamp(now).floor("min"))
+
+
 def direction(headline: str) -> str:
     """Only direct issuer guidance changes qualify. Reject mixed and conditional language."""
     if re.search(
@@ -138,9 +145,25 @@ def decide(
     if now >= spec.expires_at:
         raise PolicyDenied("MANDATE_EXPIRED")
     check_news(evidence, now, spec.environment != "simulator")
+    return price_order(
+        spec,
+        symbol,
+        quote,
+        now=now,
+        cash=cash,
+        owned=owned,
+        exposure=exposure,
+        lot=lot,
+        tick=tick,
+        buy=evidence["outcome"] == "candidate buy",
+    )
+
+
+@execution_precision
+def price_order(spec, symbol, quote, *, now, cash, owned, exposure, buy, lot=Decimal(1), tick=Decimal("0.01")):
+    """Common limits and sizing, including for the replay's no-news controls."""
     bid, ask, fee = quote_check(spec, symbol, quote, now)
     lot, tick = positive(lot), positive(tick)
-    buy = evidence["outcome"] == "candidate buy"
     limit = ask if buy else bid
     if limit % tick:
         raise PolicyDenied("TICK_MISMATCH")
