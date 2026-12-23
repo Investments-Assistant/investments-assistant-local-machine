@@ -6,7 +6,6 @@ Only this consumer can hand off an order. A crashed handoff is never queued agai
 import json
 import asyncio
 from decimal import Decimal
-import logging
 from datetime import UTC, datetime
 from contextlib import AsyncExitStack
 
@@ -19,10 +18,9 @@ from src.execution.policy import PolicyDenied, digest
 from src.execution.numeric import execution_precision
 from src.operations.alerts import emit
 from src.execution.event_models import EventMandate, EventDecision
-from src.execution.event_strategy import MAX_HOLD, Limits, decide, check_news, quote_check
+from src.execution.event_strategy import MAX_HOLD, Limits, decide, direction, check_news, quote_check
 from src.execution.event_authority import ledger, current, pending, authorize, mark_risk, permission, locked_user
 
-logger = logging.getLogger(__name__)
 BOOT = datetime.now(UTC)
 
 
@@ -56,7 +54,8 @@ async def enqueue(
         manual=manual,
         event_type=event_type,
         published_at=published_at.isoformat() if published_at else None,
-        headline=headline[:500],
+        headline_digest=digest(headline),
+        direction=direction(headline),
         quote=json.loads(json.dumps(quote, default=str)),
         offline=app_config.settings.offline,
     )
@@ -165,7 +164,12 @@ async def _evaluate(session, row, user, manual, stack):
 
         config, binding, grant = await permission(session, user.id, spec, now, mandate=mandate)
         broker = await stack.enter_async_context(open_gateway(config, grant))
-        quote, settled, precision = await broker.prepare(row.symbol, positions)
+        try:
+            quote, settled, precision = await broker.prepare(row.symbol, positions)
+        except PolicyDenied:
+            raise
+        except Exception:
+            raise PolicyDenied("GATEWAY_UNAVAILABLE") from None
         available = min(cash, settled)
         now = datetime.now(UTC)
     exposure = Decimal(0)
@@ -178,8 +182,9 @@ async def _evaluate(session, row, user, manual, stack):
                 from src.news.quotes import latest_quote
 
                 mark = await latest_quote(session, user.id, symbol)
-        bid, _, _ = quote_check(spec, symbol, mark, now)
+        bid, _, _ = quote_check(spec, symbol, mark, datetime.now(UTC))
         exposure += bid * quantity
+    now = datetime.now(UTC)
     day_count = sum(old.decided_at.date() == now.date() for old in rows)
     mark_risk(mandate, spec, now, exposure + cash, day_count)
     order = decide(

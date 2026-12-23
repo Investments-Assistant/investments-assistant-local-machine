@@ -82,7 +82,8 @@ def check_news(evidence: dict, now: datetime, external: bool):
     if external and evidence.get("manual") is not False:
         raise PolicyDenied("SIMULATOR_EVIDENCE_ONLY")
     if evidence.get("outcome") not in {"candidate buy", "candidate exit"} or (
-        evidence["outcome"] != direction(evidence["headline"])
+        evidence["outcome"]
+        != (direction(evidence["headline"]) if "headline" in evidence else evidence.get("direction"))
     ):
         raise PolicyDenied("NO_QUALIFYING_GUIDANCE")
     published, received = (datetime.fromisoformat(evidence[key]) for key in ("published_at", "received_at"))
