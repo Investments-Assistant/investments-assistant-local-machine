@@ -70,6 +70,20 @@ async def status(session, user_id, account_id=None):
     if account_id:
         with suppress(PolicyDenied):
             forward = forward_summary(load_grant(user_id, account_id))
+    proposal = None
+    if (
+        latest
+        and latest.status == "proposal"
+        and mandate
+        and mandate.status == "approved"
+        and latest.mandate_id == mandate.id
+        and user.trading_mode == "recommend"
+        and latest.created_at >= user.updated_at
+        and latest.evidence_hash == digest(latest.evidence)
+    ):
+        preview = latest.evidence.get("proposal")
+        if preview and now < datetime.fromisoformat(preview["expires_at"]):
+            proposal = preview
     return dict(
         mode=user.trading_mode,
         monitoring=user.preferences.get("monitoring_enabled") is True,
@@ -84,7 +98,8 @@ async def status(session, user_id, account_id=None):
         forward_hash=digest(forward),
         last_reconciliation=mandate.reconciled_at if mandate else None,
         last_decision=(latest.reason or latest.status) if latest else None,
-        proposal_id=latest.id if latest and latest.status == "proposal" else None,
+        proposal_id=latest.id if proposal else None,
+        proposal=proposal,
         orders=[dict(id=row.id, status=row.status, **row.order) for row in reversed(rows[-20:])],
     )
 

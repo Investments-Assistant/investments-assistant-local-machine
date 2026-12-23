@@ -135,6 +135,16 @@ async def _eligible(session, row, user, now, manual):
         raise PolicyDenied("NOT_ALLOWLISTED")
     if spec.environment != "simulator" and (row.evidence["offline"] or received < BOOT):
         raise PolicyDenied("RECONNECT_REVIEW_REQUIRED")
+    if await session.scalar(
+        select(EventDecision.id)
+        .where(
+            EventDecision.user_id == user.id,
+            EventDecision.symbol == row.symbol,
+            EventDecision.created_at > row.created_at,
+        )
+        .limit(1)
+    ):
+        raise PolicyDenied("SUPERSEDED_EVIDENCE")
     check_news(row.evidence, now, spec.environment != "simulator")
     return mandate, spec
 
@@ -142,7 +152,10 @@ async def _eligible(session, row, user, now, manual):
 @execution_precision
 async def _evaluate(session, row, user, manual, stack):
     now = datetime.now(UTC)
-    mandate, spec = await _eligible(session, row, user, now, manual)
+    preview = not manual and user.trading_mode == "recommend"
+    if preview and (not row.mandate_id or user.updated_at > row.created_at):
+        raise PolicyDenied("RECOMMEND")
+    mandate, spec = await _eligible(session, row, user, now, manual or preview)
     if await pending(session, user.id):
         raise PolicyDenied("RECONCILIATION_REQUIRED")
     rows, cash, positions = await ledger(session, mandate)
@@ -198,6 +211,20 @@ async def _evaluate(session, row, user, manual, stack):
         **precision,
     )
     row.decided_at = now
+    if preview:
+        # Store only a fully priced preview. It reserves no shares or cash.
+        row.evidence = {**row.evidence, "proposal": order}
+        row.evidence_hash = digest(row.evidence)
+        row.status, row.reason = "proposal", "RECOMMEND"
+        return None
+    if manual:
+        # A newly sampled quote may shorten validity but cannot change the
+        # economics or extend the expiry the owner reviewed.
+        proposal = row.evidence["proposal"]
+        original_expiry = datetime.fromisoformat(proposal["expires_at"])
+        if now >= original_expiry or (order | {"expires_at": proposal["expires_at"]}) != proposal:
+            raise PolicyDenied("PROPOSAL_CHANGED_OR_EXPIRED")
+        order["expires_at"] = min(original_expiry, datetime.fromisoformat(order["expires_at"])).isoformat()
     row.reason = None
     order["actor"] = "manual_confirmation" if manual else "approved_event_mandate"
     if broker:
@@ -251,7 +278,7 @@ async def _run(sessions, *, owner=None, decision_id=None):
                     if isinstance(exc, PolicyDenied)
                     else ("GATEWAY_UNAVAILABLE" if isinstance(exc, TimeoutError) else "INVALID_EVIDENCE")
                 )
-                row.status = "proposal" if reason == "RECOMMEND" and row.mandate_id else "abstain"
+                row.status = "abstain"
                 row.reason = reason
                 row.decided_at = datetime.now(UTC)
                 if reason == "GATEWAY_UNAVAILABLE":

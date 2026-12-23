@@ -81,7 +81,11 @@ async def test_two_workers_and_owners_auto_entry_exit_and_manual(accounts):
     ui = await view(factory, auto)
     assert ui["cash"] == "800" and ui["positions"] == {"NVDA": "2"}
     assert ui["orders"][0]["side"] == "buy"
-    assert not (await view(factory, recommend))["orders"]
+    preview = await view(factory, recommend)
+    assert not preview["orders"] and preview["proposal_id"] == proposal
+    assert {key: preview["proposal"][key] for key in ("symbol", "quantity", "side", "limit", "fee")} == dict(
+        symbol="NVDA", quantity="2", side="buy", limit="100", fee="0"
+    )
     with pytest.raises(PolicyDenied, match="NO_CURRENT_PROPOSAL"):
         await confirm(auto, proposal, sessions=factory)
     assert await confirm(recommend, proposal, sessions=factory) == "filled"
@@ -142,3 +146,35 @@ async def test_competing_orders_on_same_allocation(accounts):
     await issue(factory, user, "2")
     await asyncio.gather(dispatch_pending(sessions=factory), dispatch_pending(sessions=factory))
     assert len((await view(factory, user))["orders"]) == 1
+
+
+async def test_proposal_superseded_or_withheld(accounts):
+    factory, _, user = accounts
+    old = await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["proposal"]
+    await issue(factory, user, "2", fee=None)
+    assert await dispatch_pending(sessions=factory) == ["abstain"]
+    assert await confirm(user, old, sessions=factory) == "abstain"
+    result = await view(factory, user)
+    assert not result["proposal_id"] and not result["proposal"] and not result["orders"]
+
+
+async def test_timer_uses_only_allocated_long_shares(accounts):
+    from src.news.quotes import import_quote
+    from src.execution.event_dispatch import time_exits
+
+    factory, user, _ = accounts
+    decision = await issue(factory, user)
+    await dispatch_pending(sessions=factory)
+    async with factory.begin() as session:
+        old = await session.get(EventDecision, decision)
+        old.decided_at -= timedelta(days=6)
+        (await session.get(EventMandate, old.mandate_id)).created_at -= timedelta(days=7)
+        await import_quote(
+            session, user, dict(symbol="NVDA", bid="99", ask="99.10", reference="100", bid_size=10, ask_size=10)
+        )
+    await time_exits(sessions=factory)
+    await time_exits(sessions=factory)
+    assert await dispatch_pending(sessions=factory) == ["filled"]
+    result = await view(factory, user)
+    assert result["positions"] == {} and result["cash"] == "998"
