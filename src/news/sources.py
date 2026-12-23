@@ -11,13 +11,13 @@ from __future__ import annotations
 import re
 from typing import Any
 import asyncio
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from bs4 import BeautifulSoup
-import feedparser
 
 from src.config import settings
 from src.news.http import PublicFetchError, fetch_public
+from src.news.registry import RSS_FEEDS, sentiment, parse_feed
 from src.agent.utils.logger import get_logger
 from src.operations.workloads import WorkPool
 
@@ -34,91 +34,6 @@ class ArticleBatch(list):
 
 
 logger = get_logger(__name__)
-
-# ---------------------------------------------------------------------------
-# RSS feed catalogue
-# ---------------------------------------------------------------------------
-
-RSS_FEEDS: dict[str, str] = {
-    # ── Global financial & economic ──────────────────────────────────────────
-    "Reuters Business": "https://feeds.reuters.com/reuters/businessNews",
-    "Reuters Markets": "https://feeds.reuters.com/reuters/financialsNews",
-    "CNBC": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
-    "MarketWatch": "https://feeds.marketwatch.com/marketwatch/topstories/",
-    "Seeking Alpha": "https://seekingalpha.com/market_currents.xml",
-    "Yahoo Finance": "https://finance.yahoo.com/rss/topstories",
-    "Bloomberg Markets": "https://feeds.bloomberg.com/markets/news.rss",
-    "Financial Times": "https://www.ft.com/world?format=rss",
-    "The Economist – Finance": "https://www.economist.com/finance-and-economics/rss.xml",
-    "WSJ Markets": "https://feeds.a.dj.com/rss/RSSMarketsMain.xml",
-    "AP Business": "https://feeds.apnews.com/apf-business",
-    "Investopedia": "https://www.investopedia.com/feedbuilder/feed/getfeed/?feedType=rss",
-    # ── Crypto ───────────────────────────────────────────────────────────────
-    "Coindesk": "https://www.coindesk.com/arc/outboundfeeds/rss/",
-    "CryptoNews": "https://cryptonews.com/news/feed/",
-    "The Block": "https://www.theblock.co/rss.xml",
-    "Decrypt": "https://decrypt.co/feed",
-    # ── European & Portuguese ────────────────────────────────────────────────
-    "ECB Press": "https://www.ecb.europa.eu/rss/press.html",
-    "Jornal de Negócios": "https://www.jornaldenegocios.pt/rss/",
-    "Dinheiro Vivo": "https://www.dinheirovivo.pt/feed/",
-    "ECO Portugal": "https://eco.pt/feed/",
-    "Público Economia": "https://www.publico.pt/economia/rss",
-}
-
-# ---------------------------------------------------------------------------
-# Sentiment lexicon (shared with live news tool)
-# ---------------------------------------------------------------------------
-
-_POSITIVE = {
-    "surge",
-    "rally",
-    "gain",
-    "rise",
-    "soar",
-    "boom",
-    "bull",
-    "strong",
-    "beat",
-    "record",
-    "high",
-    "growth",
-    "profit",
-    "upbeat",
-    "upgrade",
-    "buy",
-    "outperform",
-    "positive",
-    "optimism",
-    "recovery",
-    "expansion",
-}
-_NEGATIVE = {
-    "fall",
-    "drop",
-    "crash",
-    "plunge",
-    "decline",
-    "loss",
-    "bear",
-    "weak",
-    "miss",
-    "low",
-    "recession",
-    "downgrade",
-    "sell",
-    "underperform",
-    "negative",
-    "concern",
-    "risk",
-    "fear",
-    "inflation",
-    "default",
-    "bankruptcy",
-    "layoff",
-    "cut",
-    "shrink",
-}
 
 # Common financial ticker symbols used to auto-tag articles
 _TICKER_RE = re.compile(r"\b([A-Z]{1,5})\b")
@@ -149,18 +64,8 @@ _KNOWN_TICKERS = {
 
 
 def _sentiment(text: str) -> tuple[str, float]:
-    words = set(re.findall(r"\b\w+\b", text.lower()))
-    pos = len(words & _POSITIVE)
-    neg = len(words & _NEGATIVE)
-    total = pos + neg
-    if total == 0:
-        return "neutral", 0.0
-    score = round((pos - neg) / total, 3)
-    if score > 0.15:
-        return "bullish", score
-    if score < -0.15:
-        return "bearish", score
-    return "neutral", score
+    result = sentiment(text)
+    return result["label"], result["score"]
 
 
 def _extract_tags(text: str) -> list[str]:
@@ -221,13 +126,14 @@ def _article(
 
 def fetch_rss_source(source, url, *, max_per_feed=20, headers=None):
     """One bounded feed request; validators are supplied only by durable ingestion."""
-    response = fetch_public(url, headers=headers) if headers else fetch_public(url)
+    if settings.offline is True:
+        raise PublicFetchError("OFFLINE")
+    response = fetch_public(url, headers=headers, exact=True)
     if response.status == 304:
         return [], response
-    feed = feedparser.parse(response.body)
-    if getattr(feed, "bozo", False) and not feed.entries:
-        raise ValueError("INVALID_RSS_DOCUMENT")
-    articles = []
+    feed = parse_feed(response.body)
+    articles = ArticleBatch()
+    articles.truncated = len(feed.entries) > max_per_feed
     for entry in feed.entries[:max_per_feed]:
         link = getattr(entry, "link", "") or ""
         if link:
@@ -237,7 +143,7 @@ def fetch_rss_source(source, url, *, max_per_feed=20, headers=None):
                     getattr(entry, "summary", "") or "",
                     source,
                     link,
-                    getattr(entry, "published", "") or "",
+                    getattr(entry, "published", "") or getattr(entry, "updated", "") or "",
                     language=getattr(entry, "language", None) or getattr(getattr(feed, "feed", None), "language", None),
                 )
             )
@@ -267,7 +173,6 @@ def fetch_rss(max_per_feed: int = 20) -> list[dict[str, Any]]:
 # The Guardian API adapter
 # ---------------------------------------------------------------------------
 
-_GUARDIAN_BASE = "https://content.guardianapis.com/search"
 _GUARDIAN_SECTIONS = [
     "business",
     "money",
@@ -277,30 +182,22 @@ _GUARDIAN_SECTIONS = [
 ]
 
 
-async def fetch_guardian(days_back: int = 1, *, sections=None) -> list[dict[str, Any]]:
-    """Fetch articles from The Guardian Content API (free tier: 500 req/day).
-
-    Set GUARDIAN_API_KEY in .env — obtain at https://open-platform.theguardian.com/
-    """
-    if not settings.guardian_api_key or not bool(getattr(settings, "news_api_adapters_enabled", False)):
+async def fetch_guardian(days_back: int = 1, *, sections=None, fixture_fetch=None) -> list[dict[str, Any]]:
+    """Legacy parser for synthetic responses. Paid/uncertain API access is disabled."""
+    if (
+        settings.offline is True
+        or not settings.guardian_api_key
+        or not bool(getattr(settings, "news_api_adapters_enabled", False))
+    ):
         return []
 
-    since = (datetime.now(UTC) - timedelta(days=days_back)).strftime("%Y-%m-%d")
     articles = ArticleBatch()
-
+    if fixture_fetch is None:
+        articles.failures.append({"source": "The Guardian", "code": "NO_ZERO_COST_PRODUCTION_PLAN"})
+        return articles
     for section in _GUARDIAN_SECTIONS if sections is None else sections:
-        params = {
-            "api-key": settings.guardian_api_key,
-            "section": section,
-            "from-date": since,
-            "page-size": 50,
-            "show-fields": "bodyText,trailText",
-            "order-by": "newest",
-        }
         try:
-            from urllib.parse import urlencode
-
-            resp = await source_work.arun(fetch_public, _GUARDIAN_BASE + "?" + urlencode(params), timeout=25)
+            resp = await source_work.arun(fixture_fetch, section, days_back, timeout=25)
             for item in resp.json().get("response", {}).get("results", []):
                 fields = item.get("fields", {})
                 body = fields.get("bodyText", "")
@@ -353,6 +250,8 @@ _SCRAPE_TARGETS: list[tuple[str, str, str, str, str]] = [
 async def fetch_scraped(max_per_site: int = 10, *, targets=None) -> list[dict[str, Any]]:
     """Scrape open-access financial sites that have no suitable RSS/API."""
     articles = ArticleBatch()
+    if settings.offline is True:
+        return articles
     headers = {"User-Agent": "InvestmentAssistantBot/1.0 (research; non-commercial)"}
 
     for source, url, item_sel, title_sel, summary_sel in _SCRAPE_TARGETS if targets is None else targets:
@@ -394,10 +293,7 @@ async def fetch_scraped(max_per_site: int = 10, *, targets=None) -> list[dict[st
 
 
 async def fetch_all(days_back: int = 1) -> list[dict[str, Any]]:
-    """Collect articles from all sources. Called by the ingestion scheduler."""
-    # feedparser's URL mode is synchronous.  Keep it off the FastAPI event
-    # loop and fetch the async adapters concurrently so a slow source cannot
-    # stall the chat UI or the scheduler.
+    """Legacy batch helper. The scheduler uses durable run_sources instead."""
     rss, guardian, scraped = await asyncio.gather(
         rss_work.arun(fetch_rss, timeout=30),
         fetch_guardian(days_back=days_back),

@@ -5,99 +5,24 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime, timedelta
 
-import feedparser
-
 from src.config import settings
 from src.news.policy import source_policy, permitted_articles
 from src.news.sources import ArticleBatch
+from src.news.registry import (
+    QUERY_FEEDS as RSS_FEEDS,
+    sentiment as _simple_sentiment,
+    parse_feed,
+)
 from src.execution.policy import PolicyDenied
 from src.news.syndication import group_evidence
 from src.agent.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-# Candidate RSS URLs; availability and permission are not established by this catalog.
-RSS_FEEDS = {
-    "Reuters Business": "https://feeds.reuters.com/reuters/businessNews",
-    "CNBC": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
-    "MarketWatch": "https://feeds.marketwatch.com/marketwatch/topstories/",
-    "Seeking Alpha": "https://seekingalpha.com/market_currents.xml",
-    "Yahoo Finance": "https://finance.yahoo.com/rss/topstories",
-    "Coindesk": "https://www.coindesk.com/arc/outboundfeeds/rss/",
-    "CryptoNews": "https://cryptonews.com/news/feed/",
-}
-
-# Simple keyword-based sentiment lexicon
-_POSITIVE_WORDS = {
-    "surge",
-    "rally",
-    "gain",
-    "rise",
-    "soar",
-    "boom",
-    "bull",
-    "strong",
-    "beat",
-    "record",
-    "high",
-    "growth",
-    "profit",
-    "upbeat",
-    "upgrade",
-    "buy",
-    "outperform",
-    "positive",
-    "optimism",
-    "recovery",
-    "expansion",
-}
-_NEGATIVE_WORDS = {
-    "fall",
-    "drop",
-    "crash",
-    "plunge",
-    "decline",
-    "loss",
-    "bear",
-    "weak",
-    "miss",
-    "low",
-    "recession",
-    "downgrade",
-    "sell",
-    "underperform",
-    "negative",
-    "concern",
-    "risk",
-    "fear",
-    "inflation",
-    "default",
-    "bankruptcy",
-    "layoff",
-    "cut",
-    "shrink",
-}
-
-
-def _simple_sentiment(text: str) -> dict:
-    """Score sentiment based on keyword presence. Returns score -1..+1."""
-    words = set(re.findall(r"\b\w+\b", text.lower()))
-    pos = len(words & _POSITIVE_WORDS)
-    neg = len(words & _NEGATIVE_WORDS)
-    total = pos + neg
-    if total == 0:
-        return {"label": "neutral", "score": 0.0, "positive": 0, "negative": 0}
-    score = (pos - neg) / total
-    if score > 0.15:
-        label = "bullish"
-    elif score < -0.15:
-        label = "bearish"
-    else:
-        label = "neutral"
-    return {"label": label, "score": round(score, 3), "positive": pos, "negative": neg}
-
 
 def _public_policy(identity):
+    if settings.offline is True:
+        raise PolicyDenied("OFFLINE")
     policy = source_policy(settings, identity)
     if policy.transport != "public_https":
         raise PolicyDenied("SOURCE_POLICY_SCOPE_MISMATCH")
@@ -124,7 +49,7 @@ def _failure(batch, source, exc):
 def _rss_entries(source: str, url: str):
     from src.news.http import fetch_public
 
-    feed = feedparser.parse(fetch_public(url).body)
+    feed = parse_feed(fetch_public(url).body)
     for entry in feed.entries[:200]:
         yield source, entry
 
@@ -171,17 +96,17 @@ def _fetch_rss(query: str, max_articles: int) -> list[dict]:
     return articles
 
 
-def _fetch_newsapi(query: str, max_articles: int) -> list[dict]:
-    """Fetch articles from NewsAPI (requires API key)."""
+def _fetch_newsapi(query: str, max_articles: int, *, fixture_client=None) -> list[dict]:
+    """Keep the legacy projection testable without a production provider or billing fallback."""
     if not settings.newsapi_key or not bool(getattr(settings, "news_api_adapters_enabled", False)):
         return []
     articles = ArticleBatch()
     identity = "newsapi:everything"
     try:
         policy = _public_policy(identity)
-        from newsapi import NewsApiClient
-
-        client = NewsApiClient(api_key=settings.newsapi_key)
+        if fixture_client is None:
+            raise PolicyDenied("NO_ZERO_COST_PRODUCTION_PLAN")
+        client = fixture_client()
         from_date = (datetime.now(UTC) - timedelta(days=7)).strftime("%Y-%m-%d")
         resp = client.get_everything(
             q=query,
@@ -220,7 +145,7 @@ def search_market_news(
     """Search financial news and return articles with sentiment."""
     max_articles = min(max(1, max_articles), 20)
 
-    # Try NewsAPI first; fall back to RSS
+    # Preserve a specific denial if a legacy API key is still configured.
     articles = _fetch_newsapi(query, max_articles)
     failures = list(getattr(articles, "failures", []))
     if not articles:

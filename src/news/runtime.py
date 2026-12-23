@@ -42,6 +42,8 @@ def source_key(identity):
 
 async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
     """Fetch outside DB transactions; persist evidence and fenced checkpoint together."""
+    if config.settings.offline is True:
+        return {"status": "blocked", "error_code": "OFFLINE", "fetched": 0, "inserted": 0}
     name = source_key(identity)
     try:
         policy = source_policy(config.settings, identity)
@@ -164,6 +166,8 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
 
 
 async def run_sources(*, user_id, days_back=1):
+    if config.settings.offline is True:
+        return {"status": "blocked", "error_code": "OFFLINE", "fetched": 0, "inserted": 0}
     if not user_id:
         return {
             "status": "blocked",

@@ -123,7 +123,7 @@ def _extract_body(msg: email.message.Message) -> str:
 
 
 def _imap_connect() -> imaplib.IMAP4_SSL | None:
-    if not settings.newsletter_email_user or not settings.newsletter_email_password:
+    if settings.offline is True or not settings.newsletter_email_user or not settings.newsletter_email_password:
         logger.debug("Newsletter IMAP credentials not configured — skipping")
         return None
     try:
@@ -151,6 +151,8 @@ async def read_and_ingest_newsletters(since_days: int = 8) -> dict:
 
     Returns stats dict: {"fetched": N, "inserted": M}.
     """
+    if settings.offline is True:
+        return {"fetched": 0, "inserted": 0, "status": "blocked", "reason": "OFFLINE"}
     owner = settings.newsletter_owner_user_id
     if not owner:
         return {

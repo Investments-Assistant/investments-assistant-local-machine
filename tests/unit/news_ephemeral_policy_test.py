@@ -84,8 +84,6 @@ def test_provider_exception_is_redacted_and_not_empty_success(monkeypatch):
 
 
 def test_api_needs_permission_and_preserves_description_without_content(monkeypatch):
-    import newsapi
-
     cfg = configure(monkeypatch)
     cfg.newsapi_key = "synthetic-only"
     cfg.news_api_adapters_enabled = True
@@ -104,12 +102,12 @@ def test_api_needs_permission_and_preserves_description_without_content(monkeypa
             }
         )
     )
-    monkeypatch.setattr(newsapi, "NewsApiClient", client)
-    denied = news._fetch_newsapi("rates", 10)
+    denied = news._fetch_newsapi("rates", 10, fixture_client=client)
     assert denied.failures[0]["code"] == "SOURCE_PERMISSION_REQUIRED"
     client.assert_not_called()
     cfg.news_source_policies["newsapi:everything"] = news_policy_fixture()
-    result = news._fetch_newsapi("rates", 10)
+    assert news._fetch_newsapi("rates", 10).failures[0]["code"] == "NO_ZERO_COST_PRODUCTION_PLAN"
+    result = news._fetch_newsapi("rates", 10, fixture_client=client)
     assert result[0]["summary"] == "Original description"
     assert result[0]["source_policy"]["identity"] == "newsapi:everything"
 
