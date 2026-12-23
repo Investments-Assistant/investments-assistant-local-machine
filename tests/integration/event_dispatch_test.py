@@ -1,0 +1,144 @@
+"""Fresh marked PostgreSQL with independently committing workers. All orders synthetic."""
+
+import uuid
+import asyncio
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import delete, select
+import pytest_asyncio
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
+from src.db.models import User, DailyPnL
+from src.web.authority import status
+from src.execution.policy import PolicyDenied
+from src.execution.event_models import EventMandate, EventDecision
+from src.execution.event_dispatch import confirm, enqueue, dispatch_pending
+from src.execution.event_authority import revoke, approve
+from tests.unit.event_strategy_test import spec, quote
+
+pytestmark = pytest.mark.integration
+
+
+@pytest_asyncio.fixture
+async def accounts(integration_engine):
+    factory = async_sessionmaker(integration_engine, expire_on_commit=False)
+    async with factory.begin() as session:
+        users = [
+            User(
+                username="demo-" + uuid.uuid4().hex,
+                password_hash="invalid",
+                preferences={"monitoring_enabled": True},
+                trading_mode=mode,
+            )
+            for mode in ("auto", "recommend")
+        ]
+        session.add_all(users)
+        await session.flush()
+        for user in users:
+            await approve(session, user.id, spec(expires_at=datetime.now(UTC) + timedelta(days=7)))
+        ids = [user.id for user in users]
+    try:
+        yield factory, *ids
+    finally:
+        async with factory.begin() as session:
+            for model in (DailyPnL, EventDecision, EventMandate):
+                await session.execute(delete(model).where(model.user_id.in_(ids)))
+            await session.execute(delete(User).where(User.id.in_(ids)))
+
+
+async def issue(factory, user, revision="1", *, exit_order=False, **market):
+    async with factory.begin() as session:
+        now = datetime.now(UTC)
+        return await enqueue(
+            session,
+            user_id=user,
+            revision_id=revision,
+            symbol="NVDA",
+            outcome="candidate exit" if exit_order else "candidate buy",
+            verified=True,
+            received_at=now,
+            official=True,
+            manual=True,
+            event_type="earnings",
+            published_at=now,
+            headline="NVIDIA cuts guidance" if exit_order else "NVIDIA raises guidance",
+            quote=quote(now, **market),
+        )
+
+
+async def view(factory, user):
+    async with factory.begin() as session:
+        return await status(session, user)
+
+
+async def test_two_workers_and_owners_auto_entry_exit_and_manual(accounts):
+    factory, auto, recommend = accounts
+    assert await issue(factory, auto)
+    assert await issue(factory, auto) is None
+    proposal = await issue(factory, recommend)
+    await asyncio.gather(dispatch_pending(sessions=factory), dispatch_pending(sessions=factory))
+    ui = await view(factory, auto)
+    assert ui["cash"] == "800" and ui["positions"] == {"NVDA": "2"}
+    assert ui["orders"][0]["side"] == "buy"
+    assert not (await view(factory, recommend))["orders"]
+    with pytest.raises(PolicyDenied, match="NO_CURRENT_PROPOSAL"):
+        await confirm(auto, proposal, sessions=factory)
+    assert await confirm(recommend, proposal, sessions=factory) == "filled"
+    with pytest.raises(PolicyDenied, match="NO_CURRENT_PROPOSAL"):
+        await confirm(recommend, proposal, sessions=factory)
+    await issue(factory, auto, "2", exit_order=True)
+    await dispatch_pending(sessions=factory)
+    ui = await view(factory, auto)
+    assert ui["cash"] == "999.90" and ui["positions"] == {}
+    assert [row["side"] for row in ui["orders"]] == ["sell", "buy"]
+    assert (await view(factory, recommend))["positions"] == {"NVDA": "2"}
+
+
+@pytest.mark.parametrize(
+    ("cause", "expected"),
+    [
+        ("mode", "RECOMMEND"),
+        ("disabled", "MONITORING_DISABLED"),
+        ("switch_back", "AUTHORITY_CHANGED_OR_CLOCK_REGRESSION"),
+        ("halt", "DAILY_HALT"),
+        ("revoke", "APPROVED_MANDATE_REQUIRED"),
+        ("tamper", "EVIDENCE_OR_MANDATE_CHANGED"),
+        ("unknown_fee", "UNKNOWN_OR_EXCESS_COST"),
+        ("fee", "UNKNOWN_OR_EXCESS_COST"),
+    ],
+)
+async def test_recheck_at_dispatch(accounts, cause, expected):
+    factory, user, other = accounts
+    decision = await issue(factory, user, fee=None if cause == "unknown_fee" else "0.01" if cause == "fee" else "0")
+    async with factory.begin() as session:
+        account = await session.get(User, user)
+        if cause in ("mode", "switch_back"):
+            account.trading_mode = "recommend"
+        elif cause == "disabled":
+            account.preferences = {}
+        elif cause == "halt":
+            session.add(DailyPnL(user_id=user, date=datetime.now(UTC).date().isoformat(), auto_trading_halted=True))
+        elif cause == "revoke":
+            mandate_id = await session.scalar(select(EventMandate.id).where(EventMandate.user_id == user))
+            with pytest.raises(PolicyDenied, match="MANDATE_NOT_OWNED"):
+                await revoke(session, other, mandate_id)
+            await revoke(session, user, mandate_id)
+        elif cause == "tamper":
+            (await session.get(EventDecision, decision)).evidence = {}
+    if cause == "switch_back":
+        async with factory.begin() as session:
+            (await session.get(User, user)).trading_mode = "auto"
+    await dispatch_pending(sessions=factory)
+    view_data = await view(factory, user)
+    assert view_data["last_decision"] == expected
+    assert not view_data["orders"]
+    assert await dispatch_pending(sessions=factory) == []
+
+
+async def test_competing_orders_on_same_allocation(accounts):
+    factory, user, _ = accounts
+    await issue(factory, user)
+    await issue(factory, user, "2")
+    await asyncio.gather(dispatch_pending(sessions=factory), dispatch_pending(sessions=factory))
+    assert len((await view(factory, user))["orders"]) == 1
