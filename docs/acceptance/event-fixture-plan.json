@@ -1,0 +1,30 @@
+{
+  "strategy": "guidance-v1",
+  "policy_commit": "6c89b4c",
+  "model": "fixed-synthetic-labels-v1",
+  "scope": "Synthetic engineering comparison only. No claim about historical model availability or returns.",
+  "universe": ["NVDA", "MSFT"],
+  "train_dates": ["2026-11-16", "2026-11-17", "2026-11-18"],
+  "holdout_dates": ["2026-11-19", "2026-11-20", "2026-11-23"],
+  "regimes": ["flat", "fall", "rally"],
+  "comparisons": ["cash", "buy_and_hold", "price_only", "news"],
+  "limit_rules": {
+    "capital": "1000",
+    "max_order": "250",
+    "max_position": "500",
+    "daily_loss": "100",
+    "drawdown": "150",
+    "fee_ceiling": "0.05",
+    "quote_age_seconds": 30,
+    "max_orders_per_day": 4,
+    "max_spread_bps": 50,
+    "expires_at": "2026-11-30T00:00:00+00:00"
+  },
+  "max_move_bps": 200,
+  "max_hold_days": 5,
+  "slippage_bps": "1",
+  "fee_usd": "0.05",
+  "fx": "USD only, reject other currencies",
+  "synthetic_quotes": "One independent path per symbol and regime. Day d starts at 100 plus d times the signed regime step (0, -2, +2), ends a half step away. Bid/ask two cents apart. One second after each decision a two cent price improvement allows a subsequent fill.",
+  "signals": "Issuer raises guidance one second after opening quote then cuts guidance one second after closing observation. Price-only enters on a rising midpoint and exits on a falling midpoint. Buy-and-hold buys once at the first opportunity with the same order cap. All use the same available quotes, limits, fees and slippage."
+}
