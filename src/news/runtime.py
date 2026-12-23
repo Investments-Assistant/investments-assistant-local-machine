@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
 
@@ -9,6 +10,7 @@ from src import config
 from src.news.http import PublicFetchError
 from src.db.database import async_session
 from src.news.policy import source_policy
+from src.news.budgets import reserve, cooldown
 from src.news.sources import (
     RSS_FEEDS,
     _SCRAPE_TARGETS,
@@ -40,19 +42,51 @@ def source_key(identity):
     return "news:" + hashlib.sha256(identity.encode()).hexdigest()[:40]
 
 
-async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
+def _coverage(articles, previous, status):
+    if status == 304:
+        return {key: previous.get(key) for key in ("gap", "anchors", "last_published")}
+    anchors = [hashlib.sha256(a["url"].encode()).hexdigest() for a in articles if a.get("url")]
+    older = set(previous.get("anchors") or [])
+    gap = "truncated" if getattr(articles, "truncated", False) else None
+    if not anchors:
+        gap = "empty"
+    elif older and older.isdisjoint(anchors):
+        gap = gap or "no_overlap"
+    latest = max((a.get("published_at") for a in articles if a.get("published_at")), default=None)
+    return {
+        "gap": gap,
+        "anchors": anchors[:8] or list(older),
+        "last_published": latest.isoformat() if latest else previous.get("last_published"),
+    }
+
+
+async def run_source(user_id, identity, fetch, *, interval_seconds=3600, feed=None):
     """Fetch outside DB transactions; persist evidence and fenced checkpoint together."""
     if config.settings.offline is True:
         return {"status": "blocked", "error_code": "OFFLINE", "fetched": 0, "inserted": 0}
     name = source_key(identity)
+
+    def resolve():
+        if feed is not None:
+            return feed.policy()
+        return source_policy(config.settings, identity).require_collection()
+
     try:
-        policy = source_policy(config.settings, identity)
+        policy = resolve()
         if policy.transport != "public_https":
             raise PolicyDenied("SOURCE_POLICY_SCOPE_MISMATCH")
     except PolicyDenied as exc:
         return {"status": "blocked", "error_code": exc.code, "fetched": 0, "inserted": 0}
     except ValueError:
         return {"status": "blocked", "error_code": "SOURCE_POLICY_INVALID", "fetched": 0, "inserted": 0}
+    host = (
+        feed.host
+        if feed
+        else urlsplit(identity.partition(":")[2]).hostname
+        if identity.startswith(("rss:", "scrape:"))
+        else None
+    )
+    interval_seconds = max(interval_seconds, policy.minimum_interval_seconds)
     async with async_session.begin() as session:
         lease = await acquire(session, user_id=user_id, name=name, lease_seconds=180)
         if lease is None:
@@ -75,6 +109,13 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
         if validator(previous.get(field)):
             headers[header] = previous[field]
     try:
+        async with async_session.begin() as session:
+            if feed:
+                from src.news.collection import assert_enabled
+
+                await assert_enabled(session)
+            if host:
+                await reserve(session, host, policy.daily_budget)
         async with asyncio.timeout(120):
             articles, response = await fetch(headers)
         failures = getattr(articles, "failures", [])
@@ -92,17 +133,22 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
             if row.token != lease[1] or row.leased_at is None or row.leased_at > now or row.lease_until <= now:
                 raise PolicyDenied("STALE_JOB_LEASE")
             await assert_active(session, user_id)
-            if source_policy(config.settings, identity).fingerprint != policy.fingerprint:
+            if feed:
+                await assert_enabled(session)
+            if config.settings.offline or resolve().fingerprint != policy.fingerprint:
                 raise PolicyDenied("SOURCE_POLICY_CHANGED_DURING_FETCH")
             inserted = await ingest_articles(
                 articles,
                 db_session=session,
                 source_policy=policy,
                 source_identity=identity,
+                issuer=feed.issuer if feed else None,
+                official=bool(feed and feed.issuer),
             )
             metadata = response.headers if response else {}
             checkpoint = {
-                "schema": 1,
+                "schema": 2,
+                **_coverage(articles, previous, status),
                 "source_policy_sha256": policy.fingerprint,
                 "validated_at": now.isoformat(),
                 "failures": 0,
@@ -142,6 +188,8 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600):
                     "fetched": 0,
                     "inserted": 0,
                 }
+            if host and str(exc).endswith("_429"):
+                await cooldown(session, host, getattr(exc, "retry_after", None) or 300)
             failures = min(int(previous.get("failures", 0)) + 1, 10)
             # Retry metadata changes; last successful content validators and success time do not.
             row.checkpoint = {**previous, "failures": failures}

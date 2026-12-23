@@ -19,6 +19,12 @@ class SourcePolicy(BaseModel):
     transport: Literal["public_https", "private_newsletter"] = "public_https"
     article_hosts: list[str] = Field(default_factory=list, max_length=30)
     content_scope: Literal["headline", "summary", "full_text"]
+    # Storage alone never grants unattended analysis, egress or downstream notification.
+    zero_cost: bool = Field(default=False, strict=True)
+    unattended: bool = Field(default=False, strict=True)
+    allow_notification: bool = Field(default=False, strict=True)
+    daily_budget: int = Field(default=96, ge=1, le=30000, strict=True)
+    minimum_interval_seconds: int = Field(default=900, ge=60, le=86400, strict=True)
     retention_days: int = Field(ge=1, le=36525, strict=True)
     maximum_content_characters: int = Field(default=20000, ge=1, le=100000, strict=True)
 
@@ -63,6 +69,13 @@ class SourcePolicy(BaseModel):
             raise PolicyDenied("SOURCE_POLICY_REVIEW_REQUIRED")
         return self
 
+    def require_collection(self):
+        if not self.zero_cost:
+            raise PolicyDenied("ZERO_COST_UNVERIFIED")
+        if not self.unattended:
+            raise PolicyDenied("AUTOMATION_PERMISSION_REQUIRED")
+        return self.validate_current()
+
     @property
     def fingerprint(self):
         return digest(self.model_dump(mode="json"))
@@ -106,7 +119,12 @@ def permitted_articles(articles, policy, *, identity):
             and all(char in "0123456789abcdef" for char in url.netloc)
         )
         valid_public = (
-            url.scheme == "https" and not url.username and not url.password and url.hostname in policy.article_hosts
+            url.scheme == "https"
+            and url.username is None
+            and url.password is None
+            and url.hostname in policy.article_hosts
+            and url.port in (None, 443)
+            and not any(ord(c) < 33 for c in original.get("url", ""))
         )
         if not (valid_private if private else valid_public):
             raise PolicyDenied("SOURCE_ARTICLE_HOST_NOT_PERMITTED")

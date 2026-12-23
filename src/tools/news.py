@@ -24,6 +24,8 @@ def _public_policy(identity):
     if settings.offline is True:
         raise PolicyDenied("OFFLINE")
     policy = source_policy(settings, identity)
+    if not policy.zero_cost:
+        raise PolicyDenied("ZERO_COST_UNVERIFIED")
     if policy.transport != "public_https":
         raise PolicyDenied("SOURCE_POLICY_SCOPE_MISMATCH")
     return policy
@@ -49,7 +51,7 @@ def _failure(batch, source, exc):
 def _rss_entries(source: str, url: str):
     from src.news.http import fetch_public
 
-    feed = parse_feed(fetch_public(url).body)
+    feed = parse_feed(fetch_public(url, exact=True).body)
     for entry in feed.entries[:200]:
         yield source, entry
 

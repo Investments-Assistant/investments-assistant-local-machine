@@ -168,7 +168,7 @@ async def read_and_ingest_newsletters(since_days: int = 8) -> dict:
         return {"fetched": 0, "inserted": 0, "status": "blocked", "reason": "PRINCIPAL_INACTIVE"}
     identity = newsletter_identity(settings)
     try:
-        policy = source_policy(settings, identity)
+        policy = source_policy(settings, identity).require_collection()
         if policy.transport != "private_newsletter":
             raise PolicyDenied("SOURCE_POLICY_SCOPE_MISMATCH")
     except PolicyDenied as exc:
@@ -183,7 +183,7 @@ async def read_and_ingest_newsletters(since_days: int = 8) -> dict:
         return {"fetched": 0, "inserted": 0, "status": "unavailable"}
     # Revalidate after fetching; a deactivated owner cannot persist new private data.
     try:
-        current = source_policy(settings, newsletter_identity(settings))
+        current = source_policy(settings, newsletter_identity(settings)).require_collection()
         if newsletter_identity(settings) != identity or current.fingerprint != policy.fingerprint:
             raise PolicyDenied("SOURCE_POLICY_CHANGED_DURING_FETCH")
         inserted = await ingest_articles(
