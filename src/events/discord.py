@@ -71,9 +71,23 @@ async def configure(session, user_id, url: str | None):
 
 
 async def status(session, user_id):
-    destination = await session.scalar(select(Destination).where(Destination.user_id == user_id))
-    history = select(Delivery).where(Delivery.user_id == user_id)
-    last = await session.scalar(history.order_by(Delivery.attempted_at.desc().nullslast()).limit(1))
+    destination = await session.scalar(
+        select(Destination).where(Destination.user_id == user_id).execution_options(populate_existing=True)
+    )
+    enabled = bool(destination and destination.state == "enabled")
+    receipt = test_receipt = None
+    if enabled:
+        # A previous channel or a concurrent public alert cannot confirm a new test.
+        latest = (
+            select(Delivery.state, Delivery.message_id, Delivery.attempted_at, Delivery.acknowledged_at)
+            .where(Delivery.user_id == user_id, Delivery.generation == destination.generation)
+            .order_by(Delivery.received_at.desc(), Delivery.id.desc())
+            .limit(1)
+        )
+        receipt = (await session.execute(latest)).first()
+        test = (await session.execute(latest.where(Delivery.event_id == "test"))).first()
+        if test:
+            test_receipt = test._asdict()
     counts = dict(
         (
             await session.execute(
@@ -81,17 +95,18 @@ async def status(session, user_id):
             )
         ).all()
     )
-    enabled = bool(destination and destination.state == "enabled")
+    now = await session.scalar(select(func.clock_timestamp()))
     return {
         "enabled": enabled,
         "offline": config.settings.offline,
-        "state": last.state if enabled and last else destination.state if destination else "disabled",
-        "message_id": last.message_id if last else None,
-        "attempted_at": last.attempted_at if last else None,
-        "acknowledged_at": last.acknowledged_at if last else None,
+        "state": receipt.state if receipt else destination.state if destination else "disabled",
+        "message_id": receipt.message_id if receipt else None,
+        "attempted_at": receipt.attempted_at if receipt else None,
+        "acknowledged_at": receipt.acknowledged_at if receipt else None,
+        "test_receipt": test_receipt,
         "pending": counts.get("pending", 0),
         "uncertain": counts.get("uncertain", 0),
-        "attempts_today": destination.attempts_today if destination else 0,
+        "attempts_today": destination.attempts_today if destination and destination.budget_day >= now.date() else 0,
         "daily_limit": DAILY_LIMIT,
         "next_due": destination.next_due if destination else None,
     }
@@ -167,6 +182,9 @@ async def _claim(session):
     if now.date() > destination.budget_day:
         destination.budget_day, destination.attempts_today = now.date(), 0
     if now - delivery.received_at > EXPIRES and not delivery.digest:
+        if delivery.event_id == "test":
+            delivery.state = "expired"
+            return None
         # Keep each local alert. Use the oldest pending intent as a single dated digest.
         expired = await session.execute(
             update(Delivery)
@@ -174,14 +192,16 @@ async def _claim(session):
                 Delivery.user_id == delivery.user_id,
                 Delivery.generation == delivery.generation,
                 Delivery.id != delivery.id,
+                Delivery.event_id != "test",
                 Delivery.state == "pending",
                 Delivery.received_at < now - EXPIRES,
             )
             .values(state="summarized")
         )
         delivery.digest = True
+        count = expired.rowcount + 1
         delivery.content = (
-            f"Since {delivery.received_at.date()} UTC, {expired.rowcount + 1} expired alerts. "
+            f"Since {delivery.received_at.date()} UTC, {count} expired alert{'s' if count > 1 else ''}. "
             "Review the local Investment Assistant history."
         )
     destination.attempts_today += 1
@@ -235,8 +255,18 @@ async def _request(transport, url, delivery, previous):
 
 async def _send(session, delivery_id, transport):
     delivery = await session.get(Delivery, delivery_id)
-    destination = await session.get(Destination, delivery.user_id, with_for_update=True)
-    if destination.generation != delivery.generation or destination.state != "enabled" or config.settings.offline:
+    destination = await session.scalar(
+        select(Destination)
+        .join(User, User.id == Destination.user_id)
+        .where(
+            Destination.user_id == delivery.user_id,
+            Destination.generation == delivery.generation,
+            Destination.state == "enabled",
+            User.is_active,
+        )
+        .with_for_update(of=Destination)
+    )
+    if not destination or config.settings.offline:
         delivery.state = "cancelled"
         return
     try:
@@ -252,6 +282,7 @@ async def _send(session, delivery_id, transport):
                 Delivery.generation == delivery.generation,
                 Delivery.event_id == delivery.event_id,
                 Delivery.state == "delivered",
+                Delivery.digest.is_(False),
             )
             .order_by(Delivery.acknowledged_at.desc())
             .limit(1)

@@ -1,9 +1,9 @@
 # Optional Discord delivery
 
 1. Set a valid Fernet key in `BROKER_CREDENTIALS_KEY` and keep a protected copy outside the database. Preserve the existing key if credentials are already stored.
-2. In a private Discord text channel you control, create an incoming webhook. Sign in locally and save its HTTPS URL in the notification settings. The destination accepts only `discord.com/api/webhooks/{id}/{token}` and the v10 equivalent. Treat the URL as a password. Never paste it into chat, shell history, screenshots or a support ticket.
-3. With offline mode off, request a test notification. Verify the channel, the local delivery state, the acknowledgement timestamp and the Discord message ID. The test only queues the fixed test message. An acknowledgement establishes server receipt. Phone delivery depends on the device.
-4. Disable the destination locally to clear the saved secret and cancel pending sends. If the URL leaked, delete the webhook in Discord too. Saving a replacement never reroutes previously queued alerts.
+2. In a private Discord text channel you control, create an incoming webhook. Sign in locally, open **Alerts → Discord delivery**, paste its HTTPS URL in **Discord webhook URL** and choose **Enable**. The destination accepts only `discord.com/api/webhooks/{id}/{token}` and the v10 equivalent. Treat the URL as a password. Never paste it into chat, shell history, screenshots or a support ticket.
+3. With offline mode off, choose **Send test**. This queues one fixed test message. Check the latest test for this destination under **Discord delivery**. Match the `delivered` state, acknowledgement time and message ID to the new message in the intended channel. A queued test or a public alert receipt cannot confirm this test. Acknowledgement establishes server receipt. Phone delivery depends on the device. Unsent tests expire after 15 minutes.
+4. Choose **Disable** to clear the saved secret and cancel pending sends. If the URL leaked, delete the webhook in Discord too. Saving a replacement never reroutes previously queued alerts. Verify the new channel with its own test.
 
 The optional webhook grants outbound notification permission only. The public alert pipeline supplies permitted headline, ticker, verification state, timestamps and link. Private newsletters, balances, account identifiers and order details stay local. The worker has no trading tools. Each owner’s encrypted destination is bound to the owner and configuration generation. Disabling external access pauses the worker.
 

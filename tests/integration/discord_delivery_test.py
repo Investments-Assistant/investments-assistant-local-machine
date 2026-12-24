@@ -193,3 +193,149 @@ async def test_consent_rotation_and_vault_mismatch(hook, force_development_env):
     assert not calls
     async with sessions.begin() as session:
         assert (await discord.status(session, owner))["state"] == "unavailable"
+
+
+async def test_receipt_only_confirms_latest_test_on_current_destination(hook):
+    sessions, owner = hook
+    calls = []
+    async with sessions.begin() as session:
+        await discord.send_test(session, owner)
+    await discord.deliver_due(sessions=sessions, transport=mock(calls, id="101"))
+    async with sessions.begin() as session:
+        receipt = (await discord.status(session, owner))["test_receipt"]
+        assert receipt["state"] == "delivered" and receipt["message_id"] == "101"
+        assert receipt["acknowledged_at"] >= receipt["attempted_at"]
+        await discord.send_test(session, owner)
+        pending = await discord.status(session, owner)
+        assert pending["test_receipt"]["state"] == "pending"
+        assert not pending["test_receipt"]["message_id"] and not pending["message_id"]
+        await discord.configure(session, owner, URL + "new")
+        rotated = await discord.status(session, owner)
+        assert rotated["state"] == "enabled" and not rotated["test_receipt"] and not rotated["message_id"]
+        await discord.send_test(session, owner)
+    await discord.deliver_due(sessions=sessions, transport=mock(calls, id="102"))
+    async with sessions.begin() as session:
+        assert await queue(session, owner)
+    await discord.deliver_due(sessions=sessions, transport=mock(calls, id="103"))
+    async with sessions.begin() as session:
+        status = await discord.status(session, owner)
+        assert status["message_id"] == "103" and status["test_receipt"]["message_id"] == "102"
+        assert not (await discord.status(session, "other"))["test_receipt"]
+    assert len(calls) == 3
+
+
+@pytest.mark.parametrize("reason", ["disabled", "rotated", "offline", "inactive"])
+async def test_recheck_consent_between_claim_and_send(hook, force_development_env, reason):
+    sessions, owner = hook
+    calls = []
+    async with sessions.begin() as session:
+        await discord.send_test(session, owner)
+        claimed = await discord._claim(session)
+    async with sessions.begin() as session:
+        if reason == "offline":
+            force_development_env.offline = True
+        elif reason == "inactive":
+            (await session.get(User, owner)).is_active = False
+            with pytest.raises(ValueError, match="INACTIVE_OWNER"):
+                await discord.configure(session, owner, URL)
+        else:
+            await discord.configure(session, owner, None if reason == "disabled" else URL + "rotated")
+    async with sessions.begin() as session:
+        await discord._send(session, claimed, mock(calls, id="123"))
+        assert (await session.get(Delivery, claimed)).state == "cancelled"
+    assert not calls
+
+
+@pytest.mark.parametrize("problem", ["key", "owner", "generation"])
+async def test_vault_credentials_are_scoped_and_invalid_key_denied(hook, force_development_env, problem):
+    sessions, owner = hook
+    calls = []
+    async with sessions.begin() as session:
+        if problem == "key":
+            force_development_env.broker_credentials_key = "invalid"
+            with pytest.raises(ValueError, match="^DISCORD_VAULT_UNAVAILABLE$"):
+                await discord.configure(session, owner, URL)
+        else:
+            destination = await session.get(Destination, owner)
+            subject = "other" if problem == "owner" else owner
+            generation = "old" if problem == "generation" else destination.generation
+            payload = f"{subject}\n{generation}\n{URL}".encode()
+            destination.encrypted_url = Fernet(force_development_env.broker_credentials_key).encrypt(payload).decode()
+            with pytest.raises(ValueError, match="^DISCORD_CREDENTIAL_MISMATCH$"):
+                discord._url(destination)
+        await discord.send_test(session, owner)
+    await discord.deliver_due(sessions=sessions, transport=mock(calls))
+    async with sessions.begin() as session:
+        status = await discord.status(session, owner)
+        assert status["state"] == "unavailable" and not status["enabled"] and TOKEN not in repr(status)
+    assert not calls
+
+
+async def test_unsafe_source_links_never_queued(hook):
+    sessions, owner = hook
+    now = datetime.now(UTC)
+    async with sessions.begin() as session:
+        for index, link in enumerate(["", "http://example.org/news", URL, "https://example.org/" + "a" * 500]):
+            assert not await discord.schedule(
+                session, owner, "event", str(index), "Title", "NVDA", "reported", now, now, link
+            )
+        assert (await discord.status(session, owner))["pending"] == 0
+
+
+@pytest.mark.parametrize("reply", [b"{", b"[]", b'{"id":"12"}' + b" " * 65536, b'{"id":"invalid"}'])
+async def test_malformed_or_oversized_acknowledgement_stays_uncertain(hook, reply):
+    sessions, owner = hook
+    calls = []
+
+    def respond(request):
+        calls.append(request)
+        return httpx.Response(200, content=reply)
+
+    async with sessions.begin() as session:
+        await discord.send_test(session, owner)
+    await discord.deliver_due(sessions=sessions, transport=httpx.MockTransport(respond))
+    async with sessions.begin() as session:
+        test = (await discord.status(session, owner))["test_receipt"]
+        assert test["state"] == "uncertain" and not test["message_id"] and not test["acknowledged_at"]
+    assert len(calls) == 1
+
+
+async def test_budget_rollover_and_per_tick_ceiling(hook):
+    sessions, owner = hook
+    calls = []
+    async with sessions.begin() as session:
+        destination = await session.get(Destination, owner)
+        destination.attempts_today = discord.DAILY_LIMIT
+        for _ in range(6):
+            await discord.send_test(session, owner)
+    await discord.deliver_due(sessions=sessions, transport=mock(calls, id="456"))
+    assert not calls
+    async with sessions.begin() as session:
+        destination = await session.get(Destination, owner)
+        destination.budget_day -= timedelta(days=1)
+        assert (await discord.status(session, owner))["attempts_today"] == 0
+    await discord.deliver_due(sessions=sessions, transport=mock(calls, id="456"))
+    async with sessions.begin() as session:
+        status = await discord.status(session, owner)
+        assert status["attempts_today"] == len(calls) == 5 and status["pending"] == 1
+
+
+async def test_expired_test_is_never_an_alert_digest_or_an_acknowledgement(hook):
+    sessions, owner = hook
+    calls = []
+    async with sessions.begin() as session:
+        assert await queue(session, owner, minutes=45)
+        await discord.send_test(session, owner)
+        await session.execute(
+            update(Delivery)
+            .where(Delivery.user_id == owner, Delivery.event_id == "test")
+            .values(received_at=func.clock_timestamp() - timedelta(minutes=20))
+        )
+    await discord.deliver_due(sessions=sessions, transport=mock(calls, id="456"))
+    async with sessions.begin() as session:
+        test = (await discord.status(session, owner))["test_receipt"]
+        assert test["state"] == "expired" and not test["message_id"]
+        assert await queue(session, owner, "revision")
+    await discord.deliver_due(sessions=sessions, transport=mock(calls, id="789"))
+    assert [r.method for r in calls] == ["POST", "POST"]
+    assert "1 expired alert." in json.loads(calls[0].content)["content"]
