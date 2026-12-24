@@ -389,7 +389,13 @@ class BrokerObservation(Base):
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())
 
 
-# Register the separate durable offline broker-handoff contract tables.
+# Register durable event, source, notification and broker tables.
+from src.news import source_models  # noqa: E402,F401
+from src.events import (  # noqa: E402,F401
+    models as event_models,  # noqa: E402,F401
+    discord_models,  # noqa: E402,F401
+)
+from src.execution import event_models as authority_models  # noqa: E402,F401
 from src.execution.broker_submission_models import (  # noqa: E402,F401
     BrokerSubmissionEvent,
     BrokerSubmissionIntent,

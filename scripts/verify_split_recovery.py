@@ -58,7 +58,8 @@ async def main():
         raise SystemExit("Simple evidence prefix required")
     if os.environ.get("TEST_DATABASE_DISPOSABLE_TOKEN") != "fixture-acceptance-20260909":
         raise SystemExit("Explicit fixture marker required")
-    output = root / "docs/acceptance/evidence"
+    output = root / ".qa"
+    output.mkdir(exist_ok=True)
     evidence = output / (args.prefix + "-split.json")
     database_evidence = output / (args.prefix + "-database.json")
     if evidence.exists() or database_evidence.exists():
@@ -74,7 +75,7 @@ async def main():
                 await session.scalar(text("SELECT current_database()")) != "test_acceptance_expenses"
                 or await session.scalar(text("SELECT token FROM public.ia_disposable_marker"))
                 != "fixture-acceptance-20260909"
-                or await session.scalar(text("SELECT version_num FROM alembic_version")) != "0020_broker_submission"
+                or await session.scalar(text("SELECT version_num FROM alembic_version")) != "0021_event_monitor"
             ):
                 raise RuntimeError("DISPOSABLE_IDENTITY_REQUIRED")
             if await session.scalar(text("SELECT 1 FROM pg_database WHERE datname=:name"), {"name": args.target}):
@@ -211,7 +212,7 @@ async def main():
                     json.dumps(
                         dict(
                             status="PASS",
-                            revision="0020_broker_submission",
+                            revision="0021_event_monitor",
                             reconciliation_hash=after["evidence_sha256"],
                             split_receipt=receipt["event_id"],
                             dividend_receipt=dividend["event_id"] if dividend else None,

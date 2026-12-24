@@ -110,7 +110,11 @@ class PublicResponse:
         return json.loads(self.body)
 
 
-def fetch_public(url, *, headers=None, max_bytes=2_000_000, total_seconds=20):
+def fetch_public(url, *, headers=None, max_bytes=2_000_000, total_seconds=20, exact=False):
+    from src import config
+
+    if config.settings.offline is True:
+        raise PublicFetchError("OFFLINE")
     if not 1 <= max_bytes <= 4_000_000 or not 0 < total_seconds <= 30:
         raise ValueError("Invalid bounded public fetch policy")
     deadline = time.monotonic() + total_seconds
@@ -120,6 +124,8 @@ def fetch_public(url, *, headers=None, max_bytes=2_000_000, total_seconds=20):
             raise PublicFetchError("UNSUPPORTED_REQUEST_HEADER")
         safe_headers[key] = value
     for _ in range(4):
+        if config.settings.offline is True:
+            raise PublicFetchError("OFFLINE")
         try:
             target = urlsplit(url)
             if (
@@ -133,6 +139,8 @@ def fetch_public(url, *, headers=None, max_bytes=2_000_000, total_seconds=20):
                 raise PublicFetchError("PUBLIC_HTTPS_REQUIRED")
         except ValueError as exc:
             raise PublicFetchError("INVALID_PUBLIC_URL") from exc
+        if target.hostname in {"content.guardianapis.com", "newsapi.org"}:
+            raise PublicFetchError("NO_ZERO_COST_PRODUCTION_PLAN")
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise PublicFetchError("PUBLIC_FETCH_TIMEOUT")
@@ -145,6 +153,8 @@ def fetch_public(url, *, headers=None, max_bytes=2_000_000, total_seconds=20):
             response = connection.getresponse()
             metadata = {key.lower(): value for key, value in response.getheaders()}
             if response.status in {301, 302, 303, 307, 308}:
+                if exact:
+                    raise PublicFetchError("SOURCE_REDIRECT_NOT_APPROVED")
                 location = metadata.get("location")
                 if not location:
                     raise PublicFetchError("INVALID_REDIRECT")

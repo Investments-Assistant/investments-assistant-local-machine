@@ -1,4 +1,4 @@
-"""Durable in-app alerts; outbound delivery is an injected local test sink only."""
+"""Durable in-app alerts. Market-event webhooks have a separate, opt-in outbox."""
 
 import uuid
 import asyncio

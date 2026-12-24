@@ -1,0 +1,36 @@
+# docker compose -f docker-compose.yml -f docker-compose.offline.yml ...
+# Internal bridge has no WAN route. Only the reverse proxy publishes loopback ports.
+services:
+  app:
+    dns: [127.0.0.1]
+    environment:
+      OFFLINE: "true"
+      LIVE_TRADING_ENABLED: "false"
+      EVENT_BROKER_GRANTS_FILE: ""
+    extra_hosts: !reset []
+    pull_policy: never
+  nginx:
+    # Drop the container default route before listening. The nginx workers
+    # run unprivileged. Docker DNS may resolve local services only.
+    cap_add: [NET_ADMIN]
+    dns: [127.0.0.1]
+    command: ["sh", "-ec", "ip route del default && exec nginx -g 'daemon off;'"]
+    # Docker drops port publishing on an internal-only bridge. Only the proxy
+    # joins the loopback ingress bridge. The app and database have no WAN route.
+    networks:
+      ingress: {}
+    ports: !override
+      - "127.0.0.1:${OFFLINE_HTTP_PORT:-8080}:80"
+      - "127.0.0.1:${OFFLINE_HTTPS_PORT:-8443}:443"
+    pull_policy: never
+  postgres:
+    dns: [127.0.0.1]
+    pull_policy: never
+networks:
+  internal:
+    internal: true
+  ingress:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${OFFLINE_INGRESS_SUBNET:-172.30.81.0/24}

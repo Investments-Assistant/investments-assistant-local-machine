@@ -124,6 +124,10 @@ def _scope_owned_reads(ib, actual):
 
 async def _connect_selected(ib, config, actual):
     """Metadata handshake, then one selected primary account download only."""
+    from src.config import settings
+
+    if settings.offline is True:
+        raise ValueError("OFFLINE")
     client_id = int(config["client_id"])
     ib.wrapper.clientId = client_id
     await ib.client.connectAsync(

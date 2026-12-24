@@ -84,6 +84,11 @@ def main():
                     page.get_by_role("button", name="Sign in", exact=True).click()
                     page.wait_for_url(base + "/")
                     expect(page).to_have_title("Investment Assistant")
+                    # Intercept the snapshot only after the new account has its
+                    # chat, profile and initial socket. The title alone loads first.
+                    expect(page.locator("#connection-status")).to_have_text("Connected", timeout=15000)
+                    expect(page.locator(".conversation-row.active")).to_have_count(1)
+                    expect(page.locator("#profile-status")).to_have_text("Profile loaded")
 
                     def unavailable_market(route):
                         route.fulfill(
@@ -408,6 +413,9 @@ def main():
                     from tests.e2e.expense_reconciliation import verify_reconciliation
 
                     verify_reconciliation(page, context, other, base, csrf, screenshots)
+                    from scripts.monitor_browser import verify_monitor
+
+                    verify_monitor(page, context, other, base, screenshots)
                     other.close()
                     page.set_viewport_size({"width": 390, "height": 844})
                     expect(page.locator("#sidebar")).to_have_class("hidden")
@@ -446,6 +454,7 @@ def main():
                                 "viewports": ["1440x1000", "390x844"],
                                 "checks": [
                                     "login",
+                                    "alerts, Recommend, Auto entry/exit, fees, revocation, reapproval and halt",
                                     "page identity",
                                     "market snapshot unavailable/source permission (intercepted provider state)",
                                     "profile persistence, project assignment/reload and owner isolation",

@@ -1,0 +1,10 @@
+{
+  "headline": "NVIDIA raises guidance for Q4",
+  "issuer": "NVIDIA",
+  "source": "Fictional practice release",
+  "official": true,
+  "quote": {
+    "symbol": "NVDA", "bid": "99.95", "ask": "100", "reference": "100",
+    "bid_size": 50, "ask_size": 50, "fee": "0"
+  }
+}

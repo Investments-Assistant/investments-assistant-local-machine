@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Investment Assistant</title>
+  <link rel="stylesheet" href="/static/monitor.css" />
   <link rel="stylesheet" href="/static/style.css?v=expenses-20260820a" />
 </head>
 <body>
@@ -48,6 +49,7 @@
         <button id="btn-auto" class="mode-btn" onclick="setMode('auto')">Auto</button>
       </div>
       <div id="mode-status" class="mode-status">Recommend mode — agent proposes, you confirm.</div>
+      <button class="mode-status" id="monitor-shortcut" onclick="switchView('monitor')">Check monitoring and authority</button>
       <button class="kill-switch" onclick="activateKillSwitch()">Halt auto-trading today</button>
     </div>
 
@@ -62,7 +64,7 @@
 
     <div id="broker-section" class="sidebar-section broker-section">
       <div class="section-title">Brokerage Accounts</div>
-      <div class="broker-help">Credentials are encrypted locally and never shown to the assistant.</div>
+      <div class="broker-help">Encrypted locally. Alpaca, Coinbase and Binance support reads only. IBKR orders require separate authority and a verified session.</div>
       <div id="broker-accounts-list" class="broker-accounts-list">Loading…</div>
       <select id="broker-provider" class="profile-input" onchange="renderBrokerFields()">
         <option value="alpaca">Alpaca</option>
@@ -148,9 +150,95 @@
         <button class="view-tab" data-view="portfolio" onclick="switchView('portfolio')">Portfolio</button>
         <button class="view-tab" data-view="expenses" onclick="switchView('expenses')">Expenses</button>
         <button class="view-tab" data-view="simulation" onclick="switchView('simulation')">Simulation</button>
+        <button class="view-tab" id="monitor-tab" data-view="monitor" onclick="switchView('monitor')">Alerts</button>
       </nav>
       <span id="connection-status" class="conn-status offline">Connecting…</span>
     </header>
+
+    <button id="monitor-banner" hidden aria-live="polite" onclick="switchView('monitor')"></button>
+    <section id="monitor-view" class="main-view" hidden aria-label="Market alerts">
+      <div class="monitor-heading">
+        <div><h1>Market alerts</h1><p id="monitor-health">Checking local services…</p></div>
+        <button id="monitor-refresh" class="dashboard-btn">Refresh status</button>
+      </div>
+      <p id="monitor-feedback" role="status"></p>
+      <div class="monitor-grid">
+        <div>
+          <div class="monitor-block">
+            <h2>Recent events</h2>
+            <p id="monitor-queue"></p>
+            <div id="monitor-events" aria-live="polite"></div>
+          </div>
+          <div class="monitor-block">
+            <h2>Collection</h2>
+            <p id="monitor-egress"></p>
+            <p id="monitor-quote"></p>
+            <div id="monitor-feeds"></div>
+          </div>
+        </div>
+        <div>
+          <form id="monitor-settings" class="monitor-block">
+            <h2>Monitoring</h2>
+            <label><input type="checkbox" id="monitor-enabled"> Monitor news in the background</label>
+            <label>Watchlist and holdings
+              <input id="monitor-symbols" placeholder="NVDA, MSFT" maxlength="240" autocomplete="off">
+            </label>
+            <p id="monitor-registry"></p>
+            <label><input type="checkbox" id="monitor-discovery"> Include other tracked companies</label>
+            <label><input type="checkbox" id="monitor-sources"> Enable reviewed free sources</label>
+            <p>Poll Federal Reserve and Techdirt headlines every ten minutes. Issuer, SEC and IEX access requires separate setup.</p>
+            <button class="dashboard-btn primary" id="monitor-save">Save monitoring</button>
+          </form>
+          <details class="monitor-block" id="monitor-import">
+            <summary>Import a private scenario</summary>
+            <p>Choose a JSON headline or quote file. Imports stay local and can only drive the simulator.</p>
+            <input id="monitor-file" type="file" accept=".json,application/json" aria-label="Scenario file">
+            <button id="monitor-load" class="dashboard-btn">Import file</button>
+            <a href="/static/example-news.json" download>Example file</a>
+          </details>
+          <div class="monitor-block">
+            <h2>Trading authority</h2>
+            <p id="authority-effective"></p>
+            <p id="authority-balance"></p>
+            <details id="authority-review" hidden>
+              <summary>Approved limits</summary>
+              <p id="authority-terms"></p>
+            </details>
+            <p id="authority-latest"></p>
+            <div id="authority-orders"></div>
+            <button class="dashboard-btn" id="authority-confirm" hidden>Confirm proposed order</button>
+            <button class="dashboard-btn" id="authority-revoke" hidden>Revoke mandate</button>
+            <details id="authority-setup">
+              <summary>Review a standing mandate</summary>
+              <form id="authority-form">
+                <p>guidance-v1 · USD cash · regular session · whole shares. Buy on verified raised guidance within 2% of reference. Exit on a cut or after five days. Review expires in seven days.</p>
+                <label>Environment<select id="authority-environment">
+                  <option value="simulator">Local simulator</option>
+                  <option value="paper">IBKR paper</option>
+                  <option value="live">IBKR live</option>
+                </select></label>
+                <label id="authority-account-label" hidden>IBKR account<select id="authority-account"></select></label>
+                <p id="authority-forward"></p>
+                <label>Approved symbols<input name="symbols" id="authority-symbols" required placeholder="NVDA"></label>
+                <div id="authority-limits"></div>
+                <label id="authority-accept-label" hidden><input type="checkbox" id="authority-accept"> I accept these forward results, strategy and limits for live use.</label>
+                <label><input id="authority-approved" type="checkbox" required> I authorize these orders in Auto without another click.</label>
+                <button class="dashboard-btn primary" id="authority-approve">Approve mandate</button>
+              </form>
+            </details>
+          </div>
+          <details class="monitor-block">
+            <summary>Discord delivery</summary>
+            <p>Sends permitted public headlines, status, times and source links. Delivery grants no trading authority.</p>
+            <p id="discord-status"></p>
+            <label>Discord webhook URL<input id="discord-url" type="password" maxlength="300" autocomplete="off"></label>
+            <button id="discord-save" class="dashboard-btn">Enable</button>
+            <button id="discord-test" class="dashboard-btn">Send test</button>
+            <button id="discord-disable" class="dashboard-btn">Disable</button>
+          </details>
+        </div>
+      </div>
+    </section>
 
     <section id="chat-view" class="main-view" aria-label="Assistant chat">
       <div id="messages" class="messages"></div>
@@ -597,6 +685,7 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=broker-consent-20261027a"></script>
+  <script src="/static/app.js?v=event-monitor-1"></script>
+  <script src="/static/monitor.js"></script>
 </body>
 </html>

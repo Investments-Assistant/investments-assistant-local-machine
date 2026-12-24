@@ -13,6 +13,7 @@ import yfinance as yf
 import exchange_calendars as calendars
 
 from src.config import get_settings
+from src.tools.yahoo import reserve
 from src.research.replay import Bar
 
 CALENDARS = {
@@ -28,15 +29,19 @@ CALENDARS = {
 
 
 def load_history(symbols: list[str], start: str, end: str, base_currency: str):
-    if not get_settings().yahoo_historical_data_enabled:
+    if getattr(get_settings(), "offline", False) is True:
+        raise ValueError("OFFLINE")
+    if get_settings().yahoo_historical_data_enabled is not True:
         raise ValueError("YAHOO_RESEARCH_SOURCE_DISABLED_PENDING_OPERATOR_REVIEW")
     start_at, end_at = datetime.fromisoformat(start), datetime.fromisoformat(end)
     if not start_at < end_at or (end_at - start_at).days > 3653:
         raise ValueError("Research interval must be increasing and at most10 years")
-    if not 1 <= len(symbols) <= 20 or len(set(symbols)) != len(symbols):
-        raise ValueError("Provide 1..20 unique provider symbols")
     if base_currency not in {"USD", "EUR", "GBP"}:
         raise ValueError("Choose an explicit supported base currency: USD, EUR or GBP")
+    if denied := reserve(symbols, weight=2):
+        raise ValueError(denied)
+    if len(set(symbols)) != len(symbols):
+        raise ValueError("Provide 1..20 unique provider symbols")
     series, sources, fx_cache = {}, {}, {}
     for symbol in symbols:
         ticker = yf.Ticker(symbol)
@@ -64,6 +69,8 @@ def load_history(symbols: list[str], start: str, end: str, base_currency: str):
         if currency != base_currency:
             pair = currency + base_currency + "=X"
             if pair not in fx_cache:
+                if denied := reserve([pair]):
+                    raise ValueError(denied)
                 fx_start = (start_at - timedelta(days=10)).date().isoformat()
                 fx_frame = yf.Ticker(pair).history(
                     start=fx_start, end=end, auto_adjust=False, timeout=10, raise_errors=True

@@ -1,0 +1,28 @@
+#monitor-view {overflow-y:auto; padding:clamp(14px, 2.5vw, 36px); font-size:.84rem; line-height:1.55; overflow-wrap:anywhere}
+#monitor-view [hidden] {display:none}
+.monitor-heading,.monitor-row {display:flex; align-items:center; justify-content:space-between; gap:10px}
+.monitor-heading h1 {font-size:1.5rem; letter-spacing:-.03em}
+.monitor-grid {display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(290px, 1fr); gap:18px}
+.monitor-block {margin:16px 0; padding:18px; border-radius:var(--radius); background:var(--bg-panel); border:1px solid var(--border)}
+.monitor-block h2, .monitor-block summary {font-size:.96rem; font-weight:600}
+.monitor-block summary {cursor:pointer}
+#monitor-view p, .monitor-block small {display:block; color:var(--text-muted); margin:4px 0 8px; font-size:.79rem}
+#monitor-view #monitor-feedback {color:var(--accent-lit); position:sticky; top:0; background:var(--bg-deep); z-index:1}
+#monitor-view #monitor-feedback:empty {display:none}
+#monitor-view a,.monitor-event strong {color:var(--accent-lit)}
+.monitor-block label {display:block; margin:9px 0}
+.monitor-block input:not([type=checkbox]),.monitor-block select {display:block; width:100%; min-width:0; padding:8px; color:inherit; border:1px solid var(--border); background:var(--bg-input); border-radius:6px; margin:4px 0}
+.monitor-block input[type=checkbox] {margin-right:5px;accent-color:var(--accent)}
+.monitor-block button {margin:6px 6px 6px 0}
+.monitor-block button:disabled {opacity:.55}
+.monitor-event,.monitor-feed,#authority-setup {border-top:1px solid var(--border); margin-top:12px; padding-top:14px}
+.monitor-event h3 {font-size:1rem; margin:.3rem 0}
+.monitor-event summary {font-size:.8rem;color:var(--accent-lit)}
+.monitor-event time {color:var(--text-muted);font-variant-numeric:tabular-nums}
+#monitor-shortcut {display:block; text-align:left; color:var(--accent-lit); background:none; border:none; cursor:pointer; padding:4px 0}
+#monitor-tab.new-event::after {content:""; display:inline-block; background:var(--green); width:6px; height:6px; border-radius:50%; margin-left:4px}
+#authority-limits {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px}
+@media (max-width:1070px) {.monitor-grid {display:flex;flex-direction:column;gap:0}}
+@media (max-width:480px) {#main .view-tab {padding:6px 4px;font-size:.69rem} #main .view-tabs {flex-wrap:wrap} .monitor-heading {flex-wrap:wrap}}
+#monitor-banner {border:none; padding:8px 18px; text-align:left; color:var(--text-main); background:var(--bg-input); cursor:pointer; font:inherit; font-size:.8rem; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; flex:none}
+#main:has(#monitor-view:not([hidden])) #monitor-banner {display:none}

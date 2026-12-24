@@ -49,6 +49,11 @@ class GoCardless:
 
     async def _request(self, method, path, *, token=None, payload=None, params=None):
         # All paths originate in methods below. Never follow provider-supplied next/link URLs.
+        from src.expenses.runtime import bank_request_budget
+
+        network = not isinstance(self.transport, httpx.MockTransport)
+        if network:
+            await bank_request_budget()
         headers = {"Accept": "application/json"}
         if token:
             headers["Authorization"] = "Bearer " + token
@@ -61,11 +66,19 @@ class GoCardless:
             ):
                 if response.status_code in {401, 403}:
                     raise ProviderError("CONSENT_OR_TOKEN_REQUIRED")
-                if response.status_code == 402:
-                    raise ProviderError("PROVIDER_ACCESS_REQUIRES_DECISION")
-                if response.status_code == 429:
-                    raw = response.headers.get("Retry-After", "3600")
-                    raise ProviderError("PROVIDER_RATE_LIMIT", int(raw) if raw.isdigit() else 3600)
+                if response.status_code in {402, 429}:
+                    from src.news.http import retry_delay
+
+                    delay = (
+                        86400
+                        if response.status_code == 402
+                        else retry_delay(response.headers.get("Retry-After")) or 3600
+                    )
+                    if network:
+                        await bank_request_budget(delay=delay, payment_required=response.status_code == 402)
+                    if response.status_code == 402:
+                        raise ProviderError("PROVIDER_ACCESS_REQUIRES_DECISION")
+                    raise ProviderError("PROVIDER_RATE_LIMIT", delay)
                 if response.status_code >= 500:
                     raise ProviderError("PROVIDER_UNAVAILABLE", 300)
                 if response.status_code not in {200, 201}:

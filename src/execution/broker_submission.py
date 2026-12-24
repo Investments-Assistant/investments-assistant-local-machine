@@ -32,7 +32,7 @@ from src.execution.broker_observations import READ_PAYLOAD_BUDGET, selected_acco
 from src.execution.broker_submission_models import BrokerSubmissionEvent, BrokerSubmissionIntent
 
 ROOT = Path(__file__).resolve().parents[2]
-SCHEMA = "0020_broker_submission"
+SCHEMA = "0021_event_monitor"
 MAX_OBSERVATIONS = 1000
 MAX_OFFLINE_HANDOFFS = 4  # Technical resource bound, never a financial mandate.
 _admissions = set()
@@ -136,6 +136,24 @@ def _request(value):
         return SubmissionRequest.model_validate(value)
     except (TypeError, ValueError):
         raise PolicyDenied("INVALID_SUBMISSION_REQUEST") from None
+
+
+def begin_handoff(intent, *, timeout_seconds):
+    """Call under an exclusive lock, then commit before transport I/O.
+
+    Fixture and event routes have separate authority gates but share the same
+    irreversible transition, reference and retry prohibition.
+    """
+    if intent.state != "staged" or intent.attempt_id is not None:
+        raise PolicyDenied("SUBMISSION_ALREADY_ATTEMPTED")
+    intent.attempt_id = str(uuid.uuid4())
+    intent.state = "handoff_started"
+    return {
+        "attempt_id": intent.attempt_id,
+        "request_sha256": intent.request_sha256,
+        "order_ref_sha256": hash_order_reference(_attempt_reference(intent.attempt_id)),
+        "timeout_seconds": timeout_seconds,
+    }
 
 
 def _attempt_reference(attempt_id):
@@ -556,20 +574,8 @@ class BrokerSubmissionJournal:
                 intent, request = await self._load(session, user_id=user_id, account_id=account_id, intent_id=intent_id)
                 if intent.state != "staged":
                     return _view(intent)
-                intent.attempt_id = str(uuid.uuid4())
-                intent.state = "handoff_started"
-                self._append(
-                    session,
-                    intent,
-                    "handoff",
-                    "handoff_started",
-                    {
-                        "attempt_id": intent.attempt_id,
-                        "request_sha256": intent.request_sha256,
-                        "order_ref_sha256": hash_order_reference(_attempt_reference(intent.attempt_id)),
-                        "timeout_seconds": timeout_seconds,
-                    },
-                )
+                handoff = begin_handoff(intent, timeout_seconds=timeout_seconds)
+                self._append(session, intent, "handoff", "handoff_started", handoff)
                 attempt = intent.attempt_id
             # Commit before final scope check and handoff. A lost process here
             # leaves durable uncertainty, never an automatically retryable intent.

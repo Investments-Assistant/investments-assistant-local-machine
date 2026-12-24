@@ -1,11 +1,13 @@
 """User-scoped in-app alerts. This router has no external notification channel."""
 
 from fastapi import Depends, Request, APIRouter, HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from src.web.auth import require_csrf, require_authenticated
-from src.db.models import User
+from src.db.models import User, NewsArticle, NewsRevision
 from src.db.database import async_session
+from src.events.models import Finding
+from src.news.retention import policy_eligible
 from src.execution.policy import PolicyDenied
 from src.operations.alerts import acknowledge
 from src.operations.models import OperationalAlert
@@ -19,11 +21,22 @@ async def list_alerts(request: Request, offset: int = 0, limit: int = 50):
     async with async_session() as session:
         if not await session.scalar(select(User.id).where(User.id == principal.user_id, User.is_active.is_(True))):
             raise HTTPException(401, "Account inactive")
+        # A policy deadline can pass between hourly cleanup jobs.
+        market_visible = (
+            select(Finding.id)
+            .join(NewsRevision, NewsRevision.id == Finding.revision_id)
+            .join(NewsArticle, NewsArticle.id == NewsRevision.article_id)
+            .where(Finding.alert_id == OperationalAlert.id, Finding.user_id == principal.user_id, policy_eligible())
+            .exists()
+        )
         rows = (
             (
                 await session.execute(
                     select(OperationalAlert)
-                    .where(OperationalAlert.user_id == principal.user_id)
+                    .where(
+                        OperationalAlert.user_id == principal.user_id,
+                        or_(~OperationalAlert.rule.startswith("market:"), market_visible),
+                    )
                     .order_by(OperationalAlert.evidence_at.desc(), OperationalAlert.id)
                     .offset(max(0, offset))
                     .limit(min(100, max(1, limit)))

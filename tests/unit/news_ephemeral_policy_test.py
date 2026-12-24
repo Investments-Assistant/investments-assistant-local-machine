@@ -84,8 +84,6 @@ def test_provider_exception_is_redacted_and_not_empty_success(monkeypatch):
 
 
 def test_api_needs_permission_and_preserves_description_without_content(monkeypatch):
-    import newsapi
-
     cfg = configure(monkeypatch)
     cfg.newsapi_key = "synthetic-only"
     cfg.news_api_adapters_enabled = True
@@ -104,12 +102,12 @@ def test_api_needs_permission_and_preserves_description_without_content(monkeypa
             }
         )
     )
-    monkeypatch.setattr(newsapi, "NewsApiClient", client)
-    denied = news._fetch_newsapi("rates", 10)
+    denied = news._fetch_newsapi("rates", 10, fixture_client=client)
     assert denied.failures[0]["code"] == "SOURCE_PERMISSION_REQUIRED"
     client.assert_not_called()
     cfg.news_source_policies["newsapi:everything"] = news_policy_fixture()
-    result = news._fetch_newsapi("rates", 10)
+    assert news._fetch_newsapi("rates", 10).failures[0]["code"] == "NO_ZERO_COST_PRODUCTION_PLAN"
+    result = news._fetch_newsapi("rates", 10, fixture_client=client)
     assert result[0]["summary"] == "Original description"
     assert result[0]["source_policy"]["identity"] == "newsapi:everything"
 
@@ -145,3 +143,21 @@ def test_chat_fallback_does_not_turn_permission_failure_into_no_news(monkeypatch
     answer = _format_news_result(json.dumps(result))
     assert "unavailable" in answer
     assert "No matching" not in answer and "neutral" not in answer
+
+
+def test_keyless_queries_consume_budget_before_io_and_respect_retry(monkeypatch):
+    from src.news import http
+
+    cfg = configure(monkeypatch, news_policy_fixture(daily_budget=1, minimum_interval_seconds=60))
+    monkeypatch.setattr(news, "_reads", {})
+    fetch = Mock(side_effect=http.PublicFetchError("PUBLIC_HTTP_429", retry_after=720))
+    monkeypatch.setattr(http, "fetch_public", fetch)
+    assert news.search_market_news("rates")["status"] == "unavailable"
+    due, used, day = news._reads[URL]
+    assert due > datetime.now(UTC) + timedelta(minutes=10) and used == 1
+    assert news.search_market_news("rates")["source_failures"][0]["code"] == "RSS_COOLDOWN"
+    news._reads[URL] = (datetime.now(UTC) - timedelta(seconds=1), used, day)
+    assert news.search_market_news("rates")["source_failures"][0]["code"] == "RSS_DAILY_LIMIT"
+    cfg.news_source_policies[IDENTITY]["zero_cost"] = False
+    assert news.search_market_news("rates")["source_failures"][0]["code"] == "ZERO_COST_UNVERIFIED"
+    fetch.assert_called_once()

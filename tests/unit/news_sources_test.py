@@ -186,9 +186,12 @@ class TestFetchRss:
     def fixture_transport(self):
         # Parser semantics are tested here; public-address/TLS transport has its
         # own denial, redirect, DNS-pinning and response-bound contract tests.
-        with patch(
-            "src.news.sources.fetch_public",
-            return_value=SimpleNamespace(body=b"<rss/>", status=200),
+        with (
+            patch(
+                "src.news.sources.fetch_public",
+                return_value=SimpleNamespace(body=b"<rss/>", status=200),
+            ),
+            patch("src.news.sources._require_public"),
         ):
             yield
 
@@ -202,7 +205,7 @@ class TestFetchRss:
         )
         fake_feed = SimpleNamespace(entries=[fake_entry])
 
-        with patch("src.news.sources.feedparser.parse", return_value=fake_feed):
+        with patch("src.news.registry.feedparser.parse", return_value=fake_feed):
             # Act
             articles = fetch_rss(max_per_feed=5)
         # Assert
@@ -213,12 +216,12 @@ class TestFetchRss:
     def test_entry_without_link_is_skipped(self):
         fake_entry = SimpleNamespace(title="No link", summary="", link="", published="")
         fake_feed = SimpleNamespace(entries=[fake_entry])
-        with patch("src.news.sources.feedparser.parse", return_value=fake_feed):
+        with patch("src.news.registry.feedparser.parse", return_value=fake_feed):
             articles = fetch_rss()
         assert all(a["url"] != "" for a in articles)
 
     def test_feed_failure_is_suppressed(self):
-        with patch("src.news.sources.feedparser.parse", side_effect=Exception("network error")):
+        with patch("src.news.registry.feedparser.parse", side_effect=Exception("network error")):
             # Act + Assert — should not raise
             articles = fetch_rss()
         assert isinstance(articles, list)
@@ -257,13 +260,8 @@ class TestFetchGuardian:
             }
         }
 
-        mock_client = AsyncMock()
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        mock_client.get = AsyncMock(return_value=fake_response)
-
-        with patch("src.news.sources.fetch_public", return_value=fake_response):
-            articles = await fetch_guardian()
+        assert (await fetch_guardian()).failures[0]["code"] == "NO_ZERO_COST_PRODUCTION_PLAN"
+        articles = await fetch_guardian(fixture_fetch=lambda *_: fake_response)
 
         assert len(articles) > 0
         assert articles[0]["source"] == "The Guardian"
@@ -272,13 +270,8 @@ class TestFetchGuardian:
     async def test_api_error_returns_partial_results(self, force_development_env):
         force_development_env.guardian_api_key = "test-key"
 
-        mock_client = AsyncMock()
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-        mock_client.get = AsyncMock(side_effect=Exception("timeout"))
-
-        with patch("src.news.sources.fetch_public", side_effect=RuntimeError("fixture timeout")):
-            articles = await fetch_guardian()
+        articles = await fetch_guardian(fixture_fetch=MagicMock(side_effect=RuntimeError("fixture timeout")))
+        assert articles.failures[0]["code"] == "RuntimeError"
 
         assert isinstance(articles, list)  # No exception raised
 

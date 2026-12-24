@@ -49,7 +49,8 @@ async def main():
         raise SystemExit("A new disposable target name is required")
     if not re.fullmatch(r"[a-z0-9_-]+", options.output_prefix):
         raise SystemExit("Use a simple evidence filename prefix")
-    output = root / "docs/acceptance/evidence"
+    output = root / ".qa"
+    output.mkdir(exist_ok=True)
     full_evidence = output / (options.output_prefix + "-full.json")
     decision_evidence = output / (options.output_prefix + "-decision.json")
     if full_evidence.exists() or decision_evidence.exists():
@@ -66,7 +67,7 @@ async def main():
             if (
                 database != "test_acceptance_expenses"
                 or token != "fixture-acceptance-20260909"
-                or revision != "0020_broker_submission"
+                or revision != "0021_event_monitor"
             ):
                 raise SystemExit("Source identity, marker or revision mismatch")
             assert not await session.scalar(text("SELECT 1 FROM pg_database WHERE datname=:name"), {"name": target})
@@ -116,7 +117,7 @@ async def main():
         try:
             async with async_sessionmaker(restored_engine)() as session:
                 assert await session.scalar(text("SELECT current_database()")) == target
-                assert await session.scalar(text("SELECT version_num FROM alembic_version")) == "0020_broker_submission"
+                assert await session.scalar(text("SELECT version_num FROM alembic_version")) == "0021_event_monitor"
                 retained = await session.get(StrategyDecision, decision_id)
                 assert retained.evidence_hash == evidence_hash == digest(retained.evidence)
                 assert retained.evidence["result"]["status"] == "no_trade"
@@ -146,7 +147,7 @@ async def main():
                 json.dumps(
                     {
                         "status": "PASS",
-                        "revision": "0020_broker_submission",
+                        "revision": "0021_event_monitor",
                         "decision_evidence_hash": evidence_hash,
                         "no_trade_and_original_quote_preserved": True,
                         "cash_flow_hash_and_reconciliation_preserved": True,

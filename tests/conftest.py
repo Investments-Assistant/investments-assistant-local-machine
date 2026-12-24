@@ -27,6 +27,7 @@ def force_development_env(monkeypatch):
     """
     monkeypatch.setenv("ENVIRONMENT", "development")
     mock_cfg = MagicMock()
+    mock_cfg.offline = False
     mock_cfg.environment = "development"
     mock_cfg.is_development = True
     mock_cfg.trading_mode = "recommend"

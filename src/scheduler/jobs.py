@@ -31,6 +31,8 @@ def get_latest_snapshot() -> dict:
 
 async def _refresh_market_data() -> None:
     """Pull latest market overview + major news. Runs every N minutes."""
+    if settings.offline is True:
+        return
     global _latest_snapshot
     logger.info("Scheduled: refreshing market data")
     try:
@@ -73,6 +75,8 @@ async def _run_weekly_report() -> None:
 
 async def _ingest_news() -> None:
     """Fetch and persist articles from all configured sources."""
+    if settings.offline is True:
+        return
     logger.info("Scheduled: news ingestion")
     stats = await run_ingestion(days_back=1, user_id=settings.news_service_user_id or None)
     logger.info("News ingestion outcome: %s", stats)
@@ -80,6 +84,8 @@ async def _ingest_news() -> None:
 
 async def _ingest_newsletter() -> None:
     """Check inbox for new newsletters and ingest them (runs Saturday mornings)."""
+    if settings.offline is True:
+        return
     logger.info("Scheduled: newsletter email ingestion")
     stats = await read_and_ingest_newsletters(since_days=8)
     logger.info("Newsletter ingestion complete: %s", stats)
@@ -223,6 +229,7 @@ def setup_scheduler() -> None:
         coalesce=True,
         misfire_grace_time=30,
     )
+    setup_event_jobs(scheduler)
     scheduler.start()
     logger.info("Scheduler started (%d jobs)", len(scheduler.get_jobs()))
 
@@ -231,3 +238,32 @@ def shutdown_scheduler() -> None:
     if scheduler.running:
         scheduler.shutdown(wait=False)
         logger.info("Scheduler stopped")
+
+
+def setup_event_jobs(target):
+    from src.events.discord import deliver_due
+    from src.events.pipeline import prune, assess_due, publish_due
+    from src.news.collection import poll_due
+    from src.execution.event_ibkr import reconcile_pending
+    from src.execution.event_dispatch import time_exits, dispatch_pending
+
+    for callback, seconds in (
+        (publish_due, 0.25),
+        (assess_due, 0.5),
+        (deliver_due, 0.5),
+        (dispatch_pending, 0.5),
+        (time_exits, 60),
+        (reconcile_pending, 15),
+        (poll_due, 5),
+        (prune, 3600),
+    ):
+        target.add_job(
+            callback,
+            "interval",
+            seconds=seconds,
+            id="event_" + callback.__name__,
+            replace_existing=True,
+            coalesce=True,
+            max_instances=1,
+            misfire_grace_time=5,
+        )

@@ -109,7 +109,7 @@ async def verify_database(url, marker):
                 "DISPOSABLE_MARKER_MISMATCH",
             )
             require_gate(
-                await connection.scalar(text("SELECT version_num FROM alembic_version")) == "0020_broker_submission",
+                await connection.scalar(text("SELECT version_num FROM alembic_version")) == "0021_event_monitor",
                 "DISPOSABLE_SCHEMA_REVISION_MISMATCH",
             )
     finally:

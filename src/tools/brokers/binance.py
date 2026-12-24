@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from src import config as app_config
 from src.security.errors import safe_exception_code
 from src.agent.utils.logger import get_logger
 from src.execution.external import disabled_external_write
@@ -11,6 +12,8 @@ logger = get_logger(__name__)
 
 
 def _config(account: BrokerAccountConfig | None) -> dict:
+    if app_config.settings.offline is True:
+        return {}
     if account is None or not account.id or not account.user_id or account.broker != "binance":
         return {}
     return account.config

@@ -311,6 +311,7 @@ async function setMode(mode) {
     }
     document.getElementById('btn-recommend').classList.toggle('active', mode === 'recommend');
     document.getElementById('btn-auto').classList.toggle('active', mode === 'auto');
+    refreshAuthority();
     statusEl.textContent = mode === 'auto'
       ? '⚡ Auto mode — only bounded, configured trades can execute.'
       : '✋ Recommend mode — agent proposes, you confirm.';
@@ -359,10 +360,13 @@ async function loadSnapshot() {
 // ── Portfolio and simulation dashboards ──────────────────────────────────────
 
 function switchView(view) {
+  const isMonitor = view === 'monitor';
+  document.getElementById('monitor-view').hidden = !isMonitor;
+  if (isMonitor) refreshMonitor(true);
   const isPortfolio = view === 'portfolio';
   const isExpenses = view === 'expenses';
   const isSimulation = view === 'simulation';
-  document.getElementById('chat-view').hidden = isPortfolio || isExpenses || isSimulation;
+  document.getElementById('chat-view').hidden = isPortfolio || isExpenses || isSimulation || isMonitor;
   document.getElementById('portfolio-view').hidden = !isPortfolio;
   document.getElementById('expenses-view').hidden = !isExpenses;
   document.getElementById('simulation-view').hidden = !isSimulation;
@@ -378,7 +382,7 @@ function switchView(view) {
     connectExpenseStream();
   } else if (isSimulation) {
     loadSimulations();
-  } else {
+  } else if (!isMonitor) {
     document.getElementById('user-input')?.focus();
   }
 }
@@ -659,6 +663,7 @@ async function activateKillSwitch() {
     if (resp.status === 401) { window.location.assign('/login'); return; }
     if (!resp.ok) throw new Error('Kill switch could not be persisted.');
     const data = await resp.json();
+    refreshAuthority();
     document.getElementById('mode-status').textContent = `🛑 ${data.message}`;
   } catch (error) {
     appendErrorMessage(error.message);

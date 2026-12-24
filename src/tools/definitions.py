@@ -560,9 +560,8 @@ TOOL_DEFINITIONS = [
         "name": "search_stored_news",
         "description": (
             "Search the persistent news memory for articles matching a query. "
-            "The memory is continuously updated from Reuters, The Guardian, CNBC, "
-            "Financial Times, The Economist, ECB, Portuguese sources (Jornal de Negócios, "
-            "Dinheiro Vivo, ECO), crypto news, and your email newsletters. "
+            "Coverage depends on enabled, reviewed feeds, local imports and your private newsletters. "
+            "Report missing or stale coverage explicitly. "
             "Use this to recall past events, track a story over time, or find coverage "
             "of a specific company, macro theme, or geopolitical event."
         ),
@@ -582,7 +581,7 @@ TOOL_DEFINITIONS = [
                 "sources": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Restrict to these sources, e.g. ['The Guardian', 'Reuters']",
+                    "description": "Restrict to these sources, e.g. ['Federal Reserve', 'Techdirt']",
                 },
                 "sentiment": {
                     "type": "string",

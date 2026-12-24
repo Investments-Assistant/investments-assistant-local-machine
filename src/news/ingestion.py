@@ -45,6 +45,8 @@ async def ingest_articles(
     db_session=None,
     source_policy=None,
     source_identity=None,
+    issuer: str | None = None,
+    official: bool = False,
 ) -> int:
     """Persist *articles* to the DB. Returns the count of newly inserted rows.
 
@@ -79,6 +81,8 @@ async def ingest_articles(
                 "retention": a.get("retention", "operator_review_required"),
                 "source_tags": a.get("tags", []),
                 **({"source_policy": a["source_policy"]} if source_policy is not None else {}),
+                **({"issuer": issuer, "official": official} if issuer else {}),
+                **({"filing": a["filing"]} if official and "filing" in a else {}),
             },
             "title": a["title"],
             "summary": a.get("summary", ""),
@@ -110,6 +114,9 @@ async def ingest_articles(
             await assert_active(session, owner_user_id)
         # Collapse exact repeated URLs within a batch before PostgreSQL upsert.
         rows = list({row["url"]: row for row in rows}.values())
+        # PostgreSQL assigns receipt times in row order. The newest-first queue
+        # should see a recent release before the backfill returned beside it.
+        rows.sort(key=lambda row: row["published_at"].timestamp() if row["published_at"] else float("-inf"))
         insert = pg_insert(NewsArticle).values(rows)
         mutable = (
             "title",
@@ -143,28 +150,42 @@ async def ingest_articles(
             .execution_options(populate_existing=True)
         )
         changed = (await session.execute(statement)).scalars().all()
-        for article in changed:
-            session.add(
-                NewsRevision(
-                    article_id=article.id,
-                    content_hash=article.content_hash,
-                    available_at=article.available_at,
-                    evidence={
-                        key: (value.isoformat() if hasattr(value, "isoformat") else value)
-                        for key in (
-                            "title",
-                            "summary",
-                            "content",
-                            "source",
-                            "url",
-                            "published_at",
-                            "provenance",
-                            "sentiment_label",
-                            "sentiment_score",
-                        )
-                        for value in [getattr(article, key)]
-                    },
-                )
+        from src.events.pipeline import enqueue
+
+        revisions = [
+            NewsRevision(
+                article_id=article.id,
+                content_hash=article.content_hash,
+                available_at=article.available_at,
+                evidence={
+                    key: (value.isoformat() if hasattr(value, "isoformat") else value)
+                    for key in (
+                        "title",
+                        "summary",
+                        "content",
+                        "source",
+                        "url",
+                        "published_at",
+                        "provenance",
+                        "sentiment_label",
+                        "sentiment_score",
+                    )
+                    for value in [getattr(article, key)]
+                },
+            )
+            for article in changed
+        ]
+        for revision in revisions:
+            session.add(revision)
+        await session.flush()
+        for article, revision in zip(changed, revisions, strict=True):
+            await enqueue(
+                session,
+                article,
+                revision,
+                issuer=issuer,
+                official=official,
+                notification_allowed=bool(source_policy and source_policy.allow_notification and not owner_user_id),
             )
         if db_session is None:
             await session.commit()

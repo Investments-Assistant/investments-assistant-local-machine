@@ -1,6 +1,6 @@
 """Isolated browser tier: real routes/PostgreSQL; deterministic inference stub.
 
-Never run against a database without the disposable marker. No scheduler, external
+Never run against a database without the disposable marker. Only local event workers run. No external
 news, broker connection, or real model is started by this test-only entrypoint.
 """
 
@@ -29,6 +29,10 @@ config.settings = config.Settings(
     auth_cookie_secure=False,
     broker_credentials_key=Fernet.generate_key().decode(),
     autonomous_scans_enabled=False,
+    auto_allowed_symbols="",
+    ibkr_enabled=False,
+    event_broker_grants_file="",
+    offline=True,
     reports_dir="/tmp/ia-browser-reports",
     live_trading_enabled=False,
 )
@@ -40,6 +44,20 @@ class DeterministicReadClient:
     async def stream_response(self, messages, system, max_tokens=None, response_schema=None):
         from src.tools.dispatcher import dispatch_tool
 
+        if response_schema and response_schema.get("title") == "Interpretation":
+            import json
+
+            title = json.loads(messages[-1]["content"])["primary"]
+            result = dict(
+                evidence="primary",
+                impact="cash_flow",
+                contrary="temporary",
+                horizon="quarters",
+                outcome="candidate exit" if "cuts guidance" in title else "candidate buy",
+            )
+            yield {"type": "final_answer", "text": json.dumps(result)}
+            yield {"type": "done"}
+            return
         if "NO_TOOL_CALLING" in system:
             yield {
                 "type": "final_answer",
@@ -117,6 +135,9 @@ simulator._download = fixture_history
 
 @asynccontextmanager
 async def lifespan(app):
+    from src.execution.broker_submission import BrokerSubmissionJournal
+
+    await BrokerSubmissionJournal(async_session)._fixture()
     async with engine.connect() as connection:
         name = await connection.scalar(text("SELECT current_database()"))
         token = await connection.scalar(text("SELECT token FROM public.ia_disposable_marker"))
@@ -133,8 +154,15 @@ async def lifespan(app):
                         is_active=True,
                     )
                 )
-    yield
-    await engine.dispose()
+    from src.scheduler.jobs import scheduler, setup_event_jobs
+
+    setup_event_jobs(scheduler)
+    scheduler.start()
+    try:
+        yield
+    finally:
+        scheduler.shutdown(wait=False)
+        await engine.dispose()
 
 
 app = FastAPI(lifespan=lifespan)
