@@ -2,12 +2,14 @@
 
 Branch `goal/local-event-assistant`, base `59ad14d`, Alembic 0020 → 0021. Read the full untracked owner plan before changes. No private database, real account or live activation. Historical handoffs preserved.
 
-- [x] M1 · Baseline 1,438 tests + 24 browser flows. No starting failures. Offline deployment, WAN denial, real GGUF, restart and restore of 44 tables/sequences passed.
-- [x] M2 · Source permissions, due polling, revision queue and quotes. Public Fed and Techdirt reads in `docs/SOURCES.md`.
-- [ ] M3 · Registry and factual alerts built. Verify held-out references and model abstentions.
-- [x] M4 · Scoped alerts, Discord mock and burst timing, 100 events. p95 visibility 1.070 s, attempt 0.770 s, assessment 16.817 s.
-- [ ] M5 · Standing mandate, simulator, IBKR contract and browser proof. Review denial coverage and halt.
-- [ ] M6 · Chronological replay passed. Check operational recovery and shadow evidence.
-- [ ] M7 · Consolidation and evidence index done. Finish full checks, capability review and operator guide.
+- [x] M1 · Baseline 1,438 tests + 24 browser flows. No starting failures. Offline installation, WAN/DNS denial, cached chat, real model, restart and restore of 44 tables/sequences passed.
+- [x] M2 · Source permissions, due polling, revision queue and quotes. Two public reads, 30 revisions, matched offline replay. See `docs/SOURCES.md`.
+- [x] M3 · Original strict score 21/22. Corrected 22/22, all 22 negatives suppressed. Real GGUF checked 22 citations, 21 abstentions. See `.qa/event-quality.json`.
+- [x] M4 · Scoped alerts and Discord mock. 100 visible headlines in 20 bursts, p95 display 1.061 s, attempt 0.801 s, assessment 15.855 s.
+- [x] M5 · Standing mandate, simulator entry and exit, IBKR contract, browser preview, halt, costs and revocation. No actual broker write.
+- [x] M6 · Chronological replay, shadow capture, model contention, 51-event backlog, disk error rollback and recovery. No economic claim.
+- [ ] M7 · Consolidation and evidence index done. Finish full stable checks, reprove packaged replay, compare coverage and publish local operator guide.
 
-Last passing commands `scripts/local_check.sh browser`, `scripts/local_check.sh latency` and staged offline proof. See ignored `.qa/{baseline/.qa/check.log,monitor-3.log,proof-e.log,event-timing.json,event-samples.json,event_replay.json}`. Next review integrated `scripts/local_check.sh` and complete M3. Separate operator evidence for permissioned feeds/entitlements, broker paper, real webhook, final-host 24 h and prospective sample. Live activation stays outside development.
+Last passed `scripts/local_check.sh browser`, `scripts/local_check.sh latency` and focused broker, egress and recovery tests. Logs in ignored `.qa/{baseline/.qa/check.log,monitor-4.log,proof-f.log,event-timing.json,event-samples.json,event_replay.json,queue.log,egress2.log,authority_supplement2.log}`. First full pass invalidated two soak windows by concurrent source changes. Both passed on stable retry. Next inspect `.qa/check2.log` and offline proof. Keep source fixed during soak windows.
+
+Separate operator evidence for permissioned feeds/entitlements, broker paper, real webhook, final-host 24 h and prospective sample. Live activation stays outside development.

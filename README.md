@@ -1,8 +1,10 @@
 # Investment Assistant — Local Machine
 
-This repository is the local-machine deployment of the same private, local-reasoning
-investment assistant architecture as the Raspberry Pi edition. It runs the FastAPI app,
-PostgreSQL, local GGUF inference, encrypted per-user brokerage accounts, and Nginx in Docker.
+Run local investment research, news alerts and simulation with FastAPI, PostgreSQL,
+an in-process GGUF model and Nginx. Start with [the event assistant guide](docs/EVENTS.md)
+for **Alerts**, **Recommend**, **Auto** and the [disconnected deployment](docs/OFFLINE.md).
+The [acceptance record](docs/acceptance/EVENT_VERIFICATION.md) separates local
+evidence from outstanding connected tests. Live trading stays disabled by default.
 
 Only Nginx is published on loopback TCP `8080` and `8443` by default; PostgreSQL
 and the app remain private inside Docker. Access the UI at:
@@ -38,7 +40,7 @@ profile; it does not validate every Docker host, ARM64 execution or GPU inferenc
 Follow the [final-host handoff](docs/acceptance/FINAL_HOST_HANDOFF.md) before deployment.
 On 22 October 2026 the owner deferred this laptop's 24-hour observation, mapped CPU
 temperature checks and clock repair to that final computer. These checks are pending,
-not passed. Research and external Paper gates remain open; the Goal is incomplete.
+not passed. Prospective research and a connected IBKR paper test remain pending.
 
 ## Setup
 
@@ -151,7 +153,8 @@ make local-status
 make local-logs SERVICE=app
 make local-logs SERVICE=nginx
 make local-down
-poetry run ruff check src tests scripts
+scripts/local_check.sh  # lint, disposable PostgreSQL, Chromium, line and branch coverage
+poetry run ruff check --no-fix src tests scripts
 poetry run pytest -q --ignore=tests/integration
 ```
 
