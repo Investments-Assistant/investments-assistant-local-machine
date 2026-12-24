@@ -2,7 +2,7 @@
 
 ## First start
 
-With local authentication enabled, open Monitoring, select **Enable reviewed free sources** and save. This approves the public starter profile below. Choose monitoring and your watchlist separately for personal alerts. Public articles are visible to other users of this installation. Each source is fetched once across accounts by a dedicated service identity with an unusable password and no monitoring preferences. The last active subscriber opting out stops this collection. `OFFLINE=true` suppresses external reads even if someone opted in. Local imports remain available.
+With local authentication enabled, open **Alerts → Monitoring**, select **Enable reviewed free sources** and save. This approves the public starter profile below. Choose monitoring and your watchlist separately for personal alerts. Public articles are visible to other users of this installation. Each source is fetched once across accounts by a dedicated service identity with an unusable password and no monitoring preferences. The last active subscriber opting out stops this collection. `OFFLINE=true` suppresses external reads even if someone opted in. Local imports remain available.
 
 The status panel and authenticated `GET /api/monitor` show the current receipt, next poll, gap flag, failure code and UTC-day request count for each starter source. A validation time means successful contact, including HTTP 304. Publication time is separate. An empty feed, missing overlap with the previous response or an item cap can hide an event. Inspect `gap` before relying on coverage. A new revision, its event work and the source checkpoint commit in one transaction. Host budgets are charged before the request even if the worker crashes.
 
