@@ -1,15 +1,13 @@
 # Local event assistant · resumable checklist
 
-Base `59ad14d`, Alembic `0020_broker_submission`. Branch `goal/local-event-assistant`. Read the full untracked owner plan `Investment_Assistant_Goal.md` before changes. No private database, real-money activation, account reads or orders. Preserve the earlier historical handoffs.
+Branch `goal/local-event-assistant`, base `59ad14d`, Alembic 0020 → 0021. Read the full untracked owner plan before changes. No private database, real account or live activation. Historical handoffs preserved.
 
-- [ ] M1 · Baseline, disposable checks, offline gates, staged isolation, restart and model
-- [ ] M2 · Source rights, due polling, revision queue and quotes
-- [ ] M3 · Registry, factual alerts, local assessment, quality and evidence
-- [ ] M4 · Subscription, Discord outbox and 100-event timing
-- [ ] M5 · Standing mandate, simulator, IBKR, fencing and browser proof
-- [ ] M6 · Chronological replay, shadow results and operational recovery
-- [ ] M7 · Consolidation, evidence index, capability copy, final tests and runbook
+- [x] M1 · Baseline 1,438 tests + 24 browser flows. No starting failures. Offline deployment, WAN denial, real GGUF, restart and restore of 44 tables/sequences passed.
+- [x] M2 · Source permissions, due polling, revision queue and quotes. Public Fed and Techdirt reads in `docs/SOURCES.md`.
+- [ ] M3 · Registry and factual alerts built. Verify held-out references and model abstentions.
+- [x] M4 · Scoped alerts, Discord mock and burst timing, 100 events. p95 visibility 1.070 s, attempt 0.770 s, assessment 16.817 s.
+- [ ] M5 · Standing mandate, simulator, IBKR contract and browser proof. Review denial coverage and halt.
+- [ ] M6 · Chronological replay passed. Check operational recovery and shadow evidence.
+- [ ] M7 · Consolidation and evidence index done. Finish full checks, capability review and operator guide.
 
-Working on M1–5. Last pass `poetry run ruff check --no-fix src/news src/execution` and 61 requested unit cases. Focused integration and full baseline in isolated git archive under `.qa/baseline/.qa/`. No starting failures yet. Browser plugin not available. Playwright flow under test goes from local login to monitoring setup, alert, Recommend, Auto simulator entry/exit and revocation. Held-out material labels frozen before implementation, with copy, headline and quote scenarios exercised separately. Next run the complete local check on the baseline and connect the event pipeline to the existing lease, alert and inference paths.
-
-Operator evidence tracked separately for approved connected paper, real webhook, final-host 24 h, API entitlements and forward sample. Live activation remains outside this goal.
+Last passing commands `scripts/local_check.sh browser`, `scripts/local_check.sh latency` and staged offline proof. See ignored `.qa/{baseline/.qa/check.log,monitor-3.log,proof-e.log,event-timing.json,event-samples.json,event_replay.json}`. Next review integrated `scripts/local_check.sh` and complete M3. Separate operator evidence for permissioned feeds/entitlements, broker paper, real webhook, final-host 24 h and prospective sample. Live activation stays outside development.
