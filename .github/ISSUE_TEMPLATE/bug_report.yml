@@ -1,0 +1,34 @@
+name: Bug report
+description: Report behavior that does not work as expected.
+title: "bug: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior and its impact.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and version
+      description: Include the app version or commit, operating system, browser, and deployment details when relevant.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs, screenshots, and additional context
+      description: Remove credentials, account details, personal information, and other sensitive data before posting.

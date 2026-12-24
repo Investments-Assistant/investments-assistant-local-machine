@@ -1,0 +1,21 @@
+name: Question or support
+description: Ask a question about setup, operation, or contribution.
+title: "question: "
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: Describe what you are trying to do and where you are stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: attempted
+    attributes:
+      label: What have you tried?
+      description: Include relevant documentation and any troubleshooting already attempted.
+  - type: textarea
+    id: context
+    attributes:
+      label: Environment and additional context
+      description: Remove credentials, account details, personal information, and other sensitive data before posting.

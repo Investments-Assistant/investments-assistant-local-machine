@@ -1,0 +1,22 @@
+name: Maintenance or technical task
+description: Track refactoring, dependency updates, testing, infrastructure, or other maintenance.
+title: "chore: "
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: Task and motivation
+      description: Describe the work and why it is needed.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Describe the expected outcome and how to verify it.
+    validations:
+      required: true
+  - type: textarea
+    id: considerations
+    attributes:
+      label: Dependencies, risks, and additional context

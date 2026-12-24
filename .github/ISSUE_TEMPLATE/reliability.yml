@@ -1,0 +1,23 @@
+name: Performance or reliability
+description: Report a performance regression, resource issue, or reliability concern.
+title: "perf: "
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Observed behavior and impact
+      description: Include measurements and the expected behavior where possible.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction and workload
+      description: Explain the workload, steps, and frequency, including a baseline for comparison if available.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and evidence
+      description: Include the version, relevant hardware and configuration, and sanitized logs or metrics. Do not post secrets or personal data.
