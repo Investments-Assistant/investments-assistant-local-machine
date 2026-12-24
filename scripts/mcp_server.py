@@ -1,25 +1,16 @@
 #!/usr/bin/env python3
-"""
-Investment Assistant MCP Server
-
-Exposes all 23 investment-assistant tools to Claude Desktop / Claude Code
-via the Model Context Protocol (stdio transport).
-
-Run on your laptop (not the Pi) — it forwards tool calls to the Pi over VPN:
-
-    python scripts/mcp_server.py --base-url https://10.8.0.1
-
-Configure in Claude Desktop's config (see config/mcp/setup.md).
-"""
+"""Optional stdio bridge to the authenticated local tools endpoint. See config/mcp/setup.md."""
 
 from __future__ import annotations
 
 import os
+import ssl
 import sys
 import json
 import asyncio
 from pathlib import Path
 import argparse
+import ipaddress
 
 import httpx
 
@@ -47,11 +38,35 @@ def _to_mcp_tools(definitions: list[dict]) -> list:
 
 
 async def _call_tool(base_url: str, tool_name: str, arguments: dict, verify_ssl: bool, auth_token: str) -> str:
-    """POST to the Pi's /api/tools/invoke and return the raw result string."""
-    async with httpx.AsyncClient(verify=verify_ssl, timeout=60.0) as client:
+    """Never forward the bearer token through proxies, redirects or an unverified origin."""
+    from src import config
+
+    url = httpx.URL(base_url)
+    try:
+        address = ipaddress.ip_address(url.host)
+    except ValueError:
+        raise ValueError("Use a loopback or private network IP literal") from None
+    local = address.is_loopback
+    private = any(
+        address in ipaddress.ip_network(cidr) for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")
+    )
+    if not local and (config.settings.offline or not private):
+        raise ValueError("MCP destination unavailable")
+    if (
+        url.scheme != "https"
+        or not verify_ssl
+        or not auth_token
+        or url.userinfo
+        or url.path != "/"
+        or url.query
+        or url.fragment
+    ):
+        raise ValueError("Use a verified HTTPS origin and configured token")
+    context = ssl.create_default_context(cafile=os.environ.get("MCP_CA_FILE") or None)
+    async with httpx.AsyncClient(verify=context, timeout=60.0, trust_env=False, follow_redirects=False) as client:
         headers = {"Authorization": f"Bearer {auth_token}"} if auth_token else {}
         response = await client.post(
-            f"{base_url}/api/tools/invoke",
+            url.copy_with(path="/api/tools/invoke"),
             json={"tool_name": tool_name, "tool_input": arguments},
             headers=headers,
         )
@@ -105,29 +120,24 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Investment Assistant MCP Server")
     parser.add_argument(
         "--base-url",
-        default="https://10.8.0.1",
-        help="Base URL of the investment assistant (default: https://10.8.0.1)",
+        default="https://127.0.0.1:8443",
+        help="Verified local HTTPS origin",
     )
     parser.add_argument(
         "--no-verify-ssl",
         action="store_true",
-        help="Disable SSL certificate verification (needed for self-signed certs)",
+        help="Unsupported. Use MCP_CA_FILE to trust the local certificate",
     )
     parser.add_argument(
         "--auth-token",
         default=os.environ.get("MCP_AUTH_TOKEN", ""),
-        help="Bearer token configured as MCP_AUTH_TOKEN on the Pi",
+        help="Bearer token configured as MCP_AUTH_TOKEN on the local server",
     )
     args = parser.parse_args()
 
     verify_ssl = not args.no_verify_ssl
     if not verify_ssl:
-        import warnings
-
-        import urllib3
-
-        warnings.filterwarnings("ignore", category=urllib3.exceptions.InsecureRequestWarning)
-
+        parser.error("Use MCP_CA_FILE to trust the server certificate")
     if not args.auth_token:
         parser.error("--auth-token or MCP_AUTH_TOKEN is required")
     asyncio.run(main(args.base_url, verify_ssl, args.auth_token))
