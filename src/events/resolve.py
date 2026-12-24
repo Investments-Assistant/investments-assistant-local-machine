@@ -137,5 +137,5 @@ def identities(result, evidence, received):
         return group, origin, digest([group, result["verification"], origin, normalized])
     basis = provenance.get("syndication", {})
     origin = basis.get("group_id") if basis.get("method") == "normalized_exact_text_v1" else digest(normalized)
-    material = digest([group, result["verification"], normalized])
+    material = digest([group, result["verification"], origin])
     return group, origin, material

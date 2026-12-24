@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from pydantic import Field, BaseModel, ConfigDict
 
 from src.execution.event_strategy import direction
+from src.agent.clients.news_analysis import instruction_quote
 
 
 class Interpretation(BaseModel):
@@ -102,7 +103,8 @@ async def assess(*, evidence, finding, quote, exposure, conflicting, now, model=
     missing = []
     if not evidence.get("published_at"):
         missing.append("publication time")
-    if not (evidence.get("summary") or evidence.get("content")):
+    excerpt = (evidence.get("summary") or evidence.get("content") or "")[:600]
+    if not excerpt:
         missing.append("full account")
     if not verified:
         missing.append("official confirmation")
@@ -115,7 +117,9 @@ async def assess(*, evidence, finding, quote, exposure, conflicting, now, model=
         evidence="primary", impact="unclear", contrary="unverified", horizon="unknown", outcome="abstain"
     )
     elapsed = (now - finding.received_at).total_seconds()
-    if elapsed < 0 or elapsed >= 50:
+    if instruction_quote(excerpt):
+        reason = "UNTRUSTED_SOURCE_INSTRUCTION"
+    elif elapsed < 0 or elapsed >= 50:
         reason = "QUEUE_DEADLINE_OR_CLOCK"
     else:
         try:
@@ -128,6 +132,7 @@ async def assess(*, evidence, finding, quote, exposure, conflicting, now, model=
                         conflicting=[x["title"][:180] for x in conflicting],
                         price=price,
                         exposure=exposure,
+                        **({"excerpt": excerpt} if excerpt else {}),
                     )
                 )
                 choice = Interpretation.model_validate(candidate)

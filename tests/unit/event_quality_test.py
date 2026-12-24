@@ -62,3 +62,18 @@ def test_accessions_amendments_and_ambiguous_names():
     assert record("a")[0] == record("b")[0]
     assert record("a")[1] != record("b")[1] and record("a")[2] != record("b")[2]
     assert record("a")[0] != record("a", "2026-12-02")[0]
+
+
+def test_syndicated_long_body_is_one_origin_even_when_headline_changes():
+    from src.news.syndication import fingerprint
+
+    now = datetime(2026, 12, 24, tzinfo=UTC)
+    text = "The board released its quarterly guidance and investors will receive more details at the annual meeting."
+    basis = fingerprint({"summary": text})
+    assert basis["method"] == "normalized_exact_text_v1"
+
+    def identity(title):
+        return identities(classify(title), {"title": title, "provenance": {"syndication": basis}}, now)
+
+    assert identity("NVIDIA raises guidance") == identity("NVIDIA raises quarterly guidance")
+    assert identity("NVIDIA raises guidance")[2] != identity("Correction to NVIDIA earnings")[2]

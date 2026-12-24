@@ -15,6 +15,7 @@ from src.events.models import Finding, EventWork
 from src.events.resolve import classify, identities
 from src.news.retention import policy_eligible
 from src.execution.models import SimulatorAccount, SimulatorPosition, SimulatorInstrument
+from src.execution.policy import digest
 from src.events.assessment import assess, interpret
 from src.operations.alerts import emit
 from src.operations.models import OperationalAlert
@@ -152,7 +153,7 @@ async def publish_due(*, sessions=async_session):
         for work, evidence in batch:
             work.state = "review"
             policy = evidence.get("provenance", {}).get("source_policy", {}).get("policy", {})
-            if policy and policy.get("unattended") is not True:
+            if not work.manual and (policy.get("unattended") is not True or policy.get("zero_cost") is not True):
                 work.state = "permission"
                 continue
             if not evidence.get("title") or not evidence.get("source"):
@@ -169,6 +170,10 @@ async def publish_due(*, sessions=async_session):
             if not result:
                 continue
             work.event_id, work.origin, material = identities(result, evidence, work.received_at)
+            # A private rehearsal cannot suppress or contradict a later public release.
+            if work.manual:
+                work.event_id = digest(["practice", work.owner, work.event_id])
+                material = digest(["practice", work.owner, material])
             work.verification = result["verification"]
             work.state = "classified"
             for user in users:

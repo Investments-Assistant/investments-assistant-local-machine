@@ -185,3 +185,50 @@ async def test_monitoring_is_rechecked_after_inference_and_expired_text_disappea
     async with sessions.begin() as session:
         assert not await session.scalar(select(OperationalAlert).where(OperationalAlert.user_id == a))
         assert not await session.scalar(select(Finding).where(Finding.user_id == a))
+
+
+async def test_private_rehearsal_never_masks_public_release_or_egresses(db_session):
+    from src.news.policy import SourcePolicy
+    from src.news.ingestion import ingest_articles
+    from tests.news_policy_fixture import news_policy_fixture
+
+    factory = async_sessionmaker(db_session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint")
+    async with factory.begin() as session:
+        owner = User(
+            username="scope-" + uuid.uuid4().hex,
+            password_hash="invalid",
+            preferences={"monitoring_enabled": True, "event_discovery": True},
+        )
+        session.add(owner)
+        await session.flush()
+        title = "NVIDIA raises quarterly guidance"
+        await import_record(session, owner.id, record(title, official=True))
+    await publish_due(sessions=factory)
+    async with factory.begin() as session:
+        now = await session.scalar(select(func.clock_timestamp()))
+        url = "https://fixture.invalid/" + uuid.uuid4().hex
+        for approved in (False, True):
+            await ingest_articles(
+                [dict(title=title, source="Issuer", url=url + str(approved), published_at=now)],
+                db_session=session,
+                issuer="NVIDIA",
+                official=True,
+                source_identity="rss:fixture",
+                source_policy=SourcePolicy.model_validate(news_policy_fixture(allow_notification=True))
+                if approved
+                else None,
+            )
+    await publish_due(sessions=factory)
+    async with factory() as session:
+        alerts = await feed(session, owner.id)
+        assert len(alerts) == 2 and len({row["event_id"] for row in alerts}) == 2
+        assert {row["manual"] for row in alerts} == {False, True}
+        for row in alerts:
+            work = await session.get(EventWork, row["revision_id"])
+            assert work.notify != row["manual"]
+        blocked = await session.scalar(
+            select(EventWork)
+            .join(NewsArticle, NewsArticle.id == EventWork.article_id)
+            .where(NewsArticle.url == url + "False")
+        )
+        assert blocked.state == "permission"
