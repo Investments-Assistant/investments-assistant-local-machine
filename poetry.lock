@@ -1370,14 +1370,14 @@ files = [
 
 [[package]]
 name = "exchange-calendars"
-version = "4.13.2"
+version = "4.13.4"
 description = "Calendars for securities exchanges"
 optional = false
 python-versions = "<4,>=3.10"
 groups = ["main"]
 files = [
-    {file = "exchange_calendars-4.13.2-py3-none-any.whl", hash = "sha256:fc5a2ad0d61b5c3a6539a3061cd4cbb55c59f4a903455cec7926e4b798919996"},
-    {file = "exchange_calendars-4.13.2.tar.gz", hash = "sha256:a9459425dd64142cd54fbc639847403c7e0c33d60fbc326c94fc1d6bd127f002"},
+    {file = "exchange_calendars-4.13.4-py3-none-any.whl", hash = "sha256:81527406b14087b12d0b72b4ffed2c2a523e549aadee1f69ee9c41cefd8c1bbd"},
+    {file = "exchange_calendars-4.13.4.tar.gz", hash = "sha256:bab833c4f9c4fc8c31506d32741c2855be6413ea639d6a65bb3308b84bc4fd10"},
 ]
 
 [package.dependencies]
@@ -1385,6 +1385,7 @@ korean_lunar_calendar = ">=0.3.1"
 numpy = ">=1.26.4"
 pandas = ">=1.5.0"
 pyluach = ">=2.3.0"
+python-dateutil = ">=2.9.0"
 toolz = ">=1.0.0"
 tzdata = ">=2025.2"
 
@@ -5780,4 +5781,4 @@ mcp = ["mcp"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15,!=3.14.1"
-content-hash = "358546bd49a13fab413a9647350774229d24382262bca7a1f124fbb8b4c9985b"
+content-hash = "254efc02c884eac7d9b52a65ffa5f144495e6cb56e61d7ac4d1dad8a147f3459"
