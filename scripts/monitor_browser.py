@@ -1,9 +1,17 @@
 """Shared browser acceptance steps for fresh synthetic, disposable users only."""
 
 import json
+from pathlib import Path
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect
+
+
+def fill_limits(page):
+    page.locator("#authority-symbols").fill("NVDA")
+    for field, value in dict(capital=1000, max_order=250, max_position=500, daily_loss=100, drawdown=150).items():
+        page.locator("#limit-" + field).fill(str(value))
 
 
 def configure(page):
@@ -17,9 +25,7 @@ def configure(page):
     expect(page.locator("#monitor-health")).to_contain_text("Monitoring on")
     page.locator("#authority-setup summary").click()
     expect(page.locator("#authority-environment")).to_have_value("simulator")
-    page.locator("#authority-symbols").fill("NVDA")
-    for field, value in dict(capital=1000, max_order=250, max_position=500, daily_loss=100, drawdown=150).items():
-        page.locator("#limit-" + field).fill(str(value))
+    fill_limits(page)
     page.locator("#authority-approved").check()
     assert page.locator("#authority-form").evaluate("form => form.checkValidity()")
     page.locator("#authority-approve").click()
@@ -77,7 +83,108 @@ def offline_flow(page, base, restarted):
     return dict(orders=len(result["orders"]), cash=result["cash"], positions=result["positions"], stale=True)
 
 
+def verify_forward_review(browser):
+    """Render the real form in an isolated browser. Every HTTP request ends at a local fixture."""
+    from src.execution.policy import digest
+
+    static = Path(__file__).resolve().parents[1] / "src/web/static"
+    forward = dict(
+        status="observed",
+        version="guidance-v1",
+        sessions=61,
+        net_return="-0.4",
+        costs="1",
+        drawdown="15",
+        evidence_sha256="a" * 64,
+    )
+    receipt = dict(state="delivered", message_id="fixture-734", acknowledged_at="2026-03-16T13:55:00Z")
+    submissions = []
+
+    def fixture(route):
+        path = urlsplit(route.request.url).path
+        if path == "/":
+            route.fulfill(path=static / "index.html")
+        elif path == "/static/monitor.js":
+            route.fulfill(path=static / "monitor.js")
+        elif path == "/static/app.js":
+            route.fulfill(
+                content_type="application/javascript",
+                body="const csrfToken=()=>null, brokerAccounts=[{broker:'ibkr',id:'fixture',display_name:'Fixture'}]",
+            )
+        elif path in ("/api/authority", "/api/authority/approve"):
+            if path.endswith("/approve"):
+                submissions.append(route.request.post_data_json)
+            route.fulfill(json=dict(positions={}, orders=[], forward=forward, forward_hash=digest(forward)))
+        elif path == "/api/monitor":
+            route.fulfill(
+                json=dict(
+                    offline=True,
+                    symbols=[],
+                    registry=[],
+                    collection=dict(sources=[]),
+                    model={},
+                    discord=dict(test_receipt=receipt),
+                )
+            )
+        else:
+            route.fulfill(status=204)
+
+    context = browser.new_context(service_workers="block")
+    try:
+        context.route("**/*", fixture)
+        page = context.new_page()
+        page.goto("http://127.0.0.1/")
+        page.locator("#monitor-view").evaluate("panel => panel.hidden = false")
+        page.locator("#authority-setup summary").click()
+        page.locator("#authority-environment").select_option("live")
+        page.locator("#authority-account").select_option("fixture")
+        fill_limits(page)
+        report = page.locator("#authority-forward")
+        expect(report).to_contain_text("return -0.4% · costs 1 USD · drawdown 15 USD")
+        expect(report).to_contain_text(forward["evidence_sha256"])
+        accept, approve = page.locator("#authority-accept"), page.locator("#authority-approved")
+        accept.check()
+        approve.check()
+        page.evaluate("refreshAuthority()")
+        expect(accept).to_be_checked()
+        expect(approve).to_be_checked()
+        # Even identical numbers with a different source record need fresh acceptance.
+        old_hash = digest(forward)
+        forward["evidence_sha256"] = "b" * 64
+        page.evaluate("refreshAuthority()")
+        expect(report).to_contain_text(forward["evidence_sha256"])
+        expect(accept).not_to_be_checked()
+        expect(approve).not_to_be_checked()
+        accept.check()
+        approve.check()
+        page.locator("#limit-max_order").fill("200")
+        expect(accept).not_to_be_checked()
+        expect(approve).not_to_be_checked()
+        page.locator("#authority-approve").click()
+        assert not submissions
+        accept.check()
+        approve.check()
+        page.locator("#authority-approve").click()
+        expect(page.locator("#monitor-feedback")).to_have_text("Mandate approved.")
+        assert len(submissions) == 1
+        body = submissions[0]
+        assert body["account_id"] == "fixture" and body["accept_forward"] and body["max_order"] == "200"
+        assert body["forward_hash"] == digest(forward) != old_hash
+        page.evaluate("refreshMonitor()")
+        status = page.locator("#discord-status")
+        expect(status).to_contain_text("Latest test · delivered · Receipt fixture-734")
+        expect(status).to_contain_text(
+            page.evaluate("stamp => new Date(stamp).toLocaleString()", receipt["acknowledged_at"])
+        )
+        receipt = None
+        page.evaluate("refreshMonitor()")
+        expect(status).not_to_contain_text("Latest test")
+    finally:
+        context.close()
+
+
 def verify_monitor(page, context, other, base, screenshots):
+    verify_forward_review(context.browser)
     page.locator("#chat-retention-controls").evaluate("e => e.open = false")
     configure(page)
     card = upload(page, "NVIDIA raises guidance for Q1")

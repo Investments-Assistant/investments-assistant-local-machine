@@ -111,8 +111,20 @@
     Object.assign(input, {name, type:'number', id:'limit-' + name, step:typeof initial === 'number' ? '1' : '0.0001',
       min:['max_spread_bps','fee_ceiling'].includes(name) ? '0' : typeof initial === 'number' ? '1' : '0.0001', required:true, value:initial ?? ''});
   }
+  let acceptedForward = null;
+  function resetConsent() {
+    acceptedForward = null;
+    el('authority-accept').checked = el('authority-approved').checked = false;
+  }
+  function clearForward() {
+    resetConsent();
+    lastAuth = null;
+    el('authority-accept').disabled = true;
+    text('authority-forward', 'Forward evidence unavailable');
+  }
   function displayAuthority(a) {
     ++authorityRequest;
+    if (el('authority-environment').value === 'live' && auth?.forward_hash !== a.forward_hash) resetConsent();
     auth = a;
     const key = JSON.stringify(a);
     if (key === lastAuth) return;
@@ -150,8 +162,12 @@
       text('authority-confirm', ['Confirm', p.side, p.quantity, p.symbol, '@ $' + p.limit, 'fee $' + p.fee, 'until', time(p.expires_at)].join(' '));
     }
     const f = a.forward;
-    text('authority-forward', ['Forward evidence ' + f.status, f.sessions + ' sessions', 'return ' + (f.net_return ?? 'unknown'),
-      'costs ' + (f.costs ?? 'unknown'), 'drawdown ' + (f.drawdown ?? 'unknown')].join(' · '));
+    el('authority-accept').disabled = !el('authority-account').value || !a.forward_hash || !f.sessions;
+    text('authority-forward', ['Forward evidence ' + f.status, f.version, f.sessions + ' sessions',
+      'return ' + (f.net_return == null ? 'unknown' : f.net_return + '%'),
+      'costs ' + (f.costs == null ? 'unknown' : f.costs + ' USD'),
+      'drawdown ' + (f.drawdown == null ? 'unknown' : f.drawdown + ' USD'),
+      f.evidence_sha256 && 'Evidence SHA-256 ' + f.evidence_sha256].filter(Boolean).join(' · '));
   }
   window.refreshAuthority = async () => {
     const request = ++authorityRequest;
@@ -161,7 +177,7 @@
       if (request === authorityRequest && id === el('authority-account').value) displayAuthority(a);
     } catch (error) {
       if (request !== authorityRequest) return;
-      lastAuth = null;
+      clearForward();
       auth = null;
       text('monitor-shortcut', 'Authority status unavailable');
       text('authority-effective', error.message);
@@ -177,29 +193,44 @@
     for (const account of brokerAccounts.filter(a => a.broker === 'ibkr')) select.add(new Option(account.display_name, account.id));
     el('authority-accept-label').hidden = env !== 'live';
     el('authority-accept').required = env === 'live';
-    el('authority-accept').checked = el('authority-approved').checked = false;
+    clearForward();
     refreshAuthority();
   }
   el('authority-environment').onchange = selectEnvironment;
   el('authority-account').onchange = () => {
-    el('authority-accept').checked = el('authority-approved').checked = false;
+    clearForward();
     refreshAuthority();
   };
-  action('authority-form', async () => {
+  function mandateTerms() {
     const environment = el('authority-environment').value;
-    const values = {environment, approved:el('authority-approved').checked, symbols:symbols('authority-symbols')};
+    const values = {environment, symbols:symbols('authority-symbols')};
     for (const [name, , initial] of limits) {
       const value = el('limit-' + name).value;
       values[name] = typeof initial === 'number' ? Number(value) : value;
     }
     if (environment !== 'simulator') values.account_id = el('authority-account').value;
-    if (environment === 'live') {
-      values.accept_forward = el('authority-accept').checked;
-      values.forward_hash = auth?.forward_hash;
+    return values;
+  }
+  el('authority-symbols').oninput = resetConsent;
+  el('authority-limits').oninput = resetConsent;
+  el('authority-accept').onchange = event => {
+    acceptedForward = event.target.checked ? {hash:auth?.forward_hash, terms:JSON.stringify(mandateTerms())} : null;
+  };
+  action('authority-form', async () => {
+    const values = mandateTerms();
+    if (values.environment === 'live') {
+      if (!el('authority-accept').checked || el('authority-accept').disabled || !acceptedForward?.hash ||
+          acceptedForward.hash !== auth?.forward_hash || acceptedForward.terms !== JSON.stringify(values)) {
+        resetConsent();
+        throw new Error('Review the current forward results and limits before approving.');
+      }
+      values.accept_forward = true;
+      values.forward_hash = acceptedForward.hash;
     }
+    values.approved = el('authority-approved').checked;
     displayAuthority(await api('authority/approve', values));
     el('authority-setup').open = false;
-    el('authority-approved').checked = el('authority-accept').checked = false;
+    resetConsent();
     feedback('Mandate approved.');
   }, 'submit');
   action('authority-revoke', async () => {
@@ -240,8 +271,11 @@
           s.stale ? 'Stale' : 'Recent', s.last_published && 'Latest publication ' + time(s.last_published),
           s.next_due && 'Next poll ' + time(s.next_due), s.gap || ''].filter(Boolean).join(' · '));
       }
+      const test = d.test_receipt;
       text('discord-status', [d.state, d.attempts_today + '/' + d.daily_limit + ' attempts', d.pending + ' pending',d.uncertain + ' uncertain',d.message_id && 'Receipt ' + d.message_id,
-        d.acknowledged_at && time(d.acknowledged_at)].filter(Boolean).join(' · '));
+        d.acknowledged_at && time(d.acknowledged_at), test && 'Latest test', test?.state,
+        test?.message_id && 'Receipt ' + test.message_id, test?.acknowledged_at && time(test.acknowledged_at)
+      ].filter(Boolean).join(' · '));
       el('discord-test').disabled = offline || !d.enabled;
       el('authority-environment').options[1].disabled = !data.broker_writes;
       el('authority-environment').options[2].disabled = !data.broker_writes || !data.live;
