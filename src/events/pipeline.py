@@ -157,7 +157,11 @@ async def publish_due(*, sessions=async_session):
                 continue
             if not evidence.get("title") or not evidence.get("source"):
                 continue
-            published = datetime.fromisoformat(evidence["published_at"]) if evidence.get("published_at") else None
+            try:
+                published = datetime.fromisoformat(evidence["published_at"]) if evidence.get("published_at") else None
+            except (TypeError, ValueError):
+                work.state = "invalid_time"
+                continue
             if published and (published.tzinfo is None or published > work.received_at):
                 work.state = "invalid_time"
                 continue
@@ -172,7 +176,8 @@ async def publish_due(*, sessions=async_session):
                     continue
                 prefs = user.preferences
                 symbol = result["symbol"]
-                if not (prefs.get("event_discovery") is True or symbol in (prefs.get("event_watchlist") or [])):
+                watchlist = prefs.get("event_watchlist")
+                if not (prefs.get("event_discovery") is True or isinstance(watchlist, list) and symbol in watchlist):
                     exposure = await _exposure(session, user.id, symbol)
                     if not any(float(x) > 0 for x in exposure.values()):
                         continue

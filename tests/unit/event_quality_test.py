@@ -40,3 +40,25 @@ def test_scoped_name_and_syndication():
     groups = [identities(result, dict(title=title, source=f"wire{i}"), now) for i in range(5)]
     assert len(set(groups)) == 1
     assert identities(classify(title, official=True, issuer="NVIDIA"), dict(title=title), now)[2] != groups[0][2]
+
+
+def test_accessions_amendments_and_ambiguous_names():
+    now = datetime(2026, 12, 4, tzinfo=UTC)
+    assert classify("META announces earnings") is None
+    assert classify("Military intel chief resigns as CEO") is None
+    assert classify("NASDAQ: META announces earnings")["symbol"] == "META"
+    assert classify("NVIDIA expects to raise guidance", official=True, issuer="NVIDIA")["verification"] == "reported"
+    title = "NVIDIA filed Form 8-K, Item 2.02 (results of operations)"
+    result = classify(title, issuer="NVIDIA", official=True)
+    assert (result["kind"], result["verification"]) == ("earnings", "filing")
+    assert classify(title.replace("8-K", "8-K/A"), issuer="NVIDIA", official=True)["verification"] == "correction"
+
+    def record(number, date="2026-12-01"):
+        return identities(
+            result, dict(title=title, provenance={"filing": dict(accession=number, report_date=date)}), now
+        )
+
+    assert record("a") == record("a")
+    assert record("a")[0] == record("b")[0]
+    assert record("a")[1] != record("b")[1] and record("a")[2] != record("b")[2]
+    assert record("a")[0] != record("a", "2026-12-02")[0]

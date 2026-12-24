@@ -39,9 +39,9 @@ def matches(text):
     found = set()
     for cik, item in REGISTRY.items():
         names = (item.issuer, *item.aliases)
-        if re.search(rf"\b{item.symbol}\b", text) or any(
-            re.search(rf"\b{re.escape(name)}\b", text, re.I) for name in names
-        ):
+        # A standalone META is also an ordinary word in headings.
+        ticker = r"(?:\$|NASDAQ:\s*)META\b" if item.symbol == "META" else rf"\b{item.symbol}\b"
+        if re.search(ticker, text) or any(re.search(rf"\b{re.escape(name)}\b", text, re.I) for name in names):
             found.add(cik)
     return found
 
@@ -49,7 +49,7 @@ def matches(text):
 def resolve(title, issuer=None, published=None):
     if instruction_quote(title) or re.search(
         r"\b(competitor|rival|supplier|client|partner|competes|versus|vs|logistics|preview|rumor roundup)\b"
-        r"|\b(ahead of|how to|why (?:i|you)|what to expect)\b",
+        r"|\b(ahead of|how to|why (?:i|you)|what to expect|intel agency|intel chief|military intel)\b",
         title,
         re.I,
     ):
@@ -57,6 +57,8 @@ def resolve(title, issuer=None, published=None):
     bound = matches(issuer) if issuer else set()
     if issuer in REGISTRY:
         bound = {issuer}
+    elif issuer == "META":
+        bound = {"0001326801"}
     found = matches(title)
     if issuer and len(bound) != 1:
         return None
@@ -81,12 +83,14 @@ def classify(title, *, official=False, issuer=None, published=None):
         )
     ):
         kind = "leadership"
-    elif re.search(
-        r"\b(earnings|financial results|(?:revenue|quarterly|annual|full.year) outlook|guidance)\b", text
-    ) and re.search(
-        r"\b(rais\w*|report\w*|announc\w*|cut\w*|withdraw\w*|lower\w*|miss\w*|beat\w*|correct\w*|"
-        r"misstat\w*|updat\w*|restat\w*|revis\w*|den\w*|post\w*)\b",
-        text,
+    elif (
+        re.search(r"item (?:2\.02|4\.02)\b", text)
+        or re.search(r"\b(earnings|financial results|(?:revenue|quarterly|annual|full.year) outlook|guidance)\b", text)
+        and re.search(
+            r"\b(rais\w*|report\w*|announc\w*|cut\w*|withdraw\w*|lower\w*|miss\w*|beat\w*|correct\w*|"
+            r"misstat\w*|updat\w*|restat\w*|revis\w*|den\w*|post\w*)\b",
+            text,
+        )
     ):
         kind = "earnings"
     elif re.search(r"\b(regulat\w*|antitrust|sec|ftc|fda|commission|court)\b", text) and re.search(
@@ -103,9 +107,9 @@ def classify(title, *, official=False, issuer=None, published=None):
         ("allegation", r"\b(alleg\w*|accus\w*|claims?|whistleblower)\b"),
         (
             "reported",
-            r"\b(may|could|might|would|rumou?r\w*|reportedly|talks?|sources?|consider\w*|discuss\w*|plans?|expected|if)\b|\?",
+            r"\b(may|could|might|would|rumou?r\w*|reportedly|talks?|sources?|consider\w*|discuss\w*|plans?|expects?|expected|if)\b|\?",
         ),
-        ("filing", r"item 5\.02"),
+        ("filing", r"item (?:2\.02|4\.02|5\.02)\b"),
     ):
         if re.search(pattern, text):
             status = label
@@ -119,9 +123,19 @@ def classify(title, *, official=False, issuer=None, published=None):
 def identities(result, evidence, received):
     # A new status is a material revision, even if a wire keeps the original title.
     normalized = " ".join(evidence["title"].casefold().split())
-    effective = evidence.get("effective_date") or (evidence.get("published_at") or received.isoformat())[:10]
+    provenance = evidence.get("provenance", {})
+    filing = provenance.get("filing", {})
+    effective = (
+        filing.get("report_date")
+        or evidence.get("effective_date")
+        or (evidence.get("published_at") or received.isoformat())[:10]
+    )
     group = digest([result["cik"], result["kind"], effective])
-    basis = evidence.get("provenance", {}).get("syndication", {})
+    # SEC can use the same headline for several disclosures on the same day.
+    if filing.get("accession"):
+        origin = digest(["EDGAR", filing["accession"]])
+        return group, origin, digest([group, result["verification"], origin, normalized])
+    basis = provenance.get("syndication", {})
     origin = basis.get("group_id") if basis.get("method") == "normalized_exact_text_v1" else digest(normalized)
     material = digest([group, result["verification"], normalized])
     return group, origin, material
