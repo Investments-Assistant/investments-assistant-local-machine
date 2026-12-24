@@ -232,3 +232,63 @@ async def test_private_rehearsal_never_masks_public_release_or_egresses(db_sessi
             .where(NewsArticle.url == url + "False")
         )
         assert blocked.state == "permission"
+
+
+async def test_holding_alone_subscribes_only_the_position_owner(db_session):
+    from src.execution.models import SimulatorPosition, SimulatorInstrument
+    from tests.integration.execution_test import seed
+
+    factory = async_sessionmaker(db_session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint")
+    async with factory.begin() as session:
+        owner, account, instrument = await seed(session)
+        (await session.get(User, owner)).preferences = {"monitoring_enabled": True}
+        (await session.get(SimulatorInstrument, instrument)).symbol = "NVDA"
+        session.add(SimulatorPosition(account_id=account, instrument_id=instrument, quantity=1))
+        await import_record(session, owner, record("NVIDIA raises quarterly guidance"))
+        await import_record(
+            session, owner, LocalRecord(headline="Microsoft raises guidance", source="Test", issuer="Microsoft")
+        )
+    assert await publish_due(sessions=factory) == 2
+    async with factory() as session:
+        assert [row["symbol"] for row in await feed(session, owner)] == ["NVDA"]
+
+
+async def test_revoked_source_and_superseded_inference_lease_never_dispatch(monitors):
+    sessions, a, _ = monitors
+    async with sessions.begin() as session:
+        await import_record(session, a, record("NVIDIA raises guidance", official=True))
+    await publish_due(sessions=sessions)
+
+    async def replaced(data):
+        async with sessions.begin() as session:
+            finding = await session.scalar(select(Finding).where(Finding.user_id == a))
+            finding.lease = "replacement"
+            finding.leased_at -= timedelta(minutes=1)
+        return await valid(data)
+
+    async def expired(data):
+        async with sessions.begin() as session:
+            row = await session.scalar(select(NewsArticle).where(NewsArticle.user_id == a))
+            row.provenance = {"retention_state": "retired"}
+        return await valid(data)
+
+    assert not await assess_due(sessions=sessions, model=replaced)
+    assert not await assess_due(sessions=sessions, model=expired)
+    async with sessions() as session:
+        finding = await session.scalar(select(Finding).where(Finding.user_id == a))
+        assert finding.assessment["reason"] == "SOURCE_EXPIRED"
+        assert not await session.scalar(select(EventDecision).where(EventDecision.user_id == a))
+
+
+async def test_incomplete_or_impossible_publication_is_withheld(monitors):
+    sessions, a, _ = monitors
+    async with sessions.begin() as session:
+        for i, patch in enumerate([{"source": ""}, {"published_at": "bad"}, {"published_at": "2099-01-01T00:00:00Z"}]):
+            receipt = await import_record(session, a, record(f"NVIDIA raises guidance {i}"))
+            revision = await session.get(NewsRevision, receipt["revision_id"])
+            revision.evidence = revision.evidence | patch
+    await publish_due(sessions=sessions)
+    async with sessions() as session:
+        assert not await feed(session, a)
+        states = await session.scalars(select(EventWork.state).where(EventWork.owner == a))
+        assert sorted(states) == ["invalid_time", "invalid_time", "review"]

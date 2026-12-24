@@ -237,6 +237,9 @@ async def test_uncertain_resume_cancel_late_fill_and_revoke(sandbox):
             await gateway.request_cancel(session, "wrong", decision)
         assert await gateway.request_cancel(session, user, decision) == "cancel_requested"
     assert (await refresh(factory, user, decision))["orders"][0]["status"] == "cancel_pending"
+    async with factory.begin() as session:
+        assert await gateway.request_cancel(session, user, decision) == "cancel_pending"
+    assert (await refresh(factory, user, decision))["orders"][0]["status"] == "cancel_pending"
     assert len(sdk.cancelled) == 1
     sdk.opens = []
     sdk.completed = [trade(intent, "Cancelled")]
@@ -582,3 +585,45 @@ async def test_incomplete_reconciliation_never_releases_funds(sandbox, monkeypat
     await issue(factory, user, "2")
     assert await dispatch_pending(sessions=factory) == ["abstain"]
     assert len(sdk.sent) == 1
+
+
+async def test_reconciled_intent_cannot_be_submitted_again(sandbox, monkeypatch):
+    factory, user, _, sdk, _ = sandbox
+    reserve = gateway._Gateway.reserve
+
+    async def changed(self, session, row, *args):
+        await reserve(self, session, row, *args)
+        row.status = "review"
+
+    monkeypatch.setattr(gateway._Gateway, "reserve", changed)
+    await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["review"]
+    assert not await dispatch_pending(sessions=factory)
+    assert not sdk.sent
+
+
+@pytest.mark.parametrize("stage", ["prepare", "reconcile"])
+async def test_failed_gateway_reads_keep_new_writes_blocked(sandbox, monkeypatch, stage):
+    factory, user, _, sdk, _ = sandbox
+    await gateway.reconcile_pending(sessions=factory)
+    decision = await issue(factory, user)
+
+    async def failed(*args):
+        raise ConnectionError("session lost")
+
+    if stage == "reconcile":
+        assert await dispatch_pending(sessions=factory) == ["uncertain"]
+    monkeypatch.setattr(sdk, "reqPositionsAsync", failed)
+    if stage == "reconcile":
+        assert (await refresh(factory, user, decision))["orders"][0]["status"] == "uncertain"
+        await issue(factory, user, "repeat")
+    assert await dispatch_pending(sessions=factory) == ["abstain"]
+    assert len(sdk.sent) == int(stage == "reconcile")
+    async with factory() as session:
+        row = await session.get(EventDecision, decision)
+        assert row.reason == "GATEWAY_UNAVAILABLE"
+        assert await session.scalar(
+            select(OperationalAlert.id).where(
+                OperationalAlert.user_id == user, OperationalAlert.rule == "gateway_sign_in"
+            )
+        )

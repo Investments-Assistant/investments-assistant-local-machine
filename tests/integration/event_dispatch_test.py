@@ -168,8 +168,15 @@ async def test_timer_uses_only_allocated_long_shares(accounts):
     await dispatch_pending(sessions=factory)
     async with factory.begin() as session:
         old = await session.get(EventDecision, decision)
-        old.decided_at -= timedelta(days=6)
         (await session.get(EventMandate, old.mandate_id)).created_at -= timedelta(days=7)
+    await time_exits(sessions=factory)
+    assert not await dispatch_pending(sessions=factory)
+    async with factory.begin() as session:
+        old = await session.get(EventDecision, decision)
+        old.decided_at -= timedelta(days=6)
+    await time_exits(sessions=factory)
+    assert not await dispatch_pending(sessions=factory)
+    async with factory.begin() as session:
         await import_quote(
             session, user, dict(symbol="NVDA", bid="99", ask="99.10", reference="100", bid_size=10, ask_size=10)
         )
@@ -258,3 +265,62 @@ async def test_changed_economics_need_new_proposal(accounts):
     result = await view(factory, user)
     assert result["last_decision"] == "PROPOSAL_CHANGED_OR_EXPIRED"
     assert not result["orders"] and not result["proposal_id"]
+
+
+async def test_browser_api_requires_explicit_owner_confirmation_and_fences_retries(accounts, monkeypatch):
+    import httpx
+    from fastapi import FastAPI
+    from cryptography.fernet import Fernet
+
+    from src.db import database
+    from src.web import auth, monitor, authority
+    from src.execution import event_dispatch
+    from tests.integration.sessions_test import production
+
+    factory, other, owner = accounts
+    cfg = production()
+    cfg.broker_credentials_key = Fernet.generate_key().decode()
+    monkeypatch.setattr(auth.config, "settings", cfg)
+    for module in (database, monitor, authority):
+        monkeypatch.setattr(module, "async_session", factory)
+    # Bind confirmation to the marked database, including the actual decision and ledger.
+    monkeypatch.setattr(event_dispatch, "confirm", lambda user, key: confirm(user, key, sessions=factory))
+    async with factory() as session:
+        users = [await session.get(User, user) for user in (other, owner)]
+        cookies = [auth.create_session(user.username, user.id) for user in users]
+    key = await issue(factory, owner)
+    assert await dispatch_pending(sessions=factory) == ["proposal"]
+    app = FastAPI()
+    app.include_router(authority.router)
+    app.include_router(monitor.router)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="https://fixture") as client:
+        path = "/api/authority/confirm"
+        body = {"decision_id": key, "confirmed": True}
+        assert (await client.post(path, json=body)).status_code in {401, 403}
+        client.cookies.set("ia_session", cookies[0])
+        assert (await client.post(path, json=body)).status_code == 403
+        client.cookies.set("ia_csrf", "test-csrf")
+        client.headers["X-CSRF-Token"] = "test-csrf"
+        assert (await client.post(path, json=body)).status_code == 409
+        mandate = (await view(factory, owner))["mandate_id"]
+        assert (await client.post("/api/authority/revoke", json={"mandate_id": mandate})).status_code == 409
+        assert (await client.post("/api/authority/cancel", json={"order_id": key})).status_code == 409
+
+        client.cookies.set("ia_session", cookies[1])
+        assert (await client.post(path, json=body | {"confirmed": 1})).status_code == 422
+        assert (await client.post(path, json=body | {"confirmed": False})).status_code == 409
+        assert not (await view(factory, owner))["orders"]
+        assert (await client.post(path, json=body)).json() == {"status": "filled"}
+        assert (await client.post(path, json=body)).status_code == 409
+        assert len((await view(factory, owner))["orders"]) == 1
+        assert not (await view(factory, other))["orders"]
+        params = spec(expires_at=datetime.now(UTC) + timedelta(days=2)).model_dump(mode="json")
+        assert (await client.post("/api/authority/approve", json=params)).status_code == 409
+
+        hook = "/api/monitor/discord"
+        for payload in ({"url": "https://example.invalid/secret"}, {"test": True}, {"key": "secret"}):
+            rejected = await client.post(hook, json=payload)
+            assert rejected.status_code == 422 and "secret" not in rejected.text
+        url = "https://discord.com/api/webhooks/123456789012345678/" + "SYNTHETIC_" * 5
+        for payload in ({"url": url}, {"test": True}, {"url": None}):
+            assert (await client.post(hook, json=payload)).json() == {"saved": True}
