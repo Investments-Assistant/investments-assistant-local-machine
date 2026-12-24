@@ -16,6 +16,8 @@ Run `poetry run python scripts/verify_offline.py` from the checkout with Playwri
 
 The app and database use an internal Docker bridge. On this Docker version internal-only networks suppress publishing. Nginx alone has a second bridge for the loopback ports. Its startup uses container-scoped NET_ADMIN to remove the default route before listening, and its workers run unprivileged. A host that disallows this capability needs its own validated isolation method. Loopback DNS upstreams stop Docker from forwarding external lookups. Each run checks local PostgreSQL name resolution, external DNS denial and the absence of a default IPv4 route in all three containers. A separate local proxy setting denies Chromium external traffic during the test. The browser check measures page requests and WebSockets, and the server check uses Python audit hooks plus Linux IPv4 failed-route counters, with a separate blocked probe as positive control. This scope excludes other host processes and phone delivery. The dump round trip uses only synthetic data and compares all public table row counts and sorted row digests plus sequence values. Retain private backups separately using the existing recovery procedure.
 
+The verifier also runs the packaged replay on both starts, checks the simulated trade counts and costs, and compares the two reports byte for byte. It saves the first output as `replay.json` alongside the run results.
+
 ## Transfer to a new offline host
 
 Copy only the staged bundle, preserving file names. Verify the manifest against the separately recorded hash and check the loader hash in the manifest before running it. On a matching trusted computer with Python, Docker, Compose and OpenSSL, from the bundle root run `python3 scripts/offline_bundle.py load .`. It validates each file, loads the local image archive, then checks the image IDs.
@@ -56,3 +58,13 @@ offline_compose up --no-build --wait
 ```
 
 The password field in the file is a disabled bootstrap placeholder. The user creation command prompts for the actual login and stores its password hash in PostgreSQL. Check the certificate fingerprint locally before trusting it. Use [the loopback login](https://127.0.0.1:8443/login). Confirm the monitor shows offline mode, model readiness and disabled external writes. Use the same Compose files and project name for subsequent starts. Stop with `offline_compose stop`. Preserve the volumes and matching credentials. The procedure never enables live trading.
+
+## Replay offline
+
+With the app running, use the function defined above from the bundle root.
+
+```sh
+offline_compose exec -T app python scripts/replay_events.py > replay.json
+```
+
+The image includes the frozen `docs/acceptance/event-fixture-plan.json`. Its 48 synthetic comparisons cover two symbols, three price regimes, training and holdout periods, and four strategies. The replay uses fixed labels, records simulated costs and sends no orders. Its verdict is `INSUFFICIENT EVIDENCE` for real returns.

@@ -70,10 +70,11 @@ for pkg in tomllib.load(open("poetry.lock","rb"))["package"]:
 """
     recipe = f"""FROM {BASE}
 USER root
-RUN rm -rf /app/src /app/migrations /app/scripts
+RUN rm -rf /app/src /app/migrations /app/scripts /app/docs
 COPY --chown=appuser:appuser src/ ./src/
 COPY --chown=appuser:appuser migrations/ ./migrations/
-COPY --chown=appuser:appuser scripts/create_user.py scripts/create_broker_key.py ./scripts/
+COPY --chown=appuser:appuser scripts/create_user.py scripts/create_broker_key.py scripts/replay_events.py ./scripts/
+COPY --chown=appuser:appuser docs/acceptance/event-fixture-plan.json ./docs/acceptance/
 COPY --chown=appuser:appuser alembic.ini .env.example pyproject.toml poetry.lock ./
 USER appuser
 """
@@ -82,7 +83,7 @@ USER appuser
 from pathlib import Path
 import hashlib,json
 print(json.dumps({str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-    for base in ["src", "migrations", "scripts"] for p in Path(base).rglob("*") if p.is_file()}))
+    for base in ["src", "migrations", "scripts", "docs"] for p in Path(base).rglob("*") if p.is_file()}))
 """
     actual = json.loads(docker("run", "--pull", "never", "--network", "none", "--rm", tag, "python", "-c", check))
     expected = {
@@ -91,8 +92,13 @@ print(json.dumps({str(p): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in (ROOT / base).rglob("*")
         if p.is_file() and "__pycache__" not in p.parts and p.suffix not in {".pyc", ".pyo"}
     }
-    for script in ("scripts/create_broker_key.py", "scripts/create_user.py"):
-        expected[script] = digest(ROOT / script)
+    for name in (
+        "scripts/create_broker_key.py",
+        "scripts/create_user.py",
+        "scripts/replay_events.py",
+        "docs/acceptance/event-fixture-plan.json",
+    ):
+        expected[name] = digest(ROOT / name)
     if actual != expected:
         raise RuntimeError("Image source bytes differ from checkout")
     return hashlib.sha256(json.dumps(actual, sort_keys=True).encode()).hexdigest()

@@ -59,6 +59,8 @@ COPY .env.example ./.env.example
 RUN mkdir -p /app/scripts
 COPY scripts/create_user.py ./scripts/create_user.py
 COPY scripts/create_broker_key.py ./scripts/create_broker_key.py
+COPY scripts/replay_events.py ./scripts/replay_events.py
+COPY docs/acceptance/event-fixture-plan.json ./docs/acceptance/event-fixture-plan.json
 
 # Create directories and set up non-root user for security
 RUN mkdir -p /app/reports /app/models \

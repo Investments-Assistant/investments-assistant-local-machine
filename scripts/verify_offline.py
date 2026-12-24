@@ -156,6 +156,29 @@ def cached_chat(page, base, restarted):
     return len(expected)
 
 
+def replay_check(output, work, restarted):
+    # The only expected audit entry is hook startup. Replay uses local files.
+    prefix = "IA_AUDIT_ACTIVE\n"
+    require(output.startswith(prefix) and "IA_EXTERNAL_ATTEMPT" not in output, "Unexpected replay network activity")
+    report = output.removeprefix(prefix) + "\n"
+    data = json.loads(report)
+    rows = data["results"]
+    news = [row for row in rows if row["strategy"] == "news" and row["split"] == "holdout"]
+    require(
+        data["verdict"] == "INSUFFICIENT EVIDENCE"
+        and len(rows) == 48
+        and len(news) == 6
+        and all(row["closed_trades"] == 3 and float(row["costs"]) > 0 for row in news),
+        "Offline synthetic replay failed",
+    )
+    saved = work / "replay.json"
+    if restarted:
+        require(report == saved.read_text(), "Replay changed after restart")
+    else:
+        saved.write_text(report)
+    return {"comparisons": len(rows), "plan_sha256": data["plan_sha256"], "report_sha256": digest(saved)}
+
+
 def browser_check(work, base, password, restarted):
     # A bound non-listening loopback proxy makes external browser requests fail locally.
     with sync_playwright() as driver, socket.socket() as proxy:
@@ -370,10 +393,13 @@ def run(bundle):
                 kernel_counters()[1] == prior_failures + 1 and "IA_EXTERNAL_ATTEMPT" in probe,
                 "WAN probe did not register in both monitors",
             )
+            replay = compose("exec", "-T", "app", "python", "scripts/replay_events.py")
+            comparison = replay_check(replay, work, restarted)
             check = browser_check(work, base, password, restarted)
             requests, failures = kernel_counters()
             require(requests > prior_requests and failures == prior_failures + 1, "Unexpected app egress counters")
             check.update(
+                replay=comparison,
                 app_wan_probe="ENETUNREACH",
                 app_external_attempts=failures - 1,
                 ip_requests=requests - prior_requests,
