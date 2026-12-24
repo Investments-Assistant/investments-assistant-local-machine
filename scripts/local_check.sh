@@ -25,7 +25,11 @@ sql "CREATE TABLE ia_disposable_marker(token text NOT NULL); INSERT INTO ia_disp
 [[ $(sql "SELECT current_database() || '|' || token FROM public.ia_disposable_marker") == "test_goal|$TEST_DATABASE_DISPOSABLE_TOKEN" ]]
 poetry run alembic upgrade head
 if (($#)); then
-    if [[ $1 == browser ]]; then poetry run python scripts/verify_browser.py; else poetry run pytest -q "$@"; fi
+    case "$1" in
+      browser) poetry run python scripts/verify_browser.py ;;
+      latency) poetry run python scripts/measure_events.py ;;
+      *) poetry run pytest -q "$@" ;;
+    esac
     exit
 fi
 poetry run ruff check --no-fix src scripts tests migrations

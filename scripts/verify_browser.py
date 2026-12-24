@@ -408,6 +408,9 @@ def main():
                     from tests.e2e.expense_reconciliation import verify_reconciliation
 
                     verify_reconciliation(page, context, other, base, csrf, screenshots)
+                    from scripts.monitor_browser import verify_monitor
+
+                    verify_monitor(page, context, other, base, screenshots)
                     other.close()
                     page.set_viewport_size({"width": 390, "height": 844})
                     expect(page.locator("#sidebar")).to_have_class("hidden")
@@ -446,6 +449,7 @@ def main():
                                 "viewports": ["1440x1000", "390x844"],
                                 "checks": [
                                     "login",
+                                    "monitor alerts, Recommend, Auto simulator entry/exit, costs and revocation",
                                     "page identity",
                                     "market snapshot unavailable/source permission (intercepted provider state)",
                                     "profile persistence, project assignment/reload and owner isolation",
