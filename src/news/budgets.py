@@ -30,10 +30,12 @@ async def reserve(session, host, limit):
     row.next_request = now + timedelta(milliseconds=500 if host == "sec.gov" else 0)
 
 
-async def cooldown(session, host, seconds):
+async def cooldown(session, host, seconds, *, payment_required=False):
     if not seconds:
         return
     row = await session.get(SourceBudget, host, with_for_update=True, populate_existing=True)
     if row:
         now = await session.scalar(select(func.clock_timestamp()))
-        row.next_request = max(row.next_request, now + timedelta(seconds=min(86400, seconds)))
+        # A payment challenge invalidates the operator's prior free-access review.
+        until = datetime(9999, 1, 1, tzinfo=UTC) if payment_required else now + timedelta(seconds=min(86400, seconds))
+        row.next_request = max(row.next_request, until)

@@ -173,7 +173,7 @@ async def _poll_quotes(owner):
         code = str(exc) if isinstance(exc, (PolicyDenied, PublicFetchError)) else "IEX_UNAVAILABLE"
         delay = min(86400, max(300, getattr(exc, "retry_after", None) or 0))
         async with async_session.begin() as session:
-            await cooldown(session, IEX_HOST, delay)
+            await cooldown(session, IEX_HOST, delay, payment_required=code == "IEX_HTTP_402")
             await complete(
                 session, lease_id=lease[0], token=lease[1], interval_seconds=delay, failure_code=code, checkpoint={}
             )

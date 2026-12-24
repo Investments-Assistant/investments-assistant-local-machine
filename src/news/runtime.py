@@ -188,8 +188,10 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600, feed=No
                     "fetched": 0,
                     "inserted": 0,
                 }
-            if host and str(exc).endswith("_429"):
-                await cooldown(session, host, getattr(exc, "retry_after", None) or 300)
+            if host and code.endswith(("_429", "_402")):
+                await cooldown(
+                    session, host, getattr(exc, "retry_after", None) or 300, payment_required=code.endswith("_402")
+                )
             failures = min(int(previous.get("failures", 0)) + 1, 10)
             # Retry metadata changes; last successful content validators and success time do not.
             row.checkpoint = {**previous, "failures": failures}

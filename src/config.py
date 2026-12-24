@@ -80,6 +80,8 @@ class Settings(BaseSettings):
     # by default because the browser UI is the primary control surface.
     # External bank API access requires a separate operator decision and bank consent.
     bank_sync_enabled: bool = False
+    bank_unmetered_zero_cost: bool = False
+    bank_daily_requests: int = Field(0, ge=0, le=1000)
     bank_credentials_key: str = Field("", repr=False)
     gocardless_secret_id: str = Field("", repr=False)
     gocardless_secret_key: str = Field("", repr=False)

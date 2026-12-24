@@ -18,8 +18,28 @@ def configured():
     return (
         getattr(settings, "offline", False) is not True
         and settings.bank_sync_enabled is True
+        and settings.bank_unmetered_zero_cost is True
+        and settings.bank_daily_requests > 0
         and bool(settings.bank_credentials_key)
     )
+
+
+async def bank_request_budget(*, delay=None, payment_required=False):
+    """Debit every page, token and manual retry even if the outer sync rolls back."""
+    from src.news.http import PublicFetchError
+    from src.news.budgets import reserve, cooldown
+
+    if not configured():
+        raise ProviderError("BANK_ACCESS_NOT_AUTHORIZED")
+    host = "bankaccountdata.gocardless.com"
+    try:
+        async with async_session.begin() as session:
+            if delay is None:
+                await reserve(session, host, config.settings.bank_daily_requests)
+            else:
+                await cooldown(session, host, delay, payment_required=payment_required)
+    except PublicFetchError as exc:
+        raise ProviderError("PROVIDER_RATE_LIMIT", exc.retry_after or 3600) from None
 
 
 def dependencies():
@@ -29,7 +49,7 @@ def dependencies():
         vault = Fernet(config.settings.bank_credentials_key.encode())
     except (ValueError, TypeError) as exc:
         raise ProviderError("PROVIDER_CREDENTIALS_UNAVAILABLE") from exc
-    return GoCardless(transport=httpx.AsyncHTTPTransport(retries=0)), vault
+    return GoCardless(transport=httpx.AsyncHTTPTransport(retries=0, trust_env=False)), vault
 
 
 async def poll_connections():
