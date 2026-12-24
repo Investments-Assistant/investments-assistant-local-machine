@@ -594,11 +594,12 @@ async def update_profile(request: Request) -> dict:
             user.display_name = display_name[:128]
             user.description = description[:4_000]
             # A stale profile editor cannot silently undo a change in the monitoring panel.
+            stored = user.preferences or {}
             for field in ("monitoring_enabled", "event_watchlist", "event_discovery"):
-                if field == "monitoring_enabled" and preferences.get(field) is False and field not in user.preferences:
+                if field == "monitoring_enabled" and preferences.get(field) is False and field not in stored:
                     continue
                 preferences.pop(field, None)
-                if field in (user.preferences or {}):
+                if field in stored:
                     preferences[field] = user.preferences[field]
             user.preferences = preferences
             await session.commit()

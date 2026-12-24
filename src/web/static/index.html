@@ -200,6 +200,10 @@
             <h2>Trading authority</h2>
             <p id="authority-effective"></p>
             <p id="authority-balance"></p>
+            <details id="authority-review" hidden>
+              <summary>Approved limits</summary>
+              <p id="authority-terms"></p>
+            </details>
             <p id="authority-latest"></p>
             <div id="authority-orders"></div>
             <button class="dashboard-btn" id="authority-confirm" hidden>Confirm proposed order</button>
@@ -225,7 +229,7 @@
           </div>
           <details class="monitor-block">
             <summary>Discord delivery</summary>
-            <p>Only permitted public headlines leave this computer. Delivery grants no trading authority.</p>
+            <p>Sends permitted public headlines, status, times and source links. Delivery grants no trading authority.</p>
             <p id="discord-status"></p>
             <label>Discord webhook URL<input id="discord-url" type="password" maxlength="300" autocomplete="off"></label>
             <button id="discord-save" class="dashboard-btn">Enable</button>

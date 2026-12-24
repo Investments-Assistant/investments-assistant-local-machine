@@ -187,6 +187,7 @@ async def feed(session, user_id, limit=50):
             received_at=f.received_at,
             alerted_at=f.alerted_at,
             ready_at=f.ready_at,
+            receipt_to_alert_ms=round((f.alerted_at - f.received_at).total_seconds() * 1000),
             assessment=f.assessment,
             decision=(decision.reason or decision.status) if decision else None,
             decided_at=decision.decided_at if decision else None,
@@ -235,7 +236,7 @@ async def overview(request: Request):
             offline=config.settings.offline,
             monitoring=prefs.get("monitoring_enabled") is True,
             discovery=prefs.get("event_discovery") is True,
-            symbols=prefs.get("event_watchlist", []),
+            symbols=prefs["event_watchlist"] if isinstance(prefs.get("event_watchlist"), list) else [],
             registry=sorted(i.symbol for i in REGISTRY.values()),
             model=model_status(),
             quote=latest_quote,
@@ -244,6 +245,8 @@ async def overview(request: Request):
             model_failures=failures,
             discord=await discord.status(session, user_id),
             collection=await source_status(session, user_id),
-            broker_writes=not config.settings.offline and bool(config.settings.event_broker_grants_file),
+            broker_writes=not config.settings.offline
+            and config.settings.ibkr_enabled
+            and bool(config.settings.event_broker_grants_file),
             live=config.settings.live_trading_enabled and not config.settings.offline,
         )

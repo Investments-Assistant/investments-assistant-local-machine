@@ -25,6 +25,8 @@ def configure(page):
     page.locator("#authority-approve").click()
     expect(page.locator("#monitor-feedback")).to_have_text("Mandate approved.")
     expect(page.locator("#authority-effective")).to_contain_text("simulator")
+    expect(page.locator("#authority-terms")).to_contain_text("guidance-v1")
+    expect(page.locator("#authority-terms")).to_contain_text("Fee ceiling ($) 0")
 
 
 def upload(page, headline=None, **price):
@@ -80,6 +82,7 @@ def verify_monitor(page, context, other, base, screenshots):
     configure(page)
     card = upload(page, "NVIDIA raises guidance for Q1")
     expect(card).to_contain_text("RECOMMEND", timeout=10000)
+    expect(card).to_contain_text("ms after receipt")
     assert context.request.get(base + "/api/authority").json()["orders"] == []
     expect(page.locator("#authority-confirm")).to_contain_text("Confirm buy 2 NVDA")
     assert other.request.get(base + "/api/monitor/feed").json() == []

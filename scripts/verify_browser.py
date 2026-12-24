@@ -449,7 +449,7 @@ def main():
                                 "viewports": ["1440x1000", "390x844"],
                                 "checks": [
                                     "login",
-                                    "monitor alerts, Recommend, Auto simulator entry/exit, costs and revocation",
+                                    "alerts, Recommend, Auto entry/exit, fees, revocation, reapproval and halt",
                                     "page identity",
                                     "market snapshot unavailable/source permission (intercepted provider state)",
                                     "profile persistence, project assignment/reload and owner isolation",

@@ -12,6 +12,7 @@
     return node;
   };
   let auth, lastFeed, lastAuth, offline, polling = false, initialized = false, generation = 0;
+  let authorityRequest = 0, feedRequest = 0;
   const feedback = message => text('monitor-feedback', message);
 
   async function api(path, body) {
@@ -66,6 +67,7 @@
         if (a.missing.length) add(evidence, 'p', 'Missing ' + a.missing.join(', '));
         for (const [label, value] of Object.entries(a.exposure)) add(evidence, 'p', label.replaceAll('_', ' ') + ' ' + value);
         add(evidence, 'small', 'Evidence ' + a.evidence_ids.join(', '));
+        add(evidence, 'small', 'Alert saved ' + item.receipt_to_alert_ms + ' ms after receipt');
         add(evidence, 'small', 'Assessed ' + time(item.ready_at) + ' · Decided ' + time(item.decided_at));
       }
     } else add(box, 'p', 'Local assessment queued');
@@ -80,7 +82,9 @@
   }
 
   async function fetchFeed() {
+    const request = ++feedRequest;
     const items = await api('monitor/feed');
+    if (request !== feedRequest) return;
     const changed = JSON.stringify(items);
     if (changed === lastFeed) return;
     lastFeed = changed;
@@ -108,6 +112,7 @@
       min:['max_spread_bps','fee_ceiling'].includes(name) ? '0' : typeof initial === 'number' ? '1' : '0.0001', required:true, value:initial ?? ''});
   }
   function displayAuthority(a) {
+    ++authorityRequest;
     auth = a;
     const key = JSON.stringify(a);
     if (key === lastAuth) return;
@@ -119,6 +124,12 @@
     const holdings = Object.entries(a.positions).map(([ticker, quantity]) => quantity + ' ' + ticker);
     text('authority-balance', ['Allocated cash $' + a.cash, ...holdings, 'Reconciled ' + time(a.last_reconciliation)].join(' · '));
     text('authority-latest', 'Last decision · ' + (a.last_decision || 'None'));
+    el('authority-review').hidden = !a.mandate_id;
+    if (a.mandate_id) {
+      const l = a.limits;
+      text('authority-terms', [l.version, l.symbols.join(', '), l.currency, l.session, 'Expires ' + time(l.expires_at),
+        ...limits.map(([key, label]) => label + ' ' + l[key])].join(' · '));
+    }
     const list = el('authority-orders');
     list.replaceChildren();
     for (const order of a.orders) {
@@ -143,11 +154,13 @@
       'costs ' + (f.costs ?? 'unknown'), 'drawdown ' + (f.drawdown ?? 'unknown')].join(' · '));
   }
   window.refreshAuthority = async () => {
+    const request = ++authorityRequest;
     const id = el('authority-account').value;
     try {
       const a = await api('authority' + (id ? '?account_id=' + encodeURIComponent(id) : ''));
-      if (id === el('authority-account').value) displayAuthority(a);
+      if (request === authorityRequest && id === el('authority-account').value) displayAuthority(a);
     } catch (error) {
+      if (request !== authorityRequest) return;
       lastAuth = null;
       auth = null;
       text('monitor-shortcut', 'Authority status unavailable');
@@ -198,14 +211,14 @@
     await refreshAuthority();
   });
 
-  window.refreshMonitor = async (loadForm = false) => {
+  window.refreshMonitor = async () => {
     const request = ++generation;
     try {
       const data = await api('monitor');
       if (request !== generation) return;
       offline = data.offline;
       const c = data.collection, d = data.discord, q = data.quote;
-      if (loadForm && !initialized) {
+      if (!initialized) {
         initialized = true;
         el('monitor-enabled').checked = data.monitoring;
         el('monitor-sources').checked = c.enabled;
@@ -224,9 +237,10 @@
         const row = add(el('monitor-feeds'), 'div', '', 'monitor-feed');
         add(row,'strong',s.name + ' · ' + s.status);
         add(row,'small',['Last success ' + time(s.last_success), s.requests_today + '/' + s.budget + ' requests',
-          s.stale ? 'Stale' : 'Recent', s.gap || ''].filter(Boolean).join(' · '));
+          s.stale ? 'Stale' : 'Recent', s.last_published && 'Latest publication ' + time(s.last_published),
+          s.next_due && 'Next poll ' + time(s.next_due), s.gap || ''].filter(Boolean).join(' · '));
       }
-      text('discord-status', [d.state,d.pending + ' pending',d.uncertain + ' uncertain',d.message_id && 'Receipt ' + d.message_id,
+      text('discord-status', [d.state, d.attempts_today + '/' + d.daily_limit + ' attempts', d.pending + ' pending',d.uncertain + ' uncertain',d.message_id && 'Receipt ' + d.message_id,
         d.acknowledged_at && time(d.acknowledged_at)].filter(Boolean).join(' · '));
       el('discord-test').disabled = offline || !d.enabled;
       el('authority-environment').options[1].disabled = !data.broker_writes;
