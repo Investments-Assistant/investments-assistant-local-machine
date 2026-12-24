@@ -205,7 +205,16 @@ def test_iex_single_venue_closed_market_and_invalid_data():
 
 
 @pytest.mark.parametrize(
-    "status,expected", [(200, None), (429, "IEX_HTTP_429"), (403, "IEX_HTTP_403"), (302, "IEX_HTTP_302")]
+    "status,expected",
+    [
+        (200, None),
+        (200, "IEX_RESPONSE_TOO_LARGE"),
+        (200, "IEX_ENCODING_UNSUPPORTED"),
+        (429, "IEX_HTTP_429"),
+        (403, "IEX_HTTP_403"),
+        (402, "IEX_HTTP_402"),
+        (302, "IEX_HTTP_302"),
+    ],
 )
 async def test_iex_never_falls_through_to_paid_feed(cfg, monkeypatch, status, expected):
     cfg.iex_zero_cost_entitled = True
@@ -214,6 +223,10 @@ async def test_iex_never_falls_through_to_paid_feed(cfg, monkeypatch, status, ex
     def handler(request):
         assert request.url.host == "data.alpaca.markets"
         assert dict(request.url.params) == {"symbols": "NVDA", "feed": "iex"}
+        if expected == "IEX_RESPONSE_TOO_LARGE":
+            return httpx.Response(200, content=b" " * 65537)
+        if expected == "IEX_ENCODING_UNSUPPORTED":
+            return httpx.Response(200, content=b"", headers={"Content-Encoding": "unsupported"})
         return httpx.Response(status, json=IEX, headers={"Retry-After": "900"})
 
     real_client = httpx.AsyncClient
@@ -226,6 +239,7 @@ async def test_iex_never_falls_through_to_paid_feed(cfg, monkeypatch, status, ex
     if expected:
         with pytest.raises(http.PublicFetchError, match=expected) as exc:
             await quotes.fetch_iex("owner")
-        assert exc.value.retry_after == 900
+        if status != 200:
+            assert exc.value.retry_after == 900
     else:
         assert (await quotes.fetch_iex("owner"))[0].symbol == "NVDA"

@@ -285,3 +285,67 @@ async def test_iex_separate_grant_incomplete_and_owner_scoped(pool, monkeypatch)
     await collection._poll_quotes(owner)
     async with factory() as session:
         assert "IEX_HTTP_429" in str(await source_status(session, owner))
+
+
+async def test_public_service_identity_and_explicit_choice_are_mandatory(pool):
+    factory, owner, other, _, _ = pool
+    async with factory.begin() as session:
+        with pytest.raises(collection.PolicyDenied, match="NEWS_SERVICE_CONFLICT"):
+            session.add(User(id=SERVICE, username=uuid.uuid4().hex, password_hash="preexisting"))
+            await session.flush()
+            await setup_sources(session, owner, True)
+        for principal, enabled in ((other, "true"), (SERVICE, True)):
+            with pytest.raises(ValueError, match="Explicit source choice"):
+                await setup_sources(session, principal, enabled)
+        assert not await collection._subscriber(session)
+    await poll_due()
+
+
+async def test_due_tick_checks_entitlement_consent_and_payment_challenge(pool, monkeypatch):
+    factory, owner, other, cfg, _ = pool
+    cfg.iex_owner_user_id = owner
+    cfg.iex_symbols = ["NVDA"]
+    cfg.iex_zero_cost_entitled = False
+    cfg.alpaca_api_key = cfg.alpaca_secret_key = "synthetic"
+    cfg.news_source_policies = {}
+    monkeypatch.setattr(collection, "catalog", lambda: [f for f in catalog() if f.url == NVIDIA])
+
+    async def disable(_owner):
+        async with factory.begin() as session:
+            await setup_sources(session, owner, False)
+        return quotes.parse_iex(IEX, ["NVDA"])
+
+    fetch = AsyncMock(side_effect=disable)
+    monkeypatch.setattr(quotes, "fetch_iex", fetch)
+    async with factory.begin() as session:
+        for subscriber in (owner, other):
+            await setup_sources(session, subscriber, True)
+    await poll_due()
+    fetch.assert_not_awaited()
+    cfg.iex_zero_cost_entitled = True
+    await poll_due()
+    fetch.assert_awaited_once_with(owner)
+    async with factory.begin() as session:
+        assert not await quotes.latest_quote(session, owner, "NVDA")
+        await setup_sources(session, owner, True)
+        assert "IEX_CONSENT_CHANGED" in str(await source_status(session, owner))
+        budget = await session.get(SourceBudget, collection.IEX_HOST)
+        budget.used = collection.IEX_BUDGET
+        budget.next_request = datetime.now(UTC)
+        job = await session.scalar(select(JobLease).where(JobLease.name == collection.IEX_NAME))
+        job.failure_code = None
+        await session.flush()
+        assert "budget exhausted" in str(await source_status(session, owner))
+    await due(factory, collection.IEX_NAME)
+    await poll_due()
+    fetch.assert_awaited_once()
+    async with factory.begin() as session:
+        (await session.get(SourceBudget, collection.IEX_HOST)).day -= timedelta(days=1)
+    fetch.side_effect = PublicFetchError("IEX_HTTP_402")
+    await poll_due()
+    await due(factory, collection.IEX_NAME)
+    await poll_due()
+    assert fetch.await_count == 2
+    async with factory() as session:
+        assert (await session.get(SourceBudget, collection.IEX_HOST)).next_request.year == 9999
+        assert "IEX_HTTP_402" in str(await source_status(session, owner))
