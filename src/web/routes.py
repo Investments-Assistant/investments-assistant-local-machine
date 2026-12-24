@@ -587,12 +587,19 @@ async def update_profile(request: Request) -> dict:
 
     try:
         async with async_session() as session:
-            result = await session.execute(select(User).where(User.id == principal.user_id))
+            result = await session.execute(select(User).where(User.id == principal.user_id).with_for_update())
             user = result.scalar_one_or_none()
             if user is None or not user.is_active:
                 raise HTTPException(status_code=401, detail="Authentication required")
             user.display_name = display_name[:128]
             user.description = description[:4_000]
+            # A stale profile editor cannot silently undo a change in the monitoring panel.
+            for field in ("monitoring_enabled", "event_watchlist", "event_discovery"):
+                if field == "monitoring_enabled" and preferences.get(field) is False and field not in user.preferences:
+                    continue
+                preferences.pop(field, None)
+                if field in (user.preferences or {}):
+                    preferences[field] = user.preferences[field]
             user.preferences = preferences
             await session.commit()
             return _profile_payload(user)
@@ -624,7 +631,7 @@ async def update_trading_mode(request: Request) -> dict:
         raise HTTPException(status_code=400, detail="mode must be 'recommend' or 'auto'")
     try:
         async with async_session() as session:
-            result = await session.execute(select(User).where(User.id == principal.user_id))
+            result = await session.execute(select(User).where(User.id == principal.user_id).with_for_update())
             user = result.scalar_one_or_none()
             if user is None or not user.is_active:
                 raise HTTPException(status_code=401, detail="Authentication required")
@@ -1997,6 +2004,8 @@ async def activate_kill_switch(request: Request) -> dict:
     today = datetime.now(UTC).strftime("%Y-%m-%d")
     try:
         async with async_session() as session:
+            # Serialize halt with the authority check immediately preceding handoff.
+            await session.scalar(select(User.id).where(User.id == principal.user_id).with_for_update())
             result = await session.execute(
                 select(DailyPnL).where(
                     DailyPnL.user_id == principal.user_id,
@@ -2413,3 +2422,9 @@ router.include_router(chat_retention_router, dependencies=[Depends(require_allow
 from src.web.expense_reconciliation import router as expense_reconciliation_router  # noqa: E402
 
 router.include_router(expense_reconciliation_router, dependencies=[Depends(require_allowed_ip)])
+
+from src.web.monitor import router as monitor_router  # noqa: E402
+from src.web.authority import router as authority_router  # noqa: E402
+
+router.include_router(monitor_router, dependencies=[Depends(require_allowed_ip)])
+router.include_router(authority_router, dependencies=[Depends(require_allowed_ip)])
