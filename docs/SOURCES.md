@@ -45,3 +45,23 @@ The isolated suite below passed 194 tests on 23 December. It replays synthetic i
 ```sh
 scripts/local_check.sh tests/integration/{collection_runtime,news*}_test.py tests/unit/{source_collection,news*,email_reader,public_fetch}_test.py
 ```
+
+## First prospective shadow observation
+
+On 24 December 2026 a single run of [the shadow observer](../scripts/shadow_observation.py) projected the public feeds through the production setup, polling, revision and factual-alert paths. The disposable observer used Recommend with discovery across the eight registered companies. It had no webhook, execution mandate, quote entitlement or model. The replay used the recorded first-availability times and the frozen `guidance-v1` simulator rules.
+
+| Source | Revisions | Last successful check UTC | Most recent publication UTC | Requests | Gap |
+|---|---:|---|---|---:|---|
+| Federal Reserve | 20 | Dec 24 04:34:25 | Dec 21 21:00:00 | 1 | None detected |
+| Techdirt | 10 | Dec 24 04:34:25 | Dec 24 03:39:00 | 1 | None detected |
+
+All 30 records were retained for review. There were zero material alerts, candidate decisions, orders, fills or external notifications. Service cost was **€0**. There were zero quote sessions or closed trades. **Economic evidence remains insufficient.** This initial snapshot includes backfill. Neither publication lag on the first fetch nor the absence of a gap marker proves continuous coverage. The proposed 60-session observation and any brokerage work remain separate.
+
+Capture and replay each use a fresh, marked PostgreSQL container. Capture makes one HTTPS read per approved feed and replaces only the previous local snapshot. It rejects a repeat during the first ten minutes. Replay runs with external socket connections denied. The script ignores the private application configuration, keeps a single headline-only trace in ignored `.qa/shadow.json`, and refuses replay after 30 days. Remove that local file after the retention window. Use the second command alone for offline verification.
+
+```sh
+scripts/local_check.sh shadow
+OFFLINE=true scripts/local_check.sh shadow --replay
+```
+
+The independent offline replay matched all 30 revisions, alert identities and outcomes. The canonical snapshot SHA-256 was `49ea0c9311a359a5956a6aab32f0ff8dd637a433fb500585f240b12095b68e2e`. New observations will have different receipt times and identifiers.
