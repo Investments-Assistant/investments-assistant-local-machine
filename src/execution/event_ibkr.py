@@ -214,10 +214,19 @@ class _Gateway:
         finally:
             self.ib.cancelMktData(contract)
 
-    async def reserve(self, session, row, mandate, order, quote, binding):
+    async def reserve(self, session, row, mandate, order, quote, binding, allocated_cash):
         self.check()
         client_id = self.grant.client_id
         order_id = self.ib.client.getReqId()
+        key = digest([client_id, order_id])
+        if await session.scalar(
+            select(BrokerSubmissionIntent.id).where(
+                BrokerSubmissionIntent.account_id == mandate.account_id,
+                BrokerSubmissionIntent.account_binding == binding,
+                BrokerSubmissionIntent.broker_order_key == key,
+            )
+        ):
+            raise PolicyDenied("BROKER_ORDER_ID_REUSED")
         request = dict(
             environment=self.grant.environment,
             order=order,
@@ -226,6 +235,7 @@ class _Gateway:
             con_id=self.contracts[row.symbol][0].conId,
             quote=quote,
             cash_before=str(self.balance),
+            allocated_cash_before=str(allocated_cash),
             mandate_hash=mandate.details_hash,
             revision=row.revision_id,
             decision_id=row.id,
@@ -237,7 +247,7 @@ class _Gateway:
             account_binding=binding,
             configuration_sha256=digest(self.config),
             idempotency_key=digest([row.user_id, row.id]),
-            broker_order_key=digest([client_id, order_id]),
+            broker_order_key=key,
             request=request,
             request_sha256=digest(request),
             state="staged",
@@ -330,14 +340,21 @@ class _Gateway:
         )
         if result["permanent_id"]:
             intent.permanent_id = result["permanent_id"]
-        row.fills = result["fills"]
-        await session.flush()
-        _, _, expected = await ledger(session, mandate)
+        # Rechecking cancelled orders must include later transactions from
+        # the same allocation. Preserve cash outside the mandate separately.
         request = intent.request
-        signed = Decimal(-1) if row.order["side"] == "buy" else Decimal(1)
-        cash_expected = Decimal(request["cash_before"]) + sum(
-            signed * Decimal(fill["quantity"]) * Decimal(fill["price"]) - Decimal(fill["fee"]) for fill in row.fills
-        )
+        if "allocated_cash_before" not in request:
+            raise PolicyDenied("ALLOCATION_BASELINE_REQUIRED")
+        previous = row.fills
+        row.fills = result["fills"]
+        try:
+            with session.no_autoflush:
+                _, allocated_cash, expected = await ledger(session, mandate)
+        except (ValueError, ArithmeticError, PolicyDenied):
+            row.fills = previous
+            await journal(session, intent, "disputed_fills", result)
+            raise PolicyDenied("ALLOCATED_FILLS_REQUIRE_REVIEW") from None
+        cash_expected = Decimal(request["cash_before"]) - Decimal(request["allocated_cash_before"]) + allocated_cash
         result.update(
             cash=str(cash), cash_expected=str(cash_expected), positions={k: str(v) for k, v in positions.items()}
         )

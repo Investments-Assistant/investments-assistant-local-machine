@@ -298,3 +298,51 @@ def test_global_limits(cause, force_development_env):
         force_development_env.auto_daily_loss_limit_usd = 1
     with pytest.raises(PolicyDenied, match="GLOBAL_CAP_EXCEEDED"):
         global_limits(spec())
+
+
+@pytest.mark.parametrize(
+    ("fee", "currency", "quantity", "reason"),
+    [
+        ("0.01", "USD", 1, "UNEXPECTED_BROKER_ACTIVITY"),
+        ("0", "USD", 3, "UNEXPECTED_BROKER_ACTIVITY"),
+        ("0", "EUR", 2, "AWAITING_COMMISSION"),
+    ],
+)
+def test_overcharge_overfill_and_foreign_fee_keep_reservation(fee, currency, quantity, reason):
+    intent = make_intent()
+    execution = fill(intent, shares=quantity)
+    execution.commissionReport.commission = fee
+    execution.commissionReport.currency = currency
+    result, _ = match_receipts("DU0000", intent, [], [], [], [execution], NOW)
+    assert result["status"] in {"uncertain", "review"} and result["reason"] == reason
+
+
+@pytest.mark.parametrize("fee", ["-1", "NaN", "Infinity"])
+def test_negative_or_invalid_broker_commission(fee):
+    intent = make_intent()
+    execution = fill(intent)
+    execution.commissionReport.commission = fee
+    with pytest.raises(PolicyDenied, match="INVALID_COMMISSION"):
+        match_receipts("DU0000", intent, [], [], [], [execution], NOW)
+
+
+def test_completed_order_text_cannot_establish_broker_identity():
+    intent = make_intent()
+    close = trade(intent, "Cancelled")
+    result, ticket = match_receipts("DU0000", intent, [], [], [close], [], NOW)
+    assert not ticket and result["reason"] == "AWAITING_BROKER_EVIDENCE"
+    intent.permanent_id = "10"
+    with pytest.raises(PolicyDenied, match="PERMANENT_ID_CONFLICT"):
+        match_receipts("DU0000", intent, [], [], [close], [], NOW)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("lmtPrice", 101), ("orderType", "MKT"), ("totalQuantity", 3), ("clientId", 72), ("account", "other")],
+)
+def test_open_order_must_match_approved_economics_and_owner(field, value):
+    intent = make_intent()
+    opened = trade(intent, "Submitted")
+    setattr(opened.order, field, value)
+    with pytest.raises(PolicyDenied, match="ORDER_IDENTITY_CONFLICT"):
+        match_receipts("DU0000", intent, [], [opened], [], [], NOW)

@@ -408,3 +408,109 @@ async def test_expired_lease_is_never_retried(sandbox, monkeypatch):
     assert await dispatch_pending(sessions=factory) == ["blocked"]
     assert await dispatch_pending(sessions=factory) == []
     assert not sdk.sent
+
+
+@pytest.mark.parametrize(("settled", "expected"), [("99.99", 0), ("100", 1), ("10000", 2)])
+async def test_settled_cash_and_approved_order_cap(sandbox, monkeypatch, settled, expected):
+    factory, user, _, sdk, _ = sandbox
+
+    async def balances(_account):
+        return [
+            Record(value="10000", currency="USD", tag="CashBalance"),
+            Record(value=settled, currency="USD", tag="SettledCash"),
+        ]
+
+    monkeypatch.setattr(sdk, "accountSummaryAsync", balances)
+    decision = await issue(factory, user)
+    await dispatch_pending(sessions=factory)
+    async with factory() as session:
+        row = await session.get(EventDecision, decision)
+        if expected:
+            assert len(sdk.sent) == 1 and sdk.sent[0].totalQuantity == expected
+            assert row.order["reserved_cash"] == str(expected * 100)
+            assert row.status == "uncertain"
+        else:
+            assert row.reason == "NO_HEADROOM" and not row.intent_id and not sdk.sent
+
+
+async def test_competing_workers_and_reused_gateway_id(sandbox, monkeypatch):
+    factory, user, _, sdk, _ = sandbox
+
+    def acknowledge(contract, ticket):
+        sdk.sent.append(ticket)
+        ticket.permId = 9
+        return Record(order=ticket)
+
+    monkeypatch.setattr(sdk, "placeOrder", acknowledge)
+    decision = await issue(factory, user)
+    await asyncio.gather(dispatch_pending(sessions=factory), dispatch_pending(sessions=factory))
+    async with factory() as session:
+        row = await session.get(EventDecision, decision)
+        intent = await session.get(BrokerSubmissionIntent, row.intent_id)
+    sdk.completed = [trade(intent, "Cancelled")]
+    await refresh(factory, user, decision)
+    duplicate = await issue(factory, user, "2")
+    assert await dispatch_pending(sessions=factory) == ["abstain"]
+    async with factory() as session:
+        assert (await session.get(EventDecision, duplicate)).reason == "BROKER_ORDER_ID_REUSED"
+        assert (
+            await session.scalars(select(BrokerSubmissionIntent.id).where(BrokerSubmissionIntent.user_id == user))
+        ).one() == intent.id
+    assert len(sdk.sent) == 1
+
+    # A legitimate second order with a new ID settles. The cancelled order is
+    # still checked for late executions and must include the second fill.
+    sdk.client.getReqId = lambda: 4
+    monkeypatch.setattr(sdk, "placeOrder", FakeTWS.placeOrder.__get__(sdk))
+    second = await issue(factory, user, "3")
+    assert await dispatch_pending(sessions=factory) == ["uncertain"]
+    async with factory() as session:
+        second_row = await session.get(EventDecision, second)
+        second_intent = await session.get(BrokerSubmissionIntent, second_row.intent_id)
+    sdk.fills = [fill(second_intent, shares=2, orderId=4, permId=10)]
+    sdk.positions = [Record(account=sdk.account, position=2, contract=sdk.contract)]
+    sdk.cash = "800"
+    await refresh(factory, user, second)
+    await refresh(factory, user, decision)
+    async with factory() as session:
+        assert (await session.get(EventDecision, decision)).status == "cancelled"
+        assert (await session.get(EventDecision, second)).status == "filled"
+    assert len(sdk.sent) == 2
+
+
+async def test_cancel_permission_rechecked_before_network_write(sandbox):
+    factory, user, _, sdk, path = sandbox
+    decision = await issue(factory, user)
+    await dispatch_pending(sessions=factory)
+    async with factory.begin() as session:
+        row = await session.get(EventDecision, decision)
+        intent = await session.get(BrokerSubmissionIntent, row.intent_id)
+        assert await gateway.request_cancel(session, user, decision) == "cancel_requested"
+    sdk.opens = [trade(intent, "Submitted")]
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"cancel": False}))
+    await refresh(factory, user, decision)
+    async with factory() as session:
+        row = await session.get(EventDecision, decision)
+        assert row.status == "cancel_requested" and row.reason == "CANCEL_PERMISSION_REQUIRED"
+    assert not sdk.cancelled and len(sdk.sent) == 1
+
+
+async def test_unrepresentable_fee_remains_in_journal_without_corrupting_ledger(sandbox):
+    factory, user, _, sdk, _ = sandbox
+    decision = await issue(factory, user)
+    await dispatch_pending(sessions=factory)
+    async with factory() as session:
+        intent = await session.scalar(select(BrokerSubmissionIntent).where(BrokerSubmissionIntent.user_id == user))
+    sdk.fills = [fill(intent)]
+    sdk.fills[0].commissionReport.commission = "0.00000000001"
+    state = await refresh(factory, user, decision)
+    assert state["cash"] == "1000" and not state["positions"]
+    async with factory() as session:
+        row = await session.get(EventDecision, decision)
+        assert not row.fills and row.status == "review" and row.reason == "ALLOCATED_FILLS_REQUIRE_REVIEW"
+        payload = await session.scalar(
+            select(BrokerSubmissionEvent.payload).where(
+                BrokerSubmissionEvent.intent_id == intent.id, BrokerSubmissionEvent.kind == "disputed_fills"
+            )
+        )
+        assert payload["fills"][0]["fee"] == "1E-11"

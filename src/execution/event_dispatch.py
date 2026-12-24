@@ -247,7 +247,7 @@ async def _evaluate(session, row, user, manual, stack):
     row.reason = None
     order["actor"] = "manual_confirmation" if manual else "approved_event_mandate"
     if broker:
-        await broker.reserve(session, row, mandate, order, quote, binding)
+        await broker.reserve(session, row, mandate, order, quote, binding, cash)
         return broker
     row.order = order
     row.status = "filled"
