@@ -58,7 +58,12 @@ def test_accessions_amendments_and_ambiguous_names():
             result, dict(title=title, provenance={"filing": dict(accession=number, report_date=date)}), now
         )
 
-    assert record("a") == record("a")
+    later_receipt = identities(
+        result,
+        dict(title=title, provenance={"filing": dict(accession="a", report_date="2026-12-01")}),
+        now.replace(day=5),
+    )
+    assert record("a") == later_receipt
     assert record("a")[0] == record("b")[0]
     assert record("a")[1] != record("b")[1] and record("a")[2] != record("b")[2]
     assert record("a")[0] != record("a", "2026-12-02")[0]
