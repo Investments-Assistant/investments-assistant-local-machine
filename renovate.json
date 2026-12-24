@@ -2,7 +2,16 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":enablePreCommit", ":semanticCommits"],
   "timezone": "Europe/Lisbon",
-  "schedule": ["* * * * 1"],
+  "schedule": ["at any time"],
+  "dependencyDashboard": {
+    "enabled": true,
+    "autoclose": true
+  },
+  "dependencyDashboardApproval": false,
+  "prCreation": "immediate",
+  "prBodyNotes": [
+    "Related to the [Dependency Dashboard](https://github.com/Investments-Assistant/investments-assistant-local-machine/issues/1). Renovate closes the dashboard once all outstanding updates are resolved; merging this PR resolves only the updates listed here."
+  ],
   "automerge": false,
   "separateMajorMinor": true,
   "poetry": {

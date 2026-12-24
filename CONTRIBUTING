@@ -48,14 +48,24 @@ and create version tags.
 
 ## Dependency updates
 
-Once `renovate.json` is on `main`, an organization admin can enable the
-[Renovate GitHub App](https://github.com/apps/renovate) for this repository.
-The Dependency Dashboard issue tracks pending updates.
+The installed [Renovate GitHub App](https://github.com/apps/renovate) detects
+updates and opens pull requests automatically on its runs, without waiting for
+a weekly schedule or dashboard approval. Its normal rate and concurrency limits
+still apply. No separate GitHub Actions workflow or additional token is required.
 
-Renovate opens routine pull requests on Mondays (Europe/Lisbon), grouped by
-Python dependencies, GitHub Actions, pre-commit hooks and container images.
-Major upgrades and changes to exact Python pins get separate review. All
-pull requests require a manual merge. Security alerts can trigger earlier PRs.
+Updates are grouped by Python dependencies, GitHub Actions, pre-commit hooks and
+container images. Major upgrades and changes to exact Python pins get separate
+review. All pull requests require a manual merge and link to the
+[Dependency Dashboard](https://github.com/Investments-Assistant/investments-assistant-local-machine/issues/1),
+which also lists the update PRs. Review the diff and CI results, then merge into
+`main`. Renovate closes the dashboard on a subsequent run once no outstanding
+updates remain, and may reopen it when new updates appear. A single update PR
+does not close the shared dashboard while other upgrades remain pending.
+
+Updates that cannot be generated, including lockfile failures, remain on the
+dashboard for investigation. Existing exclusions and compatibility constraints
+in `renovate.json` still apply. To request an earlier run, use the dashboard's
+"Check this box to trigger a request for Renovate to run again" checkbox.
 
 Check the resolved versions in `poetry.lock` when reviewing Python updates.
 For image digests and manual updates to the hash-locked `requirements-poetry.txt`
