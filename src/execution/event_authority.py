@@ -10,7 +10,9 @@ from pydantic import Field, BaseModel, ConfigDict, StrictBool, AwareDatetime
 from sqlalchemy import select
 
 from src import config as app_config
-from src.db.models import User, DailyPnL
+from src.db.models import User, DailyPnL, NewsArticle, NewsRevision
+from src.events.models import Finding, EventWork
+from src.news.retention import policy_eligible
 from src.execution.models import identifier
 from src.execution.policy import PolicyDenied, digest
 from src.execution.mandates import immutable_details
@@ -48,6 +50,7 @@ class Grant(BaseModel):
     cancel: StrictBool
     free_api_smart_stream: StrictBool
     guaranteed_order_fee: Fee | None
+    fee_basis: Literal["contractual_all_in_ceiling"]
     guarantee_basis: str = Field(min_length=10, max_length=256)
     expires_at: AwareDatetime
     forward: Forward | None = None
@@ -106,16 +109,16 @@ def require_grant(grant: Grant, config, spec: Limits, now, *, purpose="submit"):
     if any(grant.contract_ids.get(symbol, 0) <= 0 for symbol in spec.symbols):
         raise PolicyDenied("UNAPPROVED_CONTRACT")
     if spec.environment == "live":
-        if not app_config.settings.live_trading_enabled:
+        if app_config.settings.live_trading_enabled is not True:
             raise PolicyDenied("LIVE_DISABLED")
-        if not grant.forward or spec.forward_hash != digest(forward_summary(grant)):
+        if not grant.forward or not grant.forward.sessions or spec.forward_hash != digest(forward_summary(grant)):
             raise PolicyDenied("FORWARD_ACCEPTANCE_REQUIRED")
 
 
 async def permission(session, owner, spec, now, *, mandate=None, purpose="submit"):
     if app_config.settings.offline:
         raise PolicyDenied("OFFLINE")
-    if not app_config.settings.ibkr_enabled:
+    if app_config.settings.ibkr_enabled is not True:
         raise PolicyDenied("IBKR_DISABLED")
     config, binding = await selected_account(session, user_id=owner, account_id=spec.account_id)
     grant = load_grant(owner, spec.account_id)
@@ -282,3 +285,54 @@ def mark_risk(mandate, spec, now, equity, day_count):
         raise PolicyDenied("MARKED_LOSS_LIMIT")
     if day_count >= spec.max_orders_per_day:
         raise PolicyDenied("DAILY_ORDER_FREQUENCY")
+
+
+async def verify_source(session, row, received, now):
+    """Revalidate the same public revision under its current storage and read permissions."""
+    from src.news.policy import source_policy
+
+    result = (
+        await session.execute(
+            select(NewsRevision.evidence, Finding.assessment)
+            .join(NewsArticle, NewsArticle.id == NewsRevision.article_id)
+            .join(EventWork, EventWork.revision_id == NewsRevision.id)
+            .join(Finding, Finding.revision_id == NewsRevision.id)
+            .where(
+                NewsRevision.id == row.revision_id,
+                NewsRevision.available_at == received,
+                NewsArticle.content_hash == NewsRevision.content_hash,
+                NewsArticle.available_at == received,
+                NewsArticle.visibility == "public",
+                NewsArticle.user_id.is_(None),
+                policy_eligible(),
+                EventWork.owner.is_(None),
+                EventWork.manual.is_(False),
+                EventWork.official.is_(True),
+                EventWork.article_id == NewsArticle.id,
+                EventWork.received_at == received,
+                Finding.user_id == row.user_id,
+                Finding.symbol == row.symbol,
+                Finding.verification == "confirmed",
+                Finding.kind == "earnings",
+                Finding.received_at == received,
+                Finding.ready_at >= received,
+                Finding.ready_at <= now,
+            )
+            .with_for_update(read=True)
+        )
+    ).one_or_none()
+    if not result:
+        raise PolicyDenied("PUBLIC_SOURCE_UNVERIFIED")
+    article, assessment = result
+    if (
+        digest(article.get("title")) != row.evidence["headline_digest"]
+        or article.get("published_at") != row.evidence["published_at"]
+        or not assessment
+        or assessment.get("outcome") != row.evidence["outcome"]
+        or row.revision_id not in assessment.get("evidence_ids", [])
+    ):
+        raise PolicyDenied("SOURCE_OR_ASSESSMENT_CHANGED")
+    declaration = article.get("provenance", {}).get("source_policy", {})
+    policy = source_policy(app_config.settings, declaration.get("identity"), now=now).require_collection()
+    if policy.transport != "public_https" or policy.fingerprint != declaration.get("sha256"):
+        raise PolicyDenied("SOURCE_PERMISSION_CHANGED")

@@ -11,11 +11,16 @@ from sqlalchemy import delete, select
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from src.db.models import User, BrokerAccount
+from src.db.models import User, NewsArticle, NewsRevision, BrokerAccount
 from src.execution import event_ibkr as gateway
+from src.news.policy import SourcePolicy
+from src.events.models import Finding, EventWork
 from src.web.authority import status
+from src.news.ingestion import ingest_articles
 from src.execution.policy import PolicyDenied
+from src.operations.models import OperationalAlert
 from src.tools.broker_accounts import encrypt_config
+from tests.news_policy_fixture import news_policy_fixture
 from src.execution.event_models import EventMandate, EventDecision
 from src.execution.event_dispatch import enqueue, dispatch_pending
 from tests.unit.event_broker_test import fill, trade, grant_values, broker_config
@@ -97,6 +102,7 @@ async def sandbox(integration_engine, force_development_env, monkeypatch, tmp_pa
     factory = async_sessionmaker(integration_engine, expire_on_commit=False)
     await BrokerSubmissionJournal(factory)._fixture()
     sdk = FakeTWS()
+    force_development_env.news_source_policies = {"rss:fixture": news_policy_fixture()}
     async with factory.begin() as session:
         user, account = await seed(session)
         user.trading_mode = "auto"
@@ -126,6 +132,14 @@ async def sandbox(integration_engine, force_development_env, monkeypatch, tmp_pa
         yield factory, user.id, mandate, sdk, path
     finally:
         async with factory.begin() as session:
+            articles = select(NewsArticle.id).where(
+                NewsArticle.url.startswith("https://fixture.invalid/" + user.id + "/")
+            )
+            await session.execute(delete(EventWork).where(EventWork.article_id.in_(articles)))
+            await session.execute(delete(NewsRevision).where(NewsRevision.article_id.in_(articles)))
+            await session.execute(delete(NewsArticle).where(NewsArticle.id.in_(articles)))
+            await session.execute(delete(Finding).where(Finding.user_id == user.id))
+            await session.execute(delete(OperationalAlert).where(OperationalAlert.user_id == user.id))
             await session.execute(delete(EventDecision).where(EventDecision.user_id == user.id))
             await session.execute(delete(EventMandate).where(EventMandate.user_id == user.id))
             ids = select(BrokerSubmissionIntent.id).where(BrokerSubmissionIntent.user_id == user.id)
@@ -137,19 +151,50 @@ async def sandbox(integration_engine, force_development_env, monkeypatch, tmp_pa
 
 async def issue(factory, user, revision="1"):
     async with factory.begin() as session:
-        now = datetime.now(UTC)
+        from src import config
+
+        url = "https://fixture.invalid/" + user + "/" + revision
+        article = await session.scalar(select(NewsArticle).where(NewsArticle.url == url))
+        if not article:
+            policy = SourcePolicy.model_validate(config.settings.news_source_policies["rss:fixture"])
+            await ingest_articles(
+                [dict(url=url, title="NVIDIA raises guidance", source="fixture", published_at=datetime.now(UTC))],
+                db_session=session,
+                issuer="NVIDIA",
+                official=True,
+                source_identity="rss:fixture",
+                source_policy=policy,
+            )
+            article = await session.scalar(select(NewsArticle).where(NewsArticle.url == url))
+            key = await session.scalar(select(NewsRevision.id).where(NewsRevision.article_id == article.id))
+            session.add(
+                Finding(
+                    user_id=user,
+                    event_id=key,
+                    material_key=key,
+                    revision_id=key,
+                    symbol="NVDA",
+                    kind="earnings",
+                    verification="confirmed",
+                    received_at=article.available_at,
+                    alerted_at=article.available_at,
+                    ready_at=article.available_at,
+                    assessment={"outcome": "candidate buy", "evidence_ids": [key]},
+                )
+            )
+        key = await session.scalar(select(NewsRevision.id).where(NewsRevision.article_id == article.id))
         return await enqueue(
             session,
             user_id=user,
-            revision_id=revision,
+            revision_id=key,
             symbol="NVDA",
             outcome="candidate buy",
             verified=True,
-            received_at=now,
+            received_at=article.available_at,
             official=True,
             manual=False,
             event_type="earnings",
-            published_at=now,
+            published_at=article.published_at,
             headline="NVIDIA raises guidance",
             quote=None,
         )
@@ -232,4 +277,134 @@ async def test_no_external_dispatch(sandbox, cause, code, force_development_env)
     assert await dispatch_pending(sessions=factory) == ["abstain"]
     async with factory.begin() as session:
         assert (await status(session, user))["last_decision"] == code
+    assert not sdk.sent
+
+
+@pytest.mark.parametrize(
+    ("cause", "reason"),
+    [
+        ("removed", "SOURCE_PERMISSION_REQUIRED"),
+        ("changed", "SOURCE_PERMISSION_CHANGED"),
+        ("private", "PUBLIC_SOURCE_UNVERIFIED"),
+        ("omitted", "SOURCE_OR_ASSESSMENT_CHANGED"),
+        ("newer", "SUPERSEDED_EVIDENCE"),
+        ("expired", "PUBLIC_SOURCE_UNVERIFIED"),
+    ],
+)
+async def test_external_source_is_revalidated(sandbox, force_development_env, cause, reason):
+    factory, user, _, sdk, _ = sandbox
+    decision = await issue(factory, user)
+    async with factory.begin() as session:
+        row = await session.get(EventDecision, decision)
+        work = await session.get(EventWork, row.revision_id)
+        finding = await session.scalar(select(Finding).where(Finding.revision_id == row.revision_id))
+        if cause == "removed":
+            force_development_env.news_source_policies = {}
+        elif cause == "changed":
+            force_development_env.news_source_policies["rss:fixture"]["retention_days"] = 15
+        elif cause == "private":
+            work.owner = user
+        elif cause == "omitted":
+            finding.assessment = {"outcome": "candidate buy", "evidence_ids": []}
+        elif cause == "newer":
+            now = datetime.now(UTC)
+            session.add(
+                Finding(
+                    user_id=user,
+                    event_id=finding.event_id,
+                    material_key="later",
+                    revision_id="later",
+                    symbol="NVDA",
+                    kind="earnings",
+                    verification="denied",
+                    received_at=now,
+                    alerted_at=now,
+                )
+            )
+        elif cause == "expired":
+            article = await session.get(NewsArticle, work.article_id)
+            article.provenance = dict(article.provenance, retention_state="retired")
+    assert await dispatch_pending(sessions=factory) == ["abstain"]
+    assert not sdk.sent
+    async with factory.begin() as session:
+        assert (await status(session, user))["last_decision"] == reason
+
+
+async def test_revoke_after_reservation_before_write(sandbox, monkeypatch):
+    factory, user, _, sdk, path = sandbox
+    original = gateway._Gateway.reserve
+
+    async def disable_after_reserve(*args):
+        await original(*args)
+        path.write_text(json.dumps(json.loads(path.read_text()) | {"write": False}))
+
+    monkeypatch.setattr(gateway._Gateway, "reserve", disable_after_reserve)
+    await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["blocked"]
+    assert not sdk.sent
+    async with factory() as session:
+        intent = await session.scalar(select(BrokerSubmissionIntent).where(BrokerSubmissionIntent.user_id == user))
+        assert intent.state == "blocked"
+
+
+async def test_acknowledgement_is_not_a_fill(sandbox, monkeypatch):
+    factory, user, _, sdk, _ = sandbox
+
+    def acknowledge(contract, ticket):
+        sdk.sent.append(ticket)
+        ticket.permId = 9
+        return Record(order=ticket)
+
+    monkeypatch.setattr(sdk, "placeOrder", acknowledge)
+    decision = await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["acknowledged"]
+    async with factory.begin() as session:
+        row = await session.get(EventDecision, decision)
+        intent = await session.get(BrokerSubmissionIntent, row.intent_id)
+        assert not row.fills and intent.permanent_id == "9"
+    sdk.completed = [trade(intent, "Inactive")]
+    assert (await refresh(factory, user, decision))["orders"][0]["status"] == "rejected"
+
+
+async def test_missing_gateway_surfaces_local_alert(sandbox, monkeypatch):
+    factory, user, _, sdk, _ = sandbox
+    monkeypatch.setattr(sdk, "isConnected", lambda: False)
+    await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["abstain"]
+    async with factory.begin() as session:
+        assert await session.scalar(
+            select(OperationalAlert.id).where(
+                OperationalAlert.user_id == user, OperationalAlert.rule == "gateway_sign_in"
+            )
+        )
+    assert not sdk.sent
+
+
+async def test_cash_mismatch_freezes_follow_on_orders(sandbox):
+    factory, user, _, sdk, _ = sandbox
+    decision = await issue(factory, user)
+    await dispatch_pending(sessions=factory)
+    async with factory() as session:
+        intent = await session.scalar(select(BrokerSubmissionIntent).where(BrokerSubmissionIntent.user_id == user))
+    sdk.fills = [fill(intent, shares=2)]
+    sdk.positions = [Record(account=sdk.account, position=2, contract=sdk.contract)]
+    state = await refresh(factory, user, decision)
+    assert state["orders"][0]["status"] == "review" and state["reason"] == "RECONCILIATION_REQUIRED"
+    await issue(factory, user, "2")
+    assert await dispatch_pending(sessions=factory) == ["abstain"]
+    assert len(sdk.sent) == 1
+
+
+async def test_expired_lease_is_never_retried(sandbox, monkeypatch):
+    factory, user, _, sdk, _ = sandbox
+    original = gateway._Gateway.reserve
+
+    async def expire(self, session, row, *args):
+        await original(self, session, row, *args)
+        row.checked_at -= timedelta(seconds=30)
+
+    monkeypatch.setattr(gateway._Gateway, "reserve", expire)
+    await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["blocked"]
+    assert await dispatch_pending(sessions=factory) == []
     assert not sdk.sent

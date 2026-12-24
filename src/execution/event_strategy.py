@@ -83,6 +83,8 @@ def direction(headline: str) -> str:
 
 def check_news(evidence: dict, now: datetime, external: bool):
     if evidence.get("timer"):
+        if evidence.get("outcome") != "candidate exit":
+            raise PolicyDenied("TIME_EXIT_ONLY")
         return
     if not evidence.get("revision_id") or evidence.get("verified") is not True or evidence.get("official") is not True:
         raise PolicyDenied("VERIFIED_ISSUER_REQUIRED")
@@ -165,7 +167,7 @@ def price_order(spec, symbol, quote, *, now, cash, owned, exposure, buy, lot=Dec
     bid, ask, fee = quote_check(spec, symbol, quote, now)
     lot, tick = positive(lot), positive(tick)
     limit = ask if buy else bid
-    if limit % tick:
+    if limit % tick or lot != lot.to_integral_value():
         raise PolicyDenied("TICK_MISMATCH")
     if buy:
         if owned:

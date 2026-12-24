@@ -14,12 +14,22 @@ from sqlalchemy.dialects.postgresql import insert
 
 from src import config as app_config
 from src.db.database import async_session
+from src.events.models import Finding
 from src.execution.policy import PolicyDenied, digest
 from src.execution.numeric import execution_precision
 from src.operations.alerts import emit
 from src.execution.event_models import EventMandate, EventDecision
 from src.execution.event_strategy import MAX_HOLD, Limits, decide, direction, check_news, quote_check
-from src.execution.event_authority import ledger, current, pending, authorize, mark_risk, permission, locked_user
+from src.execution.event_authority import (
+    ledger,
+    current,
+    pending,
+    authorize,
+    mark_risk,
+    permission,
+    locked_user,
+    verify_source,
+)
 
 BOOT = datetime.now(UTC)
 
@@ -145,7 +155,16 @@ async def _eligible(session, row, user, now, manual):
         .limit(1)
     ):
         raise PolicyDenied("SUPERSEDED_EVIDENCE")
+    # A newer denial can be visible before the model has finished with the first story.
+    if await session.scalar(
+        select(Finding.id)
+        .where(Finding.user_id == user.id, Finding.symbol == row.symbol, Finding.received_at > received)
+        .limit(1)
+    ):
+        raise PolicyDenied("SUPERSEDED_EVIDENCE")
     check_news(row.evidence, now, spec.environment != "simulator")
+    if spec.environment != "simulator" and not row.evidence.get("timer"):
+        await verify_source(session, row, received, now)
     return mandate, spec
 
 

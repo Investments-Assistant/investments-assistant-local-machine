@@ -29,6 +29,7 @@ def grant_values(environment="paper", **changes):
             cancel=True,
             free_api_smart_stream=True,
             guaranteed_order_fee="0",
+            fee_basis="contractual_all_in_ceiling",
             guarantee_basis="Synthetic test agreement",
             expires_at=NOW + timedelta(days=1),
         )
@@ -205,3 +206,95 @@ def test_no_automatic_release():
     foreign.order.orderRef = "manual"
     bad, _ = match_receipts("DU0000", intent, [], [foreign], [], [], NOW)
     assert bad["status"] == "review"
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ({"user_id": "other"}, "BROKER_GRANT_MISMATCH"),
+        ({"fee_basis": "estimate"}, "BROKER_GRANT_INVALID"),
+        ({"client_id": 0}, "BROKER_GRANT_INVALID"),
+        ({"write": 1}, "BROKER_GRANT_INVALID"),
+        ({"account_id": "other"}, "BROKER_GRANT_MISMATCH"),
+    ],
+)
+def test_broker_manifest_denies_unsafe_grants(tmp_path, force_development_env, change, code):
+    import json
+
+    from src.execution.event_authority import load_grant
+
+    path = tmp_path / "fixture.json"
+    path.write_text(json.dumps(grant_values() | change, default=str))
+    force_development_env.event_broker_grants_file = str(path)
+    with pytest.raises(PolicyDenied, match=code):
+        load_grant("fixture", "abc")
+
+
+def test_grant_required(force_development_env):
+    from src.execution.event_authority import load_grant
+
+    force_development_env.event_broker_grants_file = ""
+    with pytest.raises(PolicyDenied, match="BROKER_GRANT_REQUIRED"):
+        load_grant("fixture", "abc")
+
+
+def test_open_gateway_cannot_use_an_offline_session(force_development_env):
+    import asyncio
+
+    from src.execution.event_ibkr import open_gateway
+
+    force_development_env.offline = True
+    with pytest.raises(PolicyDenied, match="OFFLINE"):
+        asyncio.run(open_gateway({}, None).__aenter__())
+
+
+def test_forward_summary_is_versioned_and_marks_insufficient_evidence():
+    from src.execution.event_authority import forward_summary
+
+    grant = Grant(
+        **grant_values(
+            forward=dict(
+                version="guidance-v1",
+                sessions=15,
+                net_return="-0.44",
+                drawdown="1.50",
+                costs="0.05",
+                evidence_sha256="b" * 64,
+            )
+        )
+    )
+    assert forward_summary(grant)["status"] == "insufficient"
+    assert forward_summary(grant)["net_return"] == "-0.44"
+
+
+@pytest.mark.parametrize(
+    ("cause", "error"), [("day", "DAILY_ORDER_FREQUENCY"), ("loss", "MARKED_LOSS_LIMIT"), ("clock", "CLOCK_REGRESSION")]
+)
+def test_marked_limits(cause, error):
+    from src.execution.event_authority import mark_risk
+
+    mandate = Record(risk={})
+    limits = spec()
+    mark_risk(mandate, limits, NOW, limits.capital, 0)
+    with pytest.raises(PolicyDenied, match=error):
+        mark_risk(
+            mandate,
+            limits,
+            NOW - timedelta(seconds=cause == "clock"),
+            limits.capital - 100 if cause == "loss" else limits.capital,
+            limits.max_orders_per_day if cause == "day" else 0,
+        )
+
+
+@pytest.mark.parametrize("cause", ["symbols", "order", "loss"])
+def test_global_limits(cause, force_development_env):
+    from src.execution.event_authority import global_limits
+
+    if cause == "symbols":
+        force_development_env.auto_allowed_symbols_set = {"MSFT"}
+    elif cause == "order":
+        force_development_env.auto_max_trade_usd = 1
+    else:
+        force_development_env.auto_daily_loss_limit_usd = 1
+    with pytest.raises(PolicyDenied, match="GLOBAL_CAP_EXCEEDED"):
+        global_limits(spec())
