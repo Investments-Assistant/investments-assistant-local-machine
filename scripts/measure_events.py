@@ -118,7 +118,7 @@ async def run():
                 )
             async with async_playwright() as driver:
                 browser = await driver.chromium.launch()
-                page = await browser.new_page(viewport={"width": 1440, "height": 1000}, service_workers="block")
+                page = await browser.new_page(viewport={"width": 1440, "height": 1800}, service_workers="block")
                 page.on("pageerror", lambda e: errors.append(type(e).__name__))
 
                 async def local(route):
@@ -143,7 +143,10 @@ async def run():
                   window.receipts={};
                   const observer=new MutationObserver(() => requestAnimationFrame(() => {
                     for (const card of document.querySelectorAll('.monitor-event')) {
-                      if(card.getClientRects().length && card.innerText.includes('Synthetic issuer'))
+                      const headline = card.querySelector('h3');
+                      const r = headline.getBoundingClientRect();
+                      if (r.bottom < innerHeight && r.top >= 0 && card.innerText.includes('Synthetic issuer') &&
+                          document.elementFromPoint(r.left + 5, r.top + 5) === headline)
                         window.receipts[card.dataset.revision] ??= Date.now();
                     }
                   }));
@@ -224,6 +227,7 @@ async def run():
                                 local=seconds(f.ready_at),
                                 attempt=seconds(sent[key]),
                                 ack=seconds(d.acknowledged_at),
+                                send_to_ack=round((d.acknowledged_at - sent[key]).total_seconds(), 5),
                             )
                         )
                     samples.sort(key=lambda r: r["index"])
@@ -233,10 +237,11 @@ async def run():
         finally:
             app.should_exit = True
             await task
+            real_factory()._llm.close()
     warmed = samples[:-1]
     result = {
         name: stats([s[name] for s in warmed])
-        for name in ("publication_lag", "visible", "queue", "local", "attempt", "ack")
+        for name in ("publication_lag", "visible", "queue", "local", "attempt", "ack", "send_to_ack")
     }
     with model.open("rb") as file:
         result.update(

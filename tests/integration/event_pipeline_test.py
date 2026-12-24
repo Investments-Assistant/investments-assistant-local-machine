@@ -109,3 +109,79 @@ async def test_failure_rolls_back_all_and_unresolved_never_orders(monitors):
         for user in [a, b]:
             assert not await feed(session, user)
             assert not await session.scalar(select(EventDecision).where(EventDecision.user_id == user))
+
+
+async def test_storage_failure_is_atomic_and_backlog_yields_to_new_receipts(monitors, monkeypatch):
+    """Raise PostgreSQL disk_full inside the real transaction without exhausting the host."""
+    import pytest
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    from src.events import pipeline
+
+    sessions, a, b = monitors
+    async with sessions.begin() as session:
+        for i in range(51):
+            await import_record(session, a, record(f"NVIDIA raises guidance for scenario {i}"))
+
+    emit = pipeline.emit
+
+    async def fail_after_alert(session, **kwargs):
+        await emit(session, **kwargs)
+        await session.execute(text("DO $$ BEGIN RAISE EXCEPTION 'fixture' USING ERRCODE = '53100'; END $$"))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(pipeline, "emit", fail_after_alert)
+        with pytest.raises(DBAPIError) as error:
+            await publish_due(sessions=sessions)
+        assert error.value.orig.sqlstate == "53100"
+    async with sessions.begin() as session:
+        assert not await feed(session, a)
+        assert not await session.scalar(select(OperationalAlert).where(OperationalAlert.user_id == a))
+        assert not await session.scalar(select(EventDecision).where(EventDecision.user_id == a))
+        assert (
+            len(
+                (
+                    await session.scalars(select(EventWork).where(EventWork.owner == a, EventWork.state == "queued"))
+                ).all()
+            )
+            == 51
+        )
+
+    assert await publish_due(sessions=sessions) == 50
+    async with sessions.begin() as session:
+        batch = await feed(session, a)
+        assert len(batch) == 50 and all(not row["headline"].endswith("scenario 0") for row in batch)
+    assert await publish_due(sessions=sessions) == 1
+    assert await publish_due(sessions=sessions) == 0
+    async with sessions.begin() as session:
+        alerts = await feed(session, a, 60)
+        assert len(alerts) == len({row["revision_id"] for row in alerts}) == 51
+        assert not await feed(session, b)
+
+
+async def test_monitoring_is_rechecked_after_inference_and_expired_text_disappears(monitors):
+    sessions, a, _ = monitors
+    async with sessions.begin() as session:
+        await import_record(session, a, record("NVIDIA raises quarterly guidance", official=True))
+    await publish_due(sessions=sessions)
+
+    async def disabled_during_inference(data):
+        async with sessions.begin() as session:
+            user = await session.get(User, a)
+            user.preferences = {"monitoring_enabled": False}
+        return await valid(data)
+
+    assert not await assess_due(sessions=sessions, model=disabled_during_inference)
+    async with sessions.begin() as session:
+        alert = (await feed(session, a))[0]
+        assert alert["assessment"]["reason"] == "MONITORING_DISABLED"
+        assert not await session.scalar(select(EventDecision).where(EventDecision.user_id == a))
+        article = await session.scalar(select(NewsArticle).where(NewsArticle.user_id == a))
+        article.provenance = {"retention_state": "retired"}
+        await session.flush()
+        assert not await feed(session, a)
+    await prune(sessions=sessions)
+    async with sessions.begin() as session:
+        assert not await session.scalar(select(OperationalAlert).where(OperationalAlert.user_id == a))
+        assert not await session.scalar(select(Finding).where(Finding.user_id == a))

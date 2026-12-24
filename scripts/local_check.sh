@@ -28,6 +28,7 @@ if (($#)); then
     case "$1" in
       browser) poetry run python scripts/verify_browser.py ;;
       latency) poetry run python scripts/measure_events.py ;;
+      shadow) shift; poetry run python scripts/shadow_observation.py "$@" ;;
       *) poetry run pytest -q "$@" ;;
     esac
     exit

@@ -76,10 +76,12 @@ def offline_flow(page, base, restarted):
 
 
 def verify_monitor(page, context, other, base, screenshots):
+    page.locator("#chat-retention-controls").evaluate("e => e.open = false")
     configure(page)
     card = upload(page, "NVIDIA raises guidance for Q1")
     expect(card).to_contain_text("RECOMMEND", timeout=10000)
     assert context.request.get(base + "/api/authority").json()["orders"] == []
+    expect(page.locator("#authority-confirm")).to_contain_text("Confirm buy 2 NVDA")
     assert other.request.get(base + "/api/monitor/feed").json() == []
     assert context.request.post(base + "/api/monitor/settings", data={}).status == 403
     card.get_by_role("button", name="Acknowledge").click()
@@ -106,6 +108,15 @@ def verify_monitor(page, context, other, base, screenshots):
     expect(page.locator("#authority-effective")).to_contain_text("APPROVED_MANDATE_REQUIRED")
     expect(upload(page, "NVIDIA raises guidance for Q4")).to_contain_text("APPROVED_MANDATE_REQUIRED", timeout=10000)
     assert len(context.request.get(base + "/api/authority").json()["orders"]) == 2
+    # A new allocation must never revive the earlier denied order.
+    configure(page)
+    expect(page.locator("#authority-effective")).to_contain_text("Eligible for checks")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator(".kill-switch").click()
+    expect(page.locator("#authority-effective")).to_contain_text("DAILY_HALT")
+    blocked = upload(page, "NVIDIA raises guidance for Q1 next year")
+    expect(blocked).to_contain_text("DAILY_HALT", timeout=10000)
+    assert context.request.get(base + "/api/authority").json()["orders"] == []
     page.locator("#btn-recommend").click()
     expect(page.locator("#authority-effective")).to_contain_text("Recommend")
     page.locator("#monitor-view").evaluate("e=>e.scrollTop=0")
