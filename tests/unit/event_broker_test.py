@@ -435,3 +435,27 @@ async def test_contract_qualification_precedes_data_requests(monkeypatch, force_
         else:
             await broker.quote("NVDA")
     sdk.reqMktData.assert_not_called()
+
+
+def test_changed_forward_evidence_invalidates_prior_review():
+    from src.execution.policy import digest
+    from src.execution.event_authority import forward_summary, require_forward_acceptance
+
+    record = dict(version="guidance-v1", sessions=60, net_return="0", drawdown="1", costs="0", evidence_sha256="b" * 64)
+
+    def evidence(**changes):
+        return Grant(**grant_values(forward={**record, **changes}))
+
+    # Exercise only evidence binding. The fixture has no gateway or live grant.
+    accepted = spec(accept_forward=True, forward_hash=digest(forward_summary(evidence())))
+    require_forward_acceptance(evidence(), accepted)
+    for grant in (
+        Grant(**grant_values()),
+        evidence(sessions=0),
+        evidence(costs="1"),
+        evidence(evidence_sha256="a" * 64),
+    ):
+        with pytest.raises(PolicyDenied, match="FORWARD_ACCEPTANCE_REQUIRED"):
+            require_forward_acceptance(grant, accepted)
+    with pytest.raises(PolicyDenied, match="FORWARD_ACCEPTANCE_REQUIRED"):
+        require_forward_acceptance(evidence(), spec())

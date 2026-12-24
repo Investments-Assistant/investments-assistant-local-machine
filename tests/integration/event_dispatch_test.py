@@ -178,3 +178,83 @@ async def test_timer_uses_only_allocated_long_shares(accounts):
     assert await dispatch_pending(sessions=factory) == ["filled"]
     result = await view(factory, user)
     assert result["positions"] == {} and result["cash"] == "998"
+
+
+@pytest.mark.parametrize(
+    "change,reason",
+    [
+        ("inactive", "PRINCIPAL_INACTIVE"),
+        ("mandate", "MANDATE_CHANGED_AFTER_APPROVAL"),
+        ("expiry", "MANDATE_EXPIRED"),
+        ("loss", "MARKED_LOSS_LIMIT"),
+        ("symbol", "NOT_ALLOWLISTED"),
+        ("forged_timer", "EXIT_NOT_DUE"),
+    ],
+)
+async def test_dispatch_denies_stale_or_altered_authority(accounts, change, reason):
+    from src.execution.policy import digest
+    from src.execution.mandates import immutable_details
+
+    factory, user, _ = accounts
+    key = await issue(factory, user)
+    async with factory.begin() as session:
+        row = await session.get(EventDecision, key)
+        mandate = await session.get(EventMandate, row.mandate_id)
+        if change == "inactive":
+            (await session.get(User, user)).is_active = False
+        elif change == "mandate":
+            mandate.specification = dict(mandate.specification, max_order="400")
+        elif change == "expiry":
+            mandate.specification = dict(
+                mandate.specification, expires_at=(datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+            )
+            mandate.details_hash = digest(immutable_details(mandate))
+            mandate.approval = dict(mandate.approval, details_hash=mandate.details_hash)
+        elif change == "loss":
+            mandate.risk = {"halt": "MARKED_LOSS_LIMIT"}
+        elif change == "symbol":
+            row.symbol = "AMD"
+            row.evidence = dict(row.evidence, symbol=row.symbol)
+            row.evidence_hash = digest(row.evidence)
+        elif change == "forged_timer":
+            row.evidence = dict(row.evidence, timer="absent", outcome="candidate exit")
+            row.evidence_hash = digest(row.evidence)
+    assert await dispatch_pending(sessions=factory) == ["abstain"]
+    async with factory() as session:
+        row = await session.get(EventDecision, key)
+        assert row.reason == reason and not row.order and not row.intent_id
+    assert await dispatch_pending(sessions=factory) == []
+
+
+async def test_no_replacement_with_active_or_unreconciled_mandate(accounts):
+    factory, user, _ = accounts
+    now = datetime.now(UTC)
+    pending_id = await issue(factory, user)
+    async with factory.begin() as session:
+        for days in [-1, 31]:
+            with pytest.raises(PolicyDenied, match="MANDATE_REVIEW_WINDOW"):
+                await approve(session, user, spec(expires_at=now + timedelta(days=days)))
+        valid = spec(expires_at=now + timedelta(days=1))
+        with pytest.raises(PolicyDenied, match="REVOKE_BEFORE_REPLACING"):
+            await approve(session, user, valid)
+        row = await session.get(EventDecision, pending_id)
+        row.status = "uncertain"
+        await revoke(session, user, row.mandate_id)
+        with pytest.raises(PolicyDenied, match="RECONCILIATION_REQUIRED"):
+            await approve(session, user, valid)
+
+
+async def test_changed_economics_need_new_proposal(accounts):
+    from src.execution.policy import digest
+
+    factory, _, user = accounts
+    key = await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["proposal"]
+    async with factory.begin() as session:
+        row = await session.get(EventDecision, key)
+        row.evidence = dict(row.evidence, quote=dict(row.evidence["quote"], ask="100.01"))
+        row.evidence_hash = digest(row.evidence)
+    assert await confirm(user, key, sessions=factory) == "abstain"
+    result = await view(factory, user)
+    assert result["last_decision"] == "PROPOSAL_CHANGED_OR_EXPIRED"
+    assert not result["orders"] and not result["proposal_id"]

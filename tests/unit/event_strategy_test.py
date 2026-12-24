@@ -163,3 +163,31 @@ def test_direction_abstains(headline):
 def test_limits(changes):
     with pytest.raises(ValueError):
         spec(**changes)
+
+
+def test_time_exit_cannot_create_buying_power():
+    with pytest.raises(PolicyDenied, match="TIME_EXIT_ONLY"):
+        evaluate(news=evidence(timer="expired"))
+
+
+def test_exit_fee_requires_settled_cash():
+    with pytest.raises(PolicyDenied, match="INSUFFICIENT_SETTLED_CASH"):
+        evaluate(
+            limits=spec(fee_ceiling="1"),
+            news=evidence(outcome="candidate exit", headline="NVIDIA cuts guidance"),
+            market=quote(fee="1"),
+            owned=Decimal(1),
+            cash=Decimal("0.99"),
+        )
+
+
+async def test_too_many_rows_cannot_produce_a_partial_ledger():
+    from types import SimpleNamespace
+    from unittest.mock import Mock, AsyncMock
+
+    from src.execution.event_authority import ledger
+
+    rows = Mock()
+    rows.all.return_value = [None] * 10001
+    with pytest.raises(PolicyDenied, match="AUDIT_CAPACITY"):
+        await ledger(SimpleNamespace(scalars=AsyncMock(return_value=rows)), SimpleNamespace(id="m", user_id="u"))

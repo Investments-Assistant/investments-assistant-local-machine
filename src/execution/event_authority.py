@@ -82,6 +82,17 @@ def forward_summary(grant=None):
     return dict(status="insufficient", version=VERSION, sessions=0, net_return=None, costs=None, drawdown=None)
 
 
+def require_forward_acceptance(grant: Grant, spec: Limits):
+    """Match the accepted evidence independently of the deployment's live switch."""
+    if (
+        not spec.accept_forward
+        or not grant.forward
+        or not grant.forward.sessions
+        or spec.forward_hash != digest(forward_summary(grant))
+    ):
+        raise PolicyDenied("FORWARD_ACCEPTANCE_REQUIRED")
+
+
 def require_grant(grant: Grant, config, spec: Limits, now, *, purpose="submit"):
     # The port alone proves nothing. Bind to the exact operator-verified managed
     # account as well as environment, approved session and qualified contracts.
@@ -111,8 +122,7 @@ def require_grant(grant: Grant, config, spec: Limits, now, *, purpose="submit"):
     if spec.environment == "live":
         if app_config.settings.live_trading_enabled is not True:
             raise PolicyDenied("LIVE_DISABLED")
-        if not grant.forward or not grant.forward.sessions or spec.forward_hash != digest(forward_summary(grant)):
-            raise PolicyDenied("FORWARD_ACCEPTANCE_REQUIRED")
+        require_forward_acceptance(grant, spec)
 
 
 async def permission(session, owner, spec, now, *, mandate=None, purpose="submit"):
