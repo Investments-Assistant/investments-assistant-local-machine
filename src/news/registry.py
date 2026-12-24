@@ -1,5 +1,6 @@
 """Shared RSS candidates and parsing. Neither source availability nor rights follow from inclusion."""
 
+from io import BytesIO
 import re
 
 import feedparser
@@ -95,7 +96,8 @@ def parse_feed(body: bytes):
     # A string can cause feedparser to open an unreviewed URL or local file.
     if not isinstance(body, bytes):
         raise ValueError("RSS_BYTES_REQUIRED")
-    feed = feedparser.parse(body)
+    # Raw bytes can still be interpreted as a filesystem path by feedparser.
+    feed = feedparser.parse(BytesIO(body))
     if getattr(feed, "bozo", False) and not feed.entries:
         raise ValueError("INVALID_RSS_DOCUMENT")
     return feed

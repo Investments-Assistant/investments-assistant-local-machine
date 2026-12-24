@@ -12,19 +12,25 @@ from datetime import UTC, datetime
 import contextlib
 
 from src.config import get_settings
+from src.tools.yahoo import charge, reserve
 from src.security.errors import safe_exception_code
 from src.agent.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 
-def yahoo_market_data_denial() -> dict | None:
+def _denial(code):
+    return {"available": False, "error": code, "error_code": code}
+
+
+def yahoo_market_data_denial(symbols=None, *, weight=1) -> dict | None:
     """No market/provider import or egress without exact operator opt-in."""
     if getattr(get_settings(), "offline", False) is True:
-        return {"available": False, "error": "OFFLINE", "error_code": "OFFLINE"}
+        return _denial("OFFLINE")
     if get_settings().yahoo_market_data_enabled is not True:
-        code = "YAHOO_MARKET_DATA_DISABLED_PENDING_OPERATOR_REVIEW"
-        return {"available": False, "error": code, "error_code": code}
+        return _denial("YAHOO_MARKET_DATA_DISABLED_PENDING_OPERATOR_REVIEW")
+    if symbols is not None and (code := reserve(symbols, weight=weight)):
+        return _denial(code)
     return None
 
 
@@ -63,7 +69,7 @@ def get_stock_data(
     period: str = "1mo",
     interval: str = "1d",
 ) -> dict:
-    if denied := yahoo_market_data_denial():
+    if denied := yahoo_market_data_denial(symbols or [], weight=2):
         return denied
     import yfinance as yf
 
@@ -71,7 +77,7 @@ def get_stock_data(
     for sym in symbols:
         try:
             ticker = yf.Ticker(sym)
-            df = ticker.history(period=period, interval=interval)
+            df = ticker.history(period=period, interval=interval, timeout=10)
             info = ticker.info or {}
             result[sym] = {
                 "company_name": info.get("longName", sym),
@@ -98,10 +104,6 @@ def get_crypto_data(
 
 def get_market_overview() -> dict:
     """Snapshot of major indices, VIX, bonds, commodities."""
-    if denied := yahoo_market_data_denial():
-        return denied
-    import yfinance as yf
-
     tickers = {
         "S&P 500": "^GSPC",
         "NASDAQ 100": "^NDX",
@@ -116,6 +118,10 @@ def get_market_overview() -> dict:
         "Ethereum": "ETH-USD",
         "Dollar Index": "DX-Y.NYB",
     }
+    if denied := yahoo_market_data_denial(list(tickers.values())):
+        return denied
+    import yfinance as yf
+
     result: dict[str, Any] = {
         "timestamp": datetime.now(UTC).isoformat(),
         "markets": {},
@@ -173,13 +179,13 @@ def _build_signals(
 
 def get_technical_indicators(symbol: str, period: str = "6mo") -> dict:
     """Calculate RSI, MACD, Bollinger Bands, EMA 20/50/200, ATR, OBV."""
-    if denied := yahoo_market_data_denial():
+    if denied := yahoo_market_data_denial([symbol]):
         return denied
     import ta
     import yfinance as yf
 
     try:
-        df = yf.Ticker(symbol).history(period=period, interval="1d")
+        df = yf.Ticker(symbol).history(period=period, interval="1d", timeout=10)
         if df.empty or len(df) < 20:
             return {"error": f"Insufficient data for {symbol}"}
 
@@ -285,7 +291,7 @@ def _clean_option_list(lst: list[dict]) -> list[dict]:
 
 def get_options_chain(symbol: str, expiry: str | None = None) -> dict:
     """Fetch options chain for a stock symbol."""
-    if denied := yahoo_market_data_denial():
+    if denied := yahoo_market_data_denial([symbol], weight=4):
         return denied
     import yfinance as yf
 
@@ -317,11 +323,14 @@ def search_ticker(query: str) -> dict:
     """Search Yahoo Finance for matching ticker symbols."""
     if denied := yahoo_market_data_denial():
         return denied
+    if not isinstance(query, str) or not 1 <= len(query) <= 100 or not query.isprintable():
+        return _denial("YAHOO_INVALID_QUERY")
+    if denied := charge(1):
+        return _denial(denied)
     import yfinance as yf
 
     try:
-        # yfinance doesn't have a search API; use a simple approach
-        results = yf.Search(query, max_results=10)
+        results = yf.Search(query, max_results=10, news_count=0, lists_count=0, timeout=10)
         quotes = results.quotes if hasattr(results, "quotes") else []
         return {
             "query": query,
@@ -344,19 +353,14 @@ def search_ticker(query: str) -> dict:
 
 def get_earnings_calendar(days_ahead: int = 7, symbols: list[str] | None = None) -> dict:
     """Return upcoming earnings via yfinance (best-effort)."""
-    if denied := yahoo_market_data_denial():
+    if denied := yahoo_market_data_denial(symbols):
         return denied
+    if symbols is None:
+        return {"days_ahead": days_ahead, "earnings": [], "note": "Provide specific symbols for earnings dates."}
     import yfinance as yf
 
     result: dict[str, Any] = {"days_ahead": days_ahead, "earnings": []}
-    targets = symbols if symbols else []
-    if not targets:
-        # Return a note — full calendar requires premium data
-        result["note"] = (
-            "Full earnings calendar requires a NewsAPI or premium data subscription. "
-            "Provide specific symbols for individual earnings dates."
-        )
-    for sym in targets:
+    for sym in symbols:
         try:
             cal = yf.Ticker(sym).calendar
             if cal is not None and not cal.empty:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 from datetime import UTC, datetime
 
@@ -58,6 +59,14 @@ def _normalize_pair(pair: str) -> str:
     return p
 
 
+def _targets(pairs):
+    if not isinstance(pairs, list) or not 1 <= len(pairs) <= 20:
+        return []
+    if any(not isinstance(p, str) or not re.fullmatch(r"[a-zA-Z]{3}[/ -]?[a-zA-Z]{3}(?:=[Xx])?", p) for p in pairs):
+        return []
+    return [_normalize_pair(p) for p in pairs]
+
+
 def _display_pair(yf_symbol: str) -> str:
     """'EURUSD=X' → 'EUR/USD'."""
     base = yf_symbol.replace("=X", "")
@@ -94,17 +103,17 @@ def get_forex_data(
     interval: str = "1d",
 ) -> dict:
     """Fetch OHLCV history for forex pairs via Yahoo Finance."""
-    if denied := yahoo_market_data_denial():
+    targets = _targets(pairs)
+    if denied := yahoo_market_data_denial(targets, weight=2):
         return denied
     import yfinance as yf
 
     result: dict[str, object] = {}
-    for pair in pairs:
-        sym = _normalize_pair(pair)
+    for sym in targets:
         display = _display_pair(sym)
         try:
             ticker = yf.Ticker(sym)
-            df = ticker.history(period=period, interval=interval)
+            df = ticker.history(period=period, interval=interval, timeout=10)
             info = ticker.info or {}
             price = info.get("regularMarketPrice") or info.get("currentPrice")
             result[display] = {
@@ -120,11 +129,11 @@ def get_forex_data(
 
 def get_forex_rates(pairs: list[str] | None = None) -> dict:
     """Snapshot of current spot rates, daily change %, and pip size."""
-    if denied := yahoo_market_data_denial():
+    targets = _targets(pairs) if pairs is not None else _DEFAULT_PAIRS
+    if denied := yahoo_market_data_denial(targets):
         return denied
     import yfinance as yf
 
-    targets = [_normalize_pair(p) for p in pairs] if pairs else _DEFAULT_PAIRS
     result: dict[str, Any] = {
         "timestamp": datetime.now(UTC).isoformat(),
         "rates": {},

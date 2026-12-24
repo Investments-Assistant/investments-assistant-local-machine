@@ -59,13 +59,11 @@ def _enrich_position(pos: dict, symbol_key: str = "symbol") -> dict:
     """Add current market price to a position if not already present."""
     from src.tools.market_data import yahoo_market_data_denial
 
-    if yahoo_market_data_denial():
+    sym = pos.get(symbol_key)
+    if not sym or pos.get("current_price") or yahoo_market_data_denial([sym]):
         return pos
     import yfinance as yf
 
-    sym = pos.get(symbol_key)
-    if not sym or pos.get("current_price"):
-        return pos
     try:
         ticker = yf.Ticker(sym)
         info = ticker.info or {}

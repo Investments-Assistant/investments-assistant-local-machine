@@ -186,9 +186,12 @@ class TestFetchRss:
     def fixture_transport(self):
         # Parser semantics are tested here; public-address/TLS transport has its
         # own denial, redirect, DNS-pinning and response-bound contract tests.
-        with patch(
-            "src.news.sources.fetch_public",
-            return_value=SimpleNamespace(body=b"<rss/>", status=200),
+        with (
+            patch(
+                "src.news.sources.fetch_public",
+                return_value=SimpleNamespace(body=b"<rss/>", status=200),
+            ),
+            patch("src.news.sources._require_public"),
         ):
             yield
 

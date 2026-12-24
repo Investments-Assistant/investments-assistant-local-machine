@@ -17,6 +17,7 @@ from bs4 import BeautifulSoup
 
 from src.config import settings
 from src.news.http import PublicFetchError, fetch_public
+from src.news.policy import source_policy
 from src.news.registry import RSS_FEEDS, sentiment, parse_feed
 from src.agent.utils.logger import get_logger
 from src.operations.workloads import WorkPool
@@ -150,11 +151,21 @@ def fetch_rss_source(source, url, *, max_per_feed=20, headers=None):
     return articles, response
 
 
+def _require_public(identity):
+    """Legacy standalone batches have no scheduler checking rights for them."""
+    if settings.offline is True:
+        raise PublicFetchError("OFFLINE")
+    policy = source_policy(settings, identity).require_collection()
+    if policy.transport != "public_https":
+        raise PublicFetchError("SOURCE_POLICY_SCOPE_MISMATCH")
+
+
 def fetch_rss(max_per_feed: int = 20) -> list[dict[str, Any]]:
     """Direct read adapter; scheduled ingestion uses per-source durable leases."""
     articles = ArticleBatch()
     for source, url in RSS_FEEDS.items():
         try:
+            _require_public("rss:" + url)
             batch, _ = fetch_rss_source(source, url, max_per_feed=max_per_feed)
             articles.extend(batch)
         except Exception as exc:
@@ -256,7 +267,8 @@ async def fetch_scraped(max_per_site: int = 10, *, targets=None) -> list[dict[st
 
     for source, url, item_sel, title_sel, summary_sel in _SCRAPE_TARGETS if targets is None else targets:
         try:
-            resp = await source_work.arun(fetch_public, url, headers=headers, timeout=25)
+            _require_public("scrape:" + url)
+            resp = await source_work.arun(fetch_public, url, headers=headers, exact=True, timeout=25)
             soup = BeautifulSoup(resp.text, "lxml")
             for i, item in enumerate(soup.select(item_sel)):
                 if i >= max_per_site:
