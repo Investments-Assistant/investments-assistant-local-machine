@@ -114,13 +114,13 @@ async def assess(*, evidence, finding, quote, exposure, conflicting, now, model=
     choice = Interpretation(
         evidence="primary", impact="unclear", contrary="unverified", horizon="unknown", outcome="abstain"
     )
-    elapsed = (now - finding.alerted_at).total_seconds()
+    elapsed = (now - finding.received_at).total_seconds()
     if elapsed < 0 or elapsed >= 50:
         reason = "QUEUE_DEADLINE_OR_CLOCK"
     else:
         try:
             async with asyncio.timeout(min(40, 50 - elapsed)):
-                choice = await model(
+                candidate = await model(
                     dict(
                         primary=title,
                         verification=finding.verification,
@@ -130,14 +130,18 @@ async def assess(*, evidence, finding, quote, exposure, conflicting, now, model=
                         exposure=exposure,
                     )
                 )
-                choice = Interpretation.model_validate(choice)
+                choice = Interpretation.model_validate(candidate)
         except TimeoutError:
             reason = "MODEL_TIMEOUT"
         except Exception:
             reason = "MODEL_UNAVAILABLE_OR_INVALID"
     outcome = choice.outcome
     if outcome.startswith("candidate") and (
-        not verified or not evidence.get("published_at") or outcome != direction(title) or conflicting
+        not verified
+        or finding.kind != "earnings"
+        or not evidence.get("published_at")
+        or outcome != direction(title)
+        or conflicting
     ):
         reason = "INSUFFICIENT_OR_CONFLICTING_EVIDENCE"
     if reason:
@@ -146,7 +150,10 @@ async def assess(*, evidence, finding, quote, exposure, conflicting, now, model=
         evidence_ids=[finding.revision_id] + [x["id"] for x in conflicting],
         changed=title,
         verification=finding.verification,
-        inference=IMPACT[choice.impact],
+        inference=IMPACT[choice.impact]
+        if choice.impact
+        == {"earnings": "cash_flow", "regulatory": "restrictions", "leadership": "execution"}.get(finding.kind)
+        else IMPACT["unclear"],
         uncertainty="uncalibrated" if verified else "high",
         contrary=CONTRARY[choice.contrary],
         price=price,

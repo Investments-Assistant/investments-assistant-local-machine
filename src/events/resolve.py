@@ -99,7 +99,7 @@ def classify(title, *, official=False, issuer=None, published=None):
     for label, pattern in (
         ("correction", r"\b(correct\w*|amend\w*|retract\w*)\b|8-k/a"),
         ("denied", r"\b(denies|denied|denial|dismisses claims|refutes|false|not|debunks)\b"),
-        ("advocacy", r"\b(backs?|urges?|calls? (?:on|for)|supports?|should|advocates?|wants?)\b"),
+        ("advocacy", r"\b(backs|urges?|calls? (?:on|for)|supports?|should|advocates?|wants?)\b"),
         ("allegation", r"\b(alleg\w*|accus\w*|claims?|whistleblower)\b"),
         (
             "reported",

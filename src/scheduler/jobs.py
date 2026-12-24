@@ -229,6 +229,7 @@ def setup_scheduler() -> None:
         coalesce=True,
         misfire_grace_time=30,
     )
+    setup_event_jobs(scheduler)
     scheduler.start()
     logger.info("Scheduler started (%d jobs)", len(scheduler.get_jobs()))
 
@@ -237,3 +238,32 @@ def shutdown_scheduler() -> None:
     if scheduler.running:
         scheduler.shutdown(wait=False)
         logger.info("Scheduler stopped")
+
+
+def setup_event_jobs(target):
+    from src.events.discord import deliver_due
+    from src.events.pipeline import prune, assess_due, publish_due
+    from src.news.collection import poll_due
+    from src.execution.event_ibkr import reconcile_pending
+    from src.execution.event_dispatch import time_exits, dispatch_pending
+
+    for callback, seconds in (
+        (publish_due, 0.25),
+        (assess_due, 0.5),
+        (deliver_due, 0.5),
+        (dispatch_pending, 0.5),
+        (time_exits, 60),
+        (reconcile_pending, 15),
+        (poll_due, 5),
+        (prune, 3600),
+    ):
+        target.add_job(
+            callback,
+            "interval",
+            seconds=seconds,
+            id="event_" + callback.__name__,
+            replace_existing=True,
+            coalesce=True,
+            max_instances=1,
+            misfire_grace_time=5,
+        )
