@@ -514,3 +514,71 @@ async def test_unrepresentable_fee_remains_in_journal_without_corrupting_ledger(
             )
         )
         assert payload["fills"][0]["fee"] == "1E-11"
+
+
+@pytest.mark.parametrize(
+    ("cause", "reason"),
+    [
+        ("scope", "AUTHORITY_CHANGED"),
+        ("intent", "INTENT_MISMATCH"),
+        ("pending", "STALE_MARKET_OR_PENDING"),
+    ],
+)
+async def test_changed_authority_or_order_prevents_handoff(sandbox, monkeypatch, cause, reason):
+    factory, user, _, sdk, path = sandbox
+    original = gateway._Gateway.reserve
+
+    async def change_after_reserve(self, session, row, *args):
+        await original(self, session, row, *args)
+        if cause == "scope":
+            path.write_text(json.dumps(json.loads(path.read_text()) | {"contract_ids": {"NVDA": 987}}))
+        elif cause == "intent":
+            intent = await session.get(BrokerSubmissionIntent, row.intent_id)
+            intent.request = dict(intent.request, order_id=987)
+        else:
+            sdk.opens = [Record()]
+
+    monkeypatch.setattr(gateway._Gateway, "reserve", change_after_reserve)
+    decision = await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["blocked"]
+    async with factory() as session:
+        row = await session.get(EventDecision, decision)
+        assert row.reason == reason and (await session.get(BrokerSubmissionIntent, row.intent_id)).state == "blocked"
+    assert not sdk.sent
+
+
+@pytest.mark.parametrize(
+    ("cause", "reason"),
+    [
+        ("capacity", "BROKER_REVIEW_CAPACITY"),
+        ("legacy", "ALLOCATION_BASELINE_REQUIRED"),
+        ("intent", "INTENT_MISMATCH"),
+        ("disconnect", "GATEWAY_UNAVAILABLE"),
+    ],
+)
+async def test_incomplete_reconciliation_never_releases_funds(sandbox, monkeypatch, cause, reason):
+    from src.execution.policy import digest
+
+    factory, user, _, sdk, _ = sandbox
+    decision = await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["uncertain"]
+    async with factory.begin() as session:
+        row = await session.get(EventDecision, decision)
+        intent = await session.get(BrokerSubmissionIntent, row.intent_id)
+        if cause == "capacity":
+            sdk.completed = [Record()] * 5001
+        elif cause == "legacy":
+            intent.request = {k: v for k, v in intent.request.items() if k != "allocated_cash_before"}
+            intent.request_sha256 = digest(intent.request)
+        elif cause == "intent":
+            intent.request = dict(intent.request, order_id=987)
+        else:
+            monkeypatch.setattr(sdk, "isConnected", lambda: False)
+    state = await refresh(factory, user, decision)
+    assert state["reason"] == "RECONCILIATION_REQUIRED"
+    async with factory() as session:
+        row = await session.get(EventDecision, decision)
+        assert row.status == "review" and row.reason == reason
+    await issue(factory, user, "2")
+    assert await dispatch_pending(sessions=factory) == ["abstain"]
+    assert len(sdk.sent) == 1

@@ -72,6 +72,12 @@ def test_external_grant_denials(environment, changes, config, code):
         require_grant(grant, broker_config(grant) | config, limits, NOW)
 
 
+@pytest.mark.parametrize(("accepted", "reference"), [(False, "a" * 64), (True, None)])
+def test_live_mandate_requires_explicit_forward_review(accepted, reference):
+    with pytest.raises(ValueError, match="Review and accept"):
+        spec(environment="live", account_id="abc", accept_forward=accepted, forward_hash=reference)
+
+
 def test_no_live_permission(force_development_env):
     force_development_env.live_trading_enabled = False
     grant = Grant(**grant_values("live"))
@@ -346,3 +352,86 @@ def test_open_order_must_match_approved_economics_and_owner(field, value):
     setattr(opened.order, field, value)
     with pytest.raises(PolicyDenied, match="ORDER_IDENTITY_CONFLICT"):
         match_receipts("DU0000", intent, [], [opened], [], [], NOW)
+
+
+def test_oversized_manifest_fails_even_with_valid_json(tmp_path, force_development_env):
+    from src.execution.event_authority import load_grant
+
+    path = tmp_path / "oversize.json"
+    path.write_text(Grant(**grant_values()).model_dump_json().ljust(16385))
+    force_development_env.event_broker_grants_file = str(path)
+    with pytest.raises(PolicyDenied, match="BROKER_GRANT_INVALID"):
+        load_grant("fixture", "abc")
+
+
+@pytest.mark.parametrize(("offline", "reason"), [(True, "OFFLINE"), (False, "IBKR_DISABLED")])
+async def test_permission_requires_online_enabled_adapter(force_development_env, offline, reason):
+    from src.execution.event_authority import permission
+
+    force_development_env.offline = offline
+    force_development_env.ibkr_enabled = False
+    with pytest.raises(PolicyDenied, match=reason):
+        await permission(None, "fixture", spec(environment="paper", account_id="abc"), NOW)
+
+
+async def test_gateway_serializes_sessions_and_releases_lock_after_failure(monkeypatch, force_development_env):
+    from threading import Lock
+    from unittest.mock import Mock, AsyncMock
+
+    import ib_async
+
+    from src.tools.brokers import ibkr
+    from src.execution.event_ibkr import open_gateway
+
+    grant = Grant(**grant_values())
+    force_development_env.offline = False
+    force_development_env.ibkr_enabled = True
+    lock = Lock()
+    sdk = Record(wrapper=Record(tickGeneric=Mock()), disconnect=Mock())
+    connect = AsyncMock(side_effect=[ConnectionError(), None])
+    monkeypatch.setattr(ibkr, "_connection_lock", lock)
+    monkeypatch.setattr(ibkr, "_scope_owned_reads", Mock())
+    monkeypatch.setattr(ibkr, "_connect_selected", connect)
+    monkeypatch.setattr(ib_async, "IB", lambda: sdk)
+    with pytest.raises(PolicyDenied, match="GATEWAY_UNAVAILABLE"):
+        async with open_gateway(broker_config(grant), grant):
+            pytest.fail("A failed connection cannot yield a gateway")
+    assert not lock.locked() and sdk.disconnect.call_count == 1
+    async with open_gateway(broker_config(grant), grant):
+        with pytest.raises(PolicyDenied, match="GATEWAY_BUSY"):
+            async with open_gateway(broker_config(grant), grant):
+                pytest.fail("Sessions must be exclusive")
+    assert not lock.locked() and sdk.disconnect.call_count == 2 and connect.await_count == 2
+
+
+@pytest.mark.parametrize(
+    ("cause", "reason"),
+    [
+        ("closed", "MARKET_CLOSED"),
+        ("permission", "FREE_API_ENTITLEMENT_REQUIRED"),
+        ("ambiguous", "AMBIGUOUS_CONTRACT"),
+        ("wrong_contract", "CONTRACT_MISMATCH"),
+    ],
+)
+async def test_contract_qualification_precedes_data_requests(monkeypatch, force_development_env, cause, reason):
+    from unittest.mock import Mock, AsyncMock
+
+    from src.execution import event_ibkr
+
+    force_development_env.offline = False
+    grant = Grant(**grant_values(free_api_smart_stream=cause != "permission"))
+    detail = Record(contract=Record(secType="STK", conId=987))
+    sdk = Record(
+        managedAccounts=lambda: [grant.managed_account],
+        isConnected=lambda: True,
+        reqContractDetailsAsync=AsyncMock(return_value=[detail, detail] if cause == "ambiguous" else [detail]),
+        reqMktData=Mock(),
+    )
+    broker = event_ibkr._Gateway(sdk, broker_config(grant), grant)
+    with pytest.raises(PolicyDenied, match=reason):
+        if cause == "closed":
+            monkeypatch.setattr(event_ibkr, "_regular", lambda _now: False)
+            await broker.prepare("NVDA", {})
+        else:
+            await broker.quote("NVDA")
+    sdk.reqMktData.assert_not_called()
