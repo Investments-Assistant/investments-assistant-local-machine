@@ -30,7 +30,7 @@ repository = "https://github.com/Investments-Assistant/"
 python-dotenv = ">=1.0.0"
 cryptography = ">=49.0.0"
 # Remove the compromised emSign ECC Root CA - G3 (GHSA-6q48-6c7w-9gw2).
-certifi = "2026.10.23"
+certifi = "2026.11.20"
 pydantic = ">=2.0.0"
 pydantic-settings = ">=2.0.0"
 
