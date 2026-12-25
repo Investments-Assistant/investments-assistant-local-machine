@@ -1,6 +1,9 @@
 """Bounded admission, with no model dependency in safety controls."""
 
 import asyncio
+from contextvars import ContextVar
+
+assessment_priority = ContextVar("assessment_priority", default=False)
 
 
 class InferenceUnavailable(RuntimeError):
@@ -12,24 +15,44 @@ class InferenceGate:
         self.capacity = capacity
         self.wait_seconds = wait_seconds
         self._admitted = 0
-        self._lock = asyncio.Lock()
+        self._waiters = []
+        self._last_urgent = False
 
     async def __aenter__(self):
-        # No await between the capacity check and reservation on this event loop.
+        # Keep a single native worker. Alternate urgent and normal work when both wait.
         if self._admitted >= self.capacity:
             raise InferenceUnavailable("MODEL_QUEUE_FULL")
         self._admitted += 1
+        if self._admitted == 1:
+            self._last_urgent = assessment_priority.get()
+            return self
+        gate = asyncio.get_running_loop().create_future()
+        entry = (assessment_priority.get(), gate)
+        self._waiters.append(entry)
         try:
             async with asyncio.timeout(self.wait_seconds):
-                await self._lock.acquire()
+                await gate
         except BaseException:
-            self._admitted -= 1
+            if entry in self._waiters:
+                self._waiters.remove(entry)
+                self._admitted -= 1
+            else:
+                self._release()
             raise
         return self
 
-    async def __aexit__(self, *_):
-        self._lock.release()
+    def _release(self):
         self._admitted -= 1
+        # Cancelled futures remain in the list until their own exception handler runs.
+        ready = [entry for entry in self._waiters if not entry[1].done()]
+        if ready:
+            entry = next((e for e in ready if e[0] != self._last_urgent), ready[0])
+            self._waiters.remove(entry)
+            self._last_urgent, gate = entry
+            gate.set_result(None)
+
+    async def __aexit__(self, *_):
+        self._release()
 
 
 def fit_messages(messages, tools, *, tokenize, context_tokens, output_tokens, preserve_context=False):

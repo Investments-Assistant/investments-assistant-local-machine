@@ -69,4 +69,4 @@ USER appuser
 
 EXPOSE 8000
 
-CMD ["python", "-m", "uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "info", "--no-proxy-headers"]
+CMD ["python", "-m", "uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "info", "--no-proxy-headers", "--ws-max-size", "131072", "--ws-max-queue", "4"]

@@ -21,7 +21,7 @@ from sqlalchemy import select, update
 from src.config import settings
 from src.db.models import Trade, DailyPnL, SimulationResult
 from src.tools.nft import assess_nft_risk
-from src.tools.news import search_market_news
+from src.tools.news import cached_market_news
 from src.db.database import async_session
 from src.tools.forex import get_forex_data, get_forex_rates, get_central_bank_rates
 from src.tools.brokers import (
@@ -119,12 +119,12 @@ _SYNC_DISPATCH: dict[str, object] = {
     "get_options_chain": lambda inp: get_options_chain(**inp),
     "search_ticker": lambda inp: search_ticker(**inp),
     "get_earnings_calendar": lambda inp: get_earnings_calendar(**inp),
-    "search_market_news": lambda inp: search_market_news(**inp),
     "assess_nft_risk": lambda inp: assess_nft_risk(**inp),
 }
 
 # Async tools that can't live in _SYNC_DISPATCH (they are awaited in _dispatch)
 _ASYNC_DISPATCH: dict[str, object] = {
+    "search_market_news": lambda inp: cached_market_news(**inp),
     "search_stored_news": lambda inp: search_stored_news(**inp),
     "get_latest_news": lambda inp: get_latest_news(limit=inp.get("limit", 20)),
     # run_simulation is CPU-bound but needs async DB persistence afterward
@@ -613,7 +613,7 @@ async def _execute_trade(inp: dict) -> dict:
             "message": (
                 f"RECOMMENDATION: {trade['side'].upper()} {trade['quantity']} {trade['symbol']} "
                 f"via {trade['broker']} ({trade['order_type']} order). "
-                f"Reason: {trade['reason']}. Reply with the confirmation ID and explicit approval."
+                f"Reason: {trade['reason']}. Use the authenticated review controls. Chat cannot approve orders."
             ),
             "confirmation_id": confirmation_id,
             "trade_details": trade,

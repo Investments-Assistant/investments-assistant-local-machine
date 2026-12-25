@@ -17,7 +17,7 @@ from concurrent.futures import (
     TimeoutError as FutureTimeout,
 )
 
-from src.tools.brokers.ibkr import _error, _config, _connection
+from src.tools.brokers.ibkr import _error, _config, _connection, _require_reads_enabled
 
 _registry_lock = threading.Lock()
 _registered_worker = None
@@ -165,6 +165,8 @@ class ReadSessionWorker:
                     if not future.set_running_or_notify_cancel():
                         continue
                     try:
+                        # Permission can change while a read waits behind native work.
+                        _require_reads_enabled()
                         future.set_result(operation(ib, actual))
                     except Exception as exc:
                         future.set_exception(RuntimeError(_error(exc)["error"]))

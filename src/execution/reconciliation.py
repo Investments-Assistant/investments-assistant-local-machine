@@ -100,9 +100,8 @@ async def reconcile_account(
         )
 
 
-async def _reconcile_account(
-    session, account, *, _include_ledger=False, _pending_fees_for_fill=False, _include_execution_evidence=False
-):
+async def _load_evidence(session, account):
+    """Read bounded collections in the caller's existing locked transaction."""
     orders = (
         await session.scalars(
             select(SimulatorOrder)
@@ -148,101 +147,82 @@ async def _reconcile_account(
             .limit(MAX_ROWS + 1)
         )
     ).all()
-    if any(len(rows) > MAX_ROWS for rows in (orders, events, positions, account_events)):
-        result = {
-            "status": "unverified",
-            "reason": "RECONCILIATION_CAPACITY",
-            "scope": "simulator_internal",
-            "allocation_inventory": None,
-        }
-        return (result, None) if _include_ledger else result
-    errors, unknown = [], []
+    return orders, events, positions, account_events
+
+
+def _account_action(account, event, account_events_by_id):
     from src.execution.account_events import event_evidence
 
-    accounting_actions = []
-    account_events_by_id = {event.id: event for event in account_events}
-    for event in account_events:
-        try:
-            payload = event.payload
-            if (
-                event.user_id != account.user_id
-                or event.kind
-                not in {"cash_flow", "split", "dividend_payment", "dividend_entitlement", "dividend_settlement"}
-                or digest(event_evidence(event)) != event.evidence_hash
-                or payload["environment"] != "simulator"
-                or payload["currency"] != account.currency
-                or payload["origin"] != "synthetic_fixture_receipt"
-            ):
-                raise ValueError("Invalid account evidence")
-            if event.kind == "dividend_entitlement":
-                accounting_actions.append(
-                    AccountingDividendEntitlement(
-                        event.id,
-                        event.ledger_sequence,
-                        payload["action_id"],
-                        payload["instrument_id"],
-                        payload["allocation_id"],
-                        Decimal(payload["eligible_quantity"]),
-                        Decimal(payload["gross_base"]),
-                        Decimal(payload["withholding_base"]),
-                    )
+    payload = event.payload
+    if (
+        event.user_id != account.user_id
+        or event.kind not in {"cash_flow", "split", "dividend_payment", "dividend_entitlement", "dividend_settlement"}
+        or digest(event_evidence(event)) != event.evidence_hash
+        or payload["environment"] != "simulator"
+        or payload["currency"] != account.currency
+        or payload["origin"] != "synthetic_fixture_receipt"
+    ):
+        raise ValueError("Invalid account evidence")
+    if event.kind == "dividend_entitlement":
+        return AccountingDividendEntitlement(
+            event.id,
+            event.ledger_sequence,
+            payload["action_id"],
+            payload["instrument_id"],
+            payload["allocation_id"],
+            Decimal(payload["eligible_quantity"]),
+            Decimal(payload["gross_base"]),
+            Decimal(payload["withholding_base"]),
+        )
+    if event.kind == "dividend_settlement":
+        earned = account_events_by_id.get(payload["entitlement_id"])
+        if (
+            earned is None
+            or earned.kind != "dividend_entitlement"
+            or event.effective_at < earned.effective_at
+            or any(
+                payload[key] != earned.payload[key]
+                for key in (
+                    "instrument_id",
+                    "allocation_id",
+                    "action_id",
+                    "eligible_quantity",
+                    "gross_base",
+                    "withholding_base",
+                    "currency",
                 )
-                continue
-            if event.kind == "dividend_settlement":
-                earned = account_events_by_id.get(payload["entitlement_id"])
-                if (
-                    earned is None
-                    or earned.kind != "dividend_entitlement"
-                    or event.effective_at < earned.effective_at
-                    or any(
-                        payload[key] != earned.payload[key]
-                        for key in (
-                            "instrument_id",
-                            "allocation_id",
-                            "action_id",
-                            "eligible_quantity",
-                            "gross_base",
-                            "withholding_base",
-                            "currency",
-                        )
-                    )
-                ):
-                    raise ValueError("Invalid dividend settlement link")
-                accounting_actions.append(AccountingDividendSettlement(event.id, event.ledger_sequence, earned.id))
-                continue
-            if event.kind == "dividend_payment":
-                accounting_actions.append(
-                    AccountingDividendPayment(
-                        event.id,
-                        event.ledger_sequence,
-                        payload["instrument_id"],
-                        payload["allocation_id"],
-                        Decimal(payload["gross_base"]),
-                        Decimal(payload["withholding_base"]),
-                    )
-                )
-                continue
-            if event.kind == "split":
-                accounting_actions.append(
-                    AccountingSplit(
-                        event.id,
-                        event.ledger_sequence,
-                        payload["instrument_id"],
-                        payload["numerator"],
-                        payload["denominator"],
-                    )
-                )
-                continue
-            value = Decimal(payload["amount_base"])
-            if not value.is_finite() or not value:
-                raise ValueError("Invalid flow")
-            accounting_actions.append(AccountingCashFlow(event.id, event.ledger_sequence, value))
-        except (KeyError, TypeError, ValueError, InvalidOperation):
-            unknown.append("ACCOUNT_EVENT_EVIDENCE_UNAVAILABLE")
+            )
+        ):
+            raise ValueError("Invalid dividend settlement link")
+        return AccountingDividendSettlement(event.id, event.ledger_sequence, earned.id)
+    if event.kind == "dividend_payment":
+        return AccountingDividendPayment(
+            event.id,
+            event.ledger_sequence,
+            payload["instrument_id"],
+            payload["allocation_id"],
+            Decimal(payload["gross_base"]),
+            Decimal(payload["withholding_base"]),
+        )
+    if event.kind == "split":
+        return AccountingSplit(
+            event.id,
+            event.ledger_sequence,
+            payload["instrument_id"],
+            payload["numerator"],
+            payload["denominator"],
+        )
+    value = Decimal(payload["amount_base"])
+    if not value.is_finite() or not value:
+        raise ValueError("Invalid flow")
+    return AccountingCashFlow(event.id, event.ledger_sequence, value)
+
+
+def _execution_index(account, events, unknown):
+    """Keep only the latest supported commission revision for each fill."""
     latest = {}
     fills = defaultdict(list)
     submissions = defaultdict(list)
-    allocations = {}
     for event in events:
         payload = event.payload
         if not isinstance(payload, dict):
@@ -270,14 +250,37 @@ async def _reconcile_account(
                     unknown.append("CONFLICTING_COMMISSION_REVISION")
             except (KeyError, ValueError, TypeError, InvalidOperation):
                 unknown.append("INVALID_COMMISSION_EVIDENCE")
-    expected_positions = defaultdict(lambda: [Decimal(0), Decimal(0)])
+    return latest, fills, submissions
+
+
+def _fill_value(payload, account):
+    q, principal = number(payload["quantity"]), number(payload["principal_base"])
+    if payload["base_currency"] != account.currency:
+        raise ValueError("Invalid fill currency")
+    dated(payload["fx_as_of"])
+    if (
+        q <= 0
+        or q
+        * number(payload["price"])
+        * number(payload["multiplier"])
+        * conversion(payload, "source_currency", account)
+        != principal
+    ):
+        raise ValueError("Inconsistent fill valuation")
+    return q, principal
+
+
+def _compare(errors, field, actual, expected):
+    if actual != expected:
+        errors.append({"field": field, "actual": str(actual), "expected": str(expected)})
+
+
+def _reconcile_orders(account, orders, events, errors, unknown):
+    latest, fills, submissions = _execution_index(account, events, unknown)
+    allocations = {}
     accounting_rows = []
     expected_reserved = Decimal(0)
     seen_fills = set()
-
-    def compare(field, actual, expected):
-        if actual != expected:
-            errors.append({"field": field, "actual": str(actual), "expected": str(expected)})
 
     for order in orders:
         try:
@@ -306,7 +309,7 @@ async def _reconcile_account(
             reserved = number(order.reserve)
             expected_reserved += reserved
             if order.status in {"proposed", "filled", "cancelled", "rejected"}:
-                compare("terminal_or_proposed_reserve", reserved, Decimal(0))
+                _compare(errors, "terminal_or_proposed_reserve", reserved, Decimal(0))
             quantity, fees, released = Decimal(0), Decimal(0), Decimal(0)
             releases_known = True
             for event in fills[order.id]:
@@ -315,16 +318,7 @@ async def _reconcile_account(
                     raise ValueError("Unknown execution identity")
                 key = order.id, event.event_key.removeprefix("fill:")
                 seen_fills.add(key)
-                q, principal = number(p["quantity"]), number(p["principal_base"])
-                if p["base_currency"] != account.currency:
-                    raise ValueError("Invalid fill currency")
-                dated(p["fx_as_of"])
-                if (
-                    q <= 0
-                    or q * number(p["price"]) * number(p["multiplier"]) * conversion(p, "source_currency", account)
-                    != principal
-                ):
-                    raise ValueError("Inconsistent fill valuation")
+                q, principal = _fill_value(p, account)
                 if "released_reserve_base" in p:
                     released += number(p["released_reserve_base"])
                 else:
@@ -333,20 +327,156 @@ async def _reconcile_account(
                 quantity += q
                 fees += fee
                 accounting_rows.append((event, order, q, principal, fee))
-            compare("order_filled", order.filled, quantity)
-            compare("order_fees", order.fees, fees)
+            _compare(errors, "order_filled", order.filled, quantity)
+            _compare(errors, "order_fees", order.fees, fees)
             if order.status in {"submitted", "acknowledged", "partially_filled", "cancel_requested"}:
                 if not releases_known or not isinstance(order.approval, dict):
                     unknown.append("RESERVATION_PROVENANCE_UNAVAILABLE")
                 else:
                     initial_reserve = number(order.approval["reserved_base"])
-                    compare("order_remaining_reserve", reserved, initial_reserve - released)
+                    _compare(errors, "order_remaining_reserve", reserved, initial_reserve - released)
             if quantity > order.quantity:
                 errors.append({"field": "order_quantity", "reason": "OVERFILL"})
         except (KeyError, ValueError, TypeError, InvalidOperation):
             unknown.append("FILL_OR_RESERVATION_EVIDENCE_UNAVAILABLE")
     if set(latest) - seen_fills:
         unknown.append("COMMISSION_AWAITING_EXECUTION")
+    return allocations, accounting_rows, expected_reserved
+
+
+def _input_hash(account, orders, events, positions, account_events):
+    from src.execution.account_events import event_evidence
+
+    return digest(
+        {
+            "account": [
+                account.id,
+                account.currency,
+                str(account.initial_capital),
+                str(account.cash),
+                str(account.reserved),
+                str(account.realized_pnl),
+            ],
+            "orders": [
+                [o.id, o.details_hash, o.status, str(o.filled), str(o.fees), str(o.reserve), o.approval] for o in orders
+            ],
+            "events": [[e.id, e.ledger_sequence, e.order_id, e.event_key, e.kind, e.payload] for e in events],
+            "account_events": [[e.id, e.ledger_sequence, event_evidence(e), e.evidence_hash] for e in account_events],
+            "positions": [[p.instrument_id, str(p.quantity), str(p.cost_basis)] for p in positions],
+        }
+    )
+
+
+def _execution_evidence(account, account_events, accounting_rows, allocations, ledger):
+    """Project only a consistent ledger into the optional report detail."""
+    result = {}
+    result["reconciled_dividends"] = [
+        dict(
+            event_id=e.id,
+            ledger_sequence=e.ledger_sequence,
+            booked_at=e.observed_at.isoformat(),
+            effective_at=e.effective_at.isoformat(),
+            instrument_id=e.payload["instrument_id"],
+            allocation_id=e.payload["allocation_id"],
+            gross_base=e.payload["gross_base"],
+            withholding_base=e.payload["withholding_base"],
+            net_base=str(Decimal(e.payload["gross_base"]) - Decimal(e.payload["withholding_base"])),
+            currency=account.currency,
+            evidence_sha256=e.evidence_hash,
+            entitlement_id=e.payload.get("entitlement_id"),
+        )
+        for e in account_events
+        if e.kind in {"dividend_payment", "dividend_settlement"}
+    ]
+    result["reconciled_dividend_entitlements"] = [
+        dict(
+            event_id=e.id,
+            booked_at=e.observed_at.isoformat(),
+            effective_at=e.effective_at.isoformat(),
+            instrument_id=e.payload["instrument_id"],
+            allocation_id=e.payload["allocation_id"],
+            gross_base=e.payload["gross_base"],
+            withholding_base=e.payload["withholding_base"],
+            net_base=str(Decimal(e.payload["gross_base"]) - Decimal(e.payload["withholding_base"])),
+            eligible_quantity=e.payload["eligible_quantity"],
+            currency=account.currency,
+            evidence_sha256=e.evidence_hash,
+        )
+        for e in account_events
+        if e.kind == "dividend_entitlement"
+    ]
+    result["reconciled_cash_flows"] = [
+        dict(
+            event_id=e.id,
+            ledger_sequence=e.ledger_sequence,
+            booked_at=e.observed_at.isoformat(),
+            effective_at=e.effective_at.isoformat(),
+            amount_base=e.payload["amount_base"],
+            currency=account.currency,
+            evidence_sha256=e.evidence_hash,
+        )
+        for e in account_events
+        if e.kind == "cash_flow"
+    ]
+    result["reconciled_corporate_actions"] = [
+        dict(
+            event_id=e.id,
+            ledger_sequence=e.ledger_sequence,
+            booked_at=e.observed_at.isoformat(),
+            effective_at=e.effective_at.isoformat(),
+            instrument_id=e.payload["instrument_id"],
+            numerator=e.payload["numerator"],
+            denominator=e.payload["denominator"],
+            evidence_sha256=e.evidence_hash,
+            kind=e.kind,
+        )
+        for e in account_events
+        if e.kind == "split"
+    ]
+    disposals = {row.execution_id: row for row in ledger.disposals}
+    result["reconciled_executions"] = [
+        dict(
+            event_id=event.id,
+            order_id=order.id,
+            allocation_id=allocations[order.id],
+            instrument_id=order.instrument_id,
+            ledger_sequence=event.ledger_sequence,
+            booked_at=event.observed_at.isoformat(),
+            side=order.side,
+            quantity=str(quantity),
+            principal_base=str(principal),
+            source_currency=event.payload["source_currency"],
+            principal_source=str(quantity * number(event.payload["price"]) * number(event.payload["multiplier"])),
+            fee_base=str(fee),
+            realized_pnl=str(disposals[event.id].realized_pnl) if event.id in disposals else "0",
+        )
+        for event, order, quantity, principal, fee in sorted(accounting_rows, key=lambda row: row[0].ledger_sequence)
+    ]
+    return result
+
+
+async def _reconcile_account(
+    session, account, *, _include_ledger=False, _pending_fees_for_fill=False, _include_execution_evidence=False
+):
+    orders, events, positions, account_events = await _load_evidence(session, account)
+    if any(len(rows) > MAX_ROWS for rows in (orders, events, positions, account_events)):
+        result = {
+            "status": "unverified",
+            "reason": "RECONCILIATION_CAPACITY",
+            "scope": "simulator_internal",
+            "allocation_inventory": None,
+        }
+        return (result, None) if _include_ledger else result
+    errors, unknown = [], []
+    accounting_actions = []
+    account_events_by_id = {event.id: event for event in account_events}
+    for event in account_events:
+        try:
+            accounting_actions.append(_account_action(account, event, account_events_by_id))
+        except (KeyError, TypeError, ValueError, InvalidOperation):
+            unknown.append("ACCOUNT_EVENT_EVIDENCE_UNAVAILABLE")
+    allocations, accounting_rows, expected_reserved = _reconcile_orders(account, orders, events, errors, unknown)
+    expected_positions = defaultdict(lambda: [Decimal(0), Decimal(0)])
 
     def settled_balances_known():
         # Pending commissions have no settled cash effect until their fill arrives.
@@ -382,15 +512,15 @@ async def _reconcile_account(
             unknown.append("ACCOUNTING_EVIDENCE_UNSUPPORTED")
     # Incomplete evidence cannot establish expected aggregate balances.
     if ledger is not None and settled_balances_known():
-        compare("realized_pnl", account.realized_pnl, ledger.realized_pnl)
-        compare("cash", account.cash, ledger.cash)
-        compare("reserved", account.reserved, expected_reserved)
+        _compare(errors, "realized_pnl", account.realized_pnl, ledger.realized_pnl)
+        _compare(errors, "cash", account.cash, ledger.cash)
+        _compare(errors, "reserved", account.reserved, expected_reserved)
         actual_positions = {row.instrument_id: row for row in positions}
         for instrument_id in sorted(set(actual_positions) | set(expected_positions)):
             actual = actual_positions.get(instrument_id)
             expected = expected_positions[instrument_id]
-            compare("position_quantity", actual.quantity if actual else Decimal(0), expected[0])
-            compare("position_cost_basis", actual.cost_basis if actual else Decimal(0), expected[1])
+            _compare(errors, "position_quantity", actual.quantity if actual else Decimal(0), expected[0])
+            _compare(errors, "position_cost_basis", actual.cost_basis if actual else Decimal(0), expected[1])
     inventory = None
     if ledger is not None and not unknown and not errors:
         try:
@@ -413,27 +543,7 @@ async def _reconcile_account(
         else None,
         "base_currency": account.currency,
         "balance_policy": "Explicit synthetic cash-flow evidence; no silent balance replacement",
-        "inputs_sha256": digest(
-            {
-                "account": [
-                    account.id,
-                    account.currency,
-                    str(account.initial_capital),
-                    str(account.cash),
-                    str(account.reserved),
-                    str(account.realized_pnl),
-                ],
-                "orders": [
-                    [o.id, o.details_hash, o.status, str(o.filled), str(o.fees), str(o.reserve), o.approval]
-                    for o in orders
-                ],
-                "events": [[e.id, e.ledger_sequence, e.order_id, e.event_key, e.kind, e.payload] for e in events],
-                "account_events": [
-                    [e.id, e.ledger_sequence, event_evidence(e), e.evidence_hash] for e in account_events
-                ],
-                "positions": [[p.instrument_id, str(p.quantity), str(p.cost_basis)] for p in positions],
-            }
-        ),
+        "inputs_sha256": _input_hash(account, orders, events, positions, account_events),
     }
     for label, attribute in (
         ("dividend_gross", "dividend_gross_by_allocation"),
@@ -444,89 +554,6 @@ async def _reconcile_account(
         )
     result["dividend_receivable"] = str(ledger.dividend_receivable) if result["status"] == "consistent" else None
     if _include_execution_evidence and result["status"] == "consistent":
-        result["reconciled_dividends"] = [
-            dict(
-                event_id=e.id,
-                ledger_sequence=e.ledger_sequence,
-                booked_at=e.observed_at.isoformat(),
-                effective_at=e.effective_at.isoformat(),
-                instrument_id=e.payload["instrument_id"],
-                allocation_id=e.payload["allocation_id"],
-                gross_base=e.payload["gross_base"],
-                withholding_base=e.payload["withholding_base"],
-                net_base=str(Decimal(e.payload["gross_base"]) - Decimal(e.payload["withholding_base"])),
-                currency=account.currency,
-                evidence_sha256=e.evidence_hash,
-                entitlement_id=e.payload.get("entitlement_id"),
-            )
-            for e in account_events
-            if e.kind in {"dividend_payment", "dividend_settlement"}
-        ]
-        result["reconciled_dividend_entitlements"] = [
-            dict(
-                event_id=e.id,
-                booked_at=e.observed_at.isoformat(),
-                effective_at=e.effective_at.isoformat(),
-                instrument_id=e.payload["instrument_id"],
-                allocation_id=e.payload["allocation_id"],
-                gross_base=e.payload["gross_base"],
-                withholding_base=e.payload["withholding_base"],
-                net_base=str(Decimal(e.payload["gross_base"]) - Decimal(e.payload["withholding_base"])),
-                eligible_quantity=e.payload["eligible_quantity"],
-                currency=account.currency,
-                evidence_sha256=e.evidence_hash,
-            )
-            for e in account_events
-            if e.kind == "dividend_entitlement"
-        ]
-        result["reconciled_cash_flows"] = [
-            dict(
-                event_id=e.id,
-                ledger_sequence=e.ledger_sequence,
-                booked_at=e.observed_at.isoformat(),
-                effective_at=e.effective_at.isoformat(),
-                amount_base=e.payload["amount_base"],
-                currency=account.currency,
-                evidence_sha256=e.evidence_hash,
-            )
-            for e in account_events
-            if e.kind == "cash_flow"
-        ]
-        result["reconciled_corporate_actions"] = [
-            dict(
-                event_id=e.id,
-                ledger_sequence=e.ledger_sequence,
-                booked_at=e.observed_at.isoformat(),
-                effective_at=e.effective_at.isoformat(),
-                instrument_id=e.payload["instrument_id"],
-                numerator=e.payload["numerator"],
-                denominator=e.payload["denominator"],
-                evidence_sha256=e.evidence_hash,
-                kind=e.kind,
-            )
-            for e in account_events
-            if e.kind == "split"
-        ]
-        disposals = {row.execution_id: row for row in ledger.disposals}
-        result["reconciled_executions"] = [
-            dict(
-                event_id=event.id,
-                order_id=order.id,
-                allocation_id=allocations[order.id],
-                instrument_id=order.instrument_id,
-                ledger_sequence=event.ledger_sequence,
-                booked_at=event.observed_at.isoformat(),
-                side=order.side,
-                quantity=str(quantity),
-                principal_base=str(principal),
-                source_currency=event.payload["source_currency"],
-                principal_source=str(quantity * number(event.payload["price"]) * number(event.payload["multiplier"])),
-                fee_base=str(fee),
-                realized_pnl=str(disposals[event.id].realized_pnl) if event.id in disposals else "0",
-            )
-            for event, order, quantity, principal, fee in sorted(
-                accounting_rows, key=lambda row: row[0].ledger_sequence
-            )
-        ]
+        result.update(_execution_evidence(account, account_events, accounting_rows, allocations, ledger))
     result["evidence_sha256"] = digest(result)
     return (result, ledger if settled_balances_known() else None) if _include_ledger else result

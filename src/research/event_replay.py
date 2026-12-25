@@ -6,7 +6,7 @@ No quote observed at or before a decision can fill that decision.
 """
 
 from decimal import ROUND_UP, ROUND_DOWN, Decimal
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from collections import Counter
 
 from src.events.resolve import classify, identities
@@ -91,6 +91,8 @@ def replay_events(
     model: str,
     strategy="news",
     slippage_bps=Decimal(0),
+    shadow=False,
+    carry=None,
 ):
     if strategy not in {"cash", "buy_and_hold", "price_only", "news"}:
         raise ValueError("Unknown comparison")
@@ -108,9 +110,15 @@ def replay_events(
     day_counts = Counter()
     errors = Counter(false_alerts=0, missed_events=0, abstentions=0, unfilled=0)
     equity = cash
+    if carry:
+        # A forward session starts after every prior short-lived quote and order expired.
+        cash, shares, peak, equity = (Decimal(carry[key]) for key in ("cash", "shares", "peak", "equity"))
+        bought_at = timestamp(carry["bought_at"]) if carry["bought_at"] else None
+        halted = carry["halted"]
+    stream = None
 
     def request(now, buy, item=None, *, timed=False):
-        nonlocal pending
+        nonlocal pending, stream
         revision = item["revision_id"] if item else None
         check = dict(at=now.isoformat(), revision=revision)
         checks.append(check)
@@ -123,7 +131,18 @@ def replay_events(
                 raise PolicyDenied("SUPERSEDED_EVIDENCE")
             if not last_quote:
                 raise PolicyDenied("MISSING_QUOTE")
-            reference = last_quote.get("reference")
+            quote = last_quote
+            if shadow and item:
+                # Only a measured midpoint available before publication qualifies.
+                prior = item.get("prior")
+                if not prior:
+                    raise PolicyDenied("MISSING_PRE_EVENT_REFERENCE")
+                if (prior["feed"], prior["venue"]) != (quote["feed"], quote["venue"]):
+                    raise PolicyDenied("INCOMPARABLE_REFERENCE")
+                if timestamp(quote["observed_at"]) < timestamp(item["published_at"]):
+                    raise PolicyDenied("NO_POST_EVENT_QUOTE")
+                quote = dict(quote, reference=prior["mid"])
+            reference = quote.get("reference")
             if reference:
                 ask = positive(last_quote["ask"])
                 check["move_pct"] = (ask / positive(reference) - 1) * 100
@@ -137,10 +156,11 @@ def replay_events(
                     outcome=item.get("outcome", "abstain"),
                 )
                 signal.pop("timer", None)
-                order = decide(limits, signal, last_quote, **sizing)
+                order = decide(limits, signal, quote, **sizing)
             else:
                 order = price_order(limits, symbol, last_quote, **sizing, buy=buy)
             pending = dict(order, decided_at=now.isoformat(), revision=revision, timed=timed, status="unfilled")
+            stream = quote["feed"], quote["venue"]
             orders.append(pending)
             day_counts[now.date()] += 1
             check["result"] = order["side"]
@@ -199,11 +219,20 @@ def replay_events(
         except PolicyDenied:
             # A delayed, stale or halted update invalidates an earlier executable mark.
             last_quote = None
+            if shadow:
+                pending = None
             continue
         if last_quote and timestamp(last_quote["observed_at"]) > timestamp(row["observed_at"]):
             continue
         last_quote = row
-        if pending and (fill := possible_fill(pending, row, limits, now, slippage_bps / 10000)):
+        if shadow and pending and stream != (row["feed"], row["venue"]):
+            pending = None
+        delayed = (
+            shadow
+            and pending
+            and timestamp(row["observed_at"]) < timestamp(pending["decided_at"]) + timedelta(seconds=1)
+        )
+        if pending and not delayed and (fill := possible_fill(pending, row, limits, now, slippage_bps / 10000)):
             signed = fill["quantity"] if fill["side"] == "buy" else -fill["quantity"]
             cash -= signed * fill["price"] + fill["fee"]
             shares += signed
@@ -216,10 +245,10 @@ def replay_events(
             fills.append(fill)
             pending["status"] = "filled"
             pending = None
-        equity = cash + shares * bid
         if day != now.date():
             day = now.date()
-            opening = equity
+            opening = equity if limits.version != "guidance-v1" else cash + shares * bid
+        equity = cash + shares * bid
         peak = max(peak, equity)
         drawdown = max(drawdown, (peak - equity) / peak)
         halted |= opening - equity >= limits.daily_loss or peak - equity >= limits.drawdown
@@ -227,7 +256,7 @@ def replay_events(
         if not pending:
             if strategy == "news" and shares and now - bought_at >= MAX_HOLD:
                 request(now, False, timed=True)
-            elif strategy == "buy_and_hold" and not orders:
+            elif strategy == "buy_and_hold" and not shares and not orders:
                 request(now, True)
             elif (
                 strategy == "price_only"
@@ -257,5 +286,13 @@ def replay_events(
         model=model,
         version=limits.version,
         input_sha256=digest([revisions, quotes]),
+        carry=dict(
+            cash=str(cash),
+            shares=str(shares),
+            peak=str(peak),
+            equity=str(equity),
+            halted=halted,
+            bought_at=bought_at.isoformat() if bought_at else None,
+        ),
         verdict="INSUFFICIENT EVIDENCE",
     )

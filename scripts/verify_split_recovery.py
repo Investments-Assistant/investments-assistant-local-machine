@@ -75,7 +75,7 @@ async def main():
                 await session.scalar(text("SELECT current_database()")) != "test_acceptance_expenses"
                 or await session.scalar(text("SELECT token FROM public.ia_disposable_marker"))
                 != "fixture-acceptance-20260909"
-                or await session.scalar(text("SELECT version_num FROM alembic_version")) != "0021_event_monitor"
+                or await session.scalar(text("SELECT version_num FROM alembic_version")) != "0022_quote_expiry"
             ):
                 raise RuntimeError("DISPOSABLE_IDENTITY_REQUIRED")
             if await session.scalar(text("SELECT 1 FROM pg_database WHERE datname=:name"), {"name": args.target}):
@@ -212,7 +212,7 @@ async def main():
                     json.dumps(
                         dict(
                             status="PASS",
-                            revision="0021_event_monitor",
+                            revision="0022_quote_expiry",
                             reconciliation_hash=after["evidence_sha256"],
                             split_receipt=receipt["event_id"],
                             dividend_receipt=dividend["event_id"] if dividend else None,

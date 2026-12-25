@@ -49,50 +49,62 @@ class GoCardless:
 
     async def _request(self, method, path, *, token=None, payload=None, params=None):
         # All paths originate in methods below. Never follow provider-supplied next/link URLs.
-        from src.expenses.runtime import bank_request_budget
+        from contextlib import nullcontext
+
+        from src.news.http import PublicFetchError
+        from src.news.traffic import Transfer, household
+        from src.expenses.runtime import configured, bank_request_budget
 
         network = not isinstance(self.transport, httpx.MockTransport)
         if network:
             await bank_request_budget()
-        headers = {"Accept": "application/json"}
+        headers = {"Accept": "application/json", "Accept-Encoding": "identity"}
+        if network and not configured():
+            raise ProviderError("BANK_ACCESS_NOT_AUTHORIZED")
         if token:
             headers["Authorization"] = "Bearer " + token
         try:
-            async with (
-                httpx.AsyncClient(
-                    transport=self.transport, timeout=10, follow_redirects=False, trust_env=False
-                ) as client,
-                client.stream(method, self.BASE + path, headers=headers, json=payload, params=params) as response,
-            ):
-                if response.status_code in {401, 403}:
-                    raise ProviderError("CONSENT_OR_TOKEN_REQUIRED")
-                if response.status_code in {402, 429}:
-                    from src.news.http import retry_delay
+            with household.pull("bank", 2000001) if network else nullcontext(Transfer()) as transfer:
+                async with (
+                    httpx.AsyncClient(
+                        transport=self.transport, timeout=10, follow_redirects=False, trust_env=False
+                    ) as client,
+                    client.stream(method, self.BASE + path, headers=headers, json=payload, params=params) as response,
+                ):
+                    if response.status_code in {401, 403}:
+                        raise ProviderError("CONSENT_OR_TOKEN_REQUIRED")
+                    if response.status_code in {402, 429}:
+                        from src.news.http import retry_delay
 
-                    delay = (
-                        86400
-                        if response.status_code == 402
-                        else retry_delay(response.headers.get("Retry-After")) or 3600
-                    )
-                    if network:
-                        await bank_request_budget(delay=delay, payment_required=response.status_code == 402)
-                    if response.status_code == 402:
-                        raise ProviderError("PROVIDER_ACCESS_REQUIRES_DECISION")
-                    raise ProviderError("PROVIDER_RATE_LIMIT", delay)
-                if response.status_code >= 500:
-                    raise ProviderError("PROVIDER_UNAVAILABLE", 300)
-                if response.status_code not in {200, 201}:
-                    raise ProviderError("PROVIDER_REQUEST_REJECTED")
-                chunks, size = [], 0
-                async for chunk in response.aiter_bytes():
-                    size += len(chunk)
-                    if size > 2_000_000:
-                        raise ProviderError("PROVIDER_RESPONSE_TOO_LARGE")
-                    chunks.append(chunk)
-                value = json.loads(b"".join(chunks))
-                if not isinstance(value, dict):
-                    raise ProviderError("INVALID_PROVIDER_RESPONSE")
-                return value
+                        delay = (
+                            86400
+                            if response.status_code == 402
+                            else retry_delay(response.headers.get("Retry-After")) or 3600
+                        )
+                        if network:
+                            await bank_request_budget(delay=delay, payment_required=response.status_code == 402)
+                        if response.status_code == 402:
+                            raise ProviderError("PROVIDER_ACCESS_REQUIRES_DECISION")
+                        raise ProviderError("PROVIDER_RATE_LIMIT", delay)
+                    if response.status_code >= 500:
+                        raise ProviderError("PROVIDER_UNAVAILABLE", 300)
+                    if response.status_code not in {200, 201}:
+                        raise ProviderError("PROVIDER_REQUEST_REJECTED")
+                    if response.headers.get("content-encoding", "identity") != "identity":
+                        raise ProviderError("INVALID_PROVIDER_RESPONSE")
+                    chunks, size = [], 0
+                    async for chunk in response.aiter_bytes():
+                        size += len(chunk)
+                        transfer.received = size
+                        if size > 2_000_000:
+                            raise ProviderError("PROVIDER_RESPONSE_TOO_LARGE")
+                        chunks.append(chunk)
+                    value = json.loads(b"".join(chunks))
+                    if not isinstance(value, dict):
+                        raise ProviderError("INVALID_PROVIDER_RESPONSE")
+                    return value
+        except PublicFetchError as exc:
+            raise ProviderError("PROVIDER_RATE_LIMIT", exc.retry_after or 60) from None
         except (httpx.HTTPError, TimeoutError) as exc:
             raise ProviderError("PROVIDER_UNAVAILABLE", 300) from exc
         except (ValueError, TypeError) as exc:

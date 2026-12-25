@@ -18,6 +18,9 @@ BASE = "ia-acceptance:prepared"
 REQUIRED = (
     "docker-compose.yml",
     "docker-compose.offline.yml",
+    "docker-compose.lan.yml",
+    "src/web/network.py",
+    "scripts/configure_windows_firewall.ps1",
     "config/nginx/local.conf",
     "config/nginx/rate-limit.conf",
     "poetry.lock",
@@ -77,6 +80,7 @@ COPY --chown=appuser:appuser scripts/create_user.py scripts/create_broker_key.py
 COPY --chown=appuser:appuser docs/acceptance/event-fixture-plan.json ./docs/acceptance/
 COPY --chown=appuser:appuser alembic.ini .env.example pyproject.toml poetry.lock ./
 USER appuser
+{next(line for line in (ROOT / "Dockerfile").read_text().splitlines() if line.startswith("CMD ["))}
 """
     docker("build", "--network=none", "--pull=false", "-t", tag, "-f", "-", ".", input=recipe)
     check += """

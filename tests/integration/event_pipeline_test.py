@@ -97,6 +97,29 @@ async def test_commit_copy_receipt_ownership_and_recovery(monitors):
     await prune(sessions=sessions)
 
 
+async def test_contrary_forecast_on_another_day_still_blocks_same_period(monitors):
+    sessions, owner, _ = monitors
+    async with sessions.begin() as session:
+        yesterday = await session.scalar(select(func.clock_timestamp())) - timedelta(days=1)
+        previous = await import_record(
+            session, owner, record("NVIDIA cuts guidance for Q1 2027", official=True, published_at=yesterday)
+        )
+    await publish_due(sessions=sessions)
+    await assess_due(sessions=sessions, model=unavailable)
+    async with sessions.begin() as session:
+        update = await import_record(session, owner, record("NVIDIA raises guidance for Q12027", official=True))
+    await publish_due(sessions=sessions)
+    assert await assess_due(sessions=sessions, model=valid)
+    async with sessions.begin() as session:
+        alerts = {row["revision_id"]: row for row in await feed(session, owner)}
+        current = alerts[update["revision_id"]]
+        assert current["event_id"] != alerts[previous["revision_id"]]["event_id"]
+        assessment = current["assessment"]
+        assert assessment["outcome"] == "abstain"
+        assert assessment["reason"] == "INSUFFICIENT_OR_CONFLICTING_EVIDENCE"
+        assert previous["revision_id"] in assessment["evidence_ids"]
+
+
 async def test_failure_rolls_back_all_and_unresolved_never_orders(monitors):
     sessions, a, b = monitors
     async with sessions.begin() as session:
@@ -292,3 +315,102 @@ async def test_incomplete_or_impossible_publication_is_withheld(monitors):
         assert not await feed(session, a)
         states = await session.scalars(select(EventWork.state).where(EventWork.owner == a))
         assert sorted(states) == ["invalid_time", "invalid_time", "review"]
+
+
+async def test_macro_is_opt_in_even_during_discovery_and_has_no_decision(monitors):
+    sessions, a, b = monitors
+    title = "Federal Reserve issues FOMC statement"
+    async with sessions.begin() as session:
+        for owner in (a, b):
+            user = await session.get(User, owner)
+            user.preferences = {"monitoring_enabled": True, "event_discovery": True, "event_macro": owner == a}
+            await import_record(session, owner, LocalRecord(headline=title, source="Fixture"))
+    assert await publish_due(sessions=sessions) == 2
+    assert await assess_due(sessions=sessions, model=valid)
+    async with sessions() as session:
+        assert not await feed(session, b)
+        (alert,) = await feed(session, a)
+        assert alert["symbol"] == "MACRO" and alert["kind"] == "macro"
+        assert alert["assessment"]["outcome"] == "abstain" and alert["assessment"]["price"] is None
+        assert not await session.scalar(select(EventDecision).where(EventDecision.user_id.in_([a, b])))
+
+
+async def test_prior_statement_and_distinct_source_references_expire_with_source(monitors):
+    sessions, a, b = monitors
+    async with sessions.begin() as session:
+        now = await session.scalar(select(func.clock_timestamp()))
+        year = now.year + 1
+        basis = f"FY{year} revenue guidance to USD"
+        await import_record(session, b, record(f"NVIDIA raises {basis} 99 million", official=True))
+        prior = await import_record(
+            session,
+            a,
+            record(
+                f"NVIDIA raises {basis} 95.25 million",
+                "Issuer",
+                official=True,
+                published_at=now - timedelta(days=1),
+            ),
+        )
+        wire = await import_record(session, a, record(f"NVIDIA raises {basis} 100 million"))
+        current = await import_record(
+            session, a, record(f"NVIDIA raises {basis} 100.00 million", "Issuer", official=True)
+        )
+    await publish_due(sessions=sessions)
+    for _ in range(4):
+        assert await assess_due(sessions=sessions, model=valid)
+    async with sessions.begin() as session:
+        alert = next(row for row in await feed(session, a) if row["revision_id"] == current["revision_id"])
+        result = alert["assessment"]
+        refs = {item["relation"]: item["id"] for item in result["sources"]}
+        assert refs == {
+            "primary": current["revision_id"],
+            "prior": prior["revision_id"],
+            "related": wire["revision_id"],
+        }
+        assert result["comparison"]["delta"] == "4.75" and result["comparison"]["currency"] == "USD"
+        assert result["outcome"] == "candidate buy"
+        (await session.get(NewsArticle, prior["article_id"])).provenance = {"retention_state": "retired"}
+    async with sessions() as session:
+        alert = next(row for row in await feed(session, a) if row["revision_id"] == current["revision_id"])
+        assert alert["assessment"]["comparison"] is None
+        assert "prior" not in [s["relation"] for s in alert["assessment"]["sources"]]
+
+
+async def test_contradiction_arriving_during_inference_cancels_candidate(monitors):
+    sessions, a, _ = monitors
+    async with sessions.begin() as session:
+        current = await import_record(session, a, record("NVIDIA raises guidance", official=True))
+    await publish_due(sessions=sessions)
+
+    async def delayed(inputs):
+        async with sessions.begin() as session:
+            await import_record(session, a, record("NVIDIA cuts guidance", official=True))
+        await publish_due(sessions=sessions)
+        return await valid(inputs)
+
+    assert await assess_due(sessions=sessions, model=delayed)
+    async with sessions() as session:
+        alert = next(row for row in await feed(session, a) if row["revision_id"] == current["revision_id"])
+        assert alert["assessment"]["outcome"] == "abstain"
+        assert alert["assessment"]["reason"] == "EVIDENCE_CHANGED"
+
+
+async def test_measured_pre_event_price_requires_a_matching_owner_and_feed(db_session):
+    from src.news.quotes import import_quote
+    from src.events.evidence import price_context
+
+    owner = User(username=uuid.uuid4().hex, password_hash="fixture")
+    other = User(username=uuid.uuid4().hex, password_hash="fixture")
+    db_session.add_all([owner, other])
+    await db_session.flush()
+    data = dict(symbol="NVDA", bid="99", ask="101", bid_size=20, ask_size=50, reference="95")
+    previous = await import_quote(db_session, owner.id, data)
+    published = (await db_session.scalar(select(func.clock_timestamp()))).isoformat()
+    current = await import_quote(db_session, owner.id, dict(data, bid="104", ask="106"))
+    context = await price_context(db_session, owner.id, current, published)
+    assert context["reference"] == "100" and context["reference_at"] == previous["observed_at"]
+    assert context["reference_basis"] == "pre_event" and current["reference"] == "95"
+    assert await price_context(db_session, other.id, current, published) == current
+    closing = dict(current, feed="another", reference_basis="prior_close")
+    assert await price_context(db_session, owner.id, closing, published) == closing

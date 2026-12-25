@@ -68,14 +68,20 @@ def sample(plan, symbol, regime, dates):
         symbol=symbol,
         revisions=items,
         quotes=quotes,
-        limits=Limits(environment="simulator", approved=True, symbols=plan["universe"], **plan["limit_rules"]),
+        limits=Limits(
+            version=plan["strategy"],
+            environment="simulator",
+            approved=True,
+            symbols=plan["universe"],
+            **plan["limit_rules"],
+        ),
         slippage_bps=Decimal(plan["slippage_bps"]),
     )
 
 
 def evaluate(plan):
     if (
-        plan["strategy"] != VERSION
+        plan["strategy"] not in ("guidance-v1", VERSION)
         or plan["max_hold_days"] != MAX_HOLD.days
         or plan["max_move_bps"] != MAX_MOVE_BPS
         or max(plan["train_dates"]) >= min(plan["holdout_dates"])

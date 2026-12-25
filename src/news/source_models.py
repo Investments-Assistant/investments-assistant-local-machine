@@ -25,7 +25,10 @@ class SourceBudget(Base):
 
 class MarketQuote(Base):
     __tablename__ = "market_quotes"
-    __table_args__ = (Index("ix_quote_history", "user_id", "symbol", "received_at"),)
+    __table_args__ = (
+        Index("ix_quote_history", "user_id", "symbol", "received_at"),
+        Index("ix_quote_expiry", "received_at", "id"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     symbol: Mapped[str] = mapped_column(String(10))

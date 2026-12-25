@@ -11,7 +11,7 @@ from sqlalchemy import delete, select
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from src.db.models import User, NewsArticle, NewsRevision, BrokerAccount
+from src.db.models import User, DailyPnL, NewsArticle, NewsRevision, BrokerAccount
 from src.execution import event_ibkr as gateway
 from src.news.policy import SourcePolicy
 from src.events.models import Finding, EventWork
@@ -140,6 +140,7 @@ async def sandbox(integration_engine, force_development_env, monkeypatch, tmp_pa
             await session.execute(delete(NewsArticle).where(NewsArticle.id.in_(articles)))
             await session.execute(delete(Finding).where(Finding.user_id == user.id))
             await session.execute(delete(OperationalAlert).where(OperationalAlert.user_id == user.id))
+            await session.execute(delete(DailyPnL).where(DailyPnL.user_id == user.id))
             await session.execute(delete(EventDecision).where(EventDecision.user_id == user.id))
             await session.execute(delete(EventMandate).where(EventMandate.user_id == user.id))
             ids = select(BrokerSubmissionIntent.id).where(BrokerSubmissionIntent.user_id == user.id)
@@ -147,6 +148,45 @@ async def sandbox(integration_engine, force_development_env, monkeypatch, tmp_pa
             await session.execute(delete(BrokerSubmissionIntent).where(BrokerSubmissionIntent.user_id == user.id))
             await session.execute(delete(BrokerAccount).where(BrokerAccount.id == account.id))
             await session.execute(delete(User).where(User.id == user.id))
+
+
+async def test_paper_status_shows_earlier_grant_expiry(sandbox):
+    factory, user, _, sdk, path = sandbox
+    grant = Grant.model_validate_json(path.read_bytes())
+    async with factory.begin() as session:
+        state = await status(session, user, account_id="another-account")
+    assert state["effective_mode"] == "paper"
+    assert datetime.fromisoformat(state["expires_at"]) == grant.expires_at
+    assert grant.expires_at < datetime.fromisoformat(state["limits"]["expires_at"])
+    assert not sdk.sent
+
+
+async def test_halt_during_slow_preparation_fences_handoff(sandbox, monkeypatch):
+    from src.execution.event_authority import locked_user
+
+    factory, user, _, sdk, _ = sandbox
+    decision = await issue(factory, user)
+    reading, resume = asyncio.Event(), asyncio.Event()
+
+    async def delayed():
+        reading.set()
+        await resume.wait()
+        return []
+
+    monkeypatch.setattr(sdk, "reqPositionsAsync", delayed)
+    dispatch = asyncio.create_task(dispatch_pending(sessions=factory))
+    try:
+        async with asyncio.timeout(3):
+            await reading.wait()
+            async with factory.begin() as session:
+                await locked_user(session, user)
+                session.add(DailyPnL(user_id=user, date=datetime.now(UTC).date().isoformat(), auto_trading_halted=True))
+    finally:
+        resume.set()
+        results = await dispatch
+    assert results == ["abstain"] and not sdk.sent
+    async with factory() as session:
+        assert (await session.get(EventDecision, decision)).reason == "DAILY_HALT"
 
 
 async def issue(factory, user, revision="1"):
@@ -231,6 +271,8 @@ async def test_uncertain_resume_cancel_late_fill_and_revoke(sandbox):
     sdk.positions = [Record(account=sdk.account, position=1, contract=sdk.contract)]
     state = await refresh(factory, user, decision)
     assert state["orders"][0]["status"] == "partial"
+    assert state["pending_orders"][0]["id"] == decision
+    assert state["unresolved_holdings"][0]["positions"] == {"NVDA": "1"}
     assert state["positions"] == {"NVDA": "1"} and state["cash"] == "900"
     async with factory.begin() as session:
         with pytest.raises(PolicyDenied):
@@ -627,3 +669,54 @@ async def test_failed_gateway_reads_keep_new_writes_blocked(sandbox, monkeypatch
                 OperationalAlert.user_id == user, OperationalAlert.rule == "gateway_sign_in"
             )
         )
+
+
+async def test_partial_position_monitored_and_halt_keeps_pending_visible(sandbox, monkeypatch):
+    from src.execution.event_monitor import monitor_event_positions
+
+    factory, user, mandate, sdk, _ = sandbox
+    decision = await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["uncertain"]
+    async with factory() as session:
+        intent = await session.scalar(select(BrokerSubmissionIntent).where(BrokerSubmissionIntent.user_id == user))
+    sdk.opens = [trade(intent, "Submitted")]
+    sdk.fills = [fill(intent)]
+    sdk.cash = "900"
+    sdk.positions = [Record(account=sdk.account, position=1, contract=sdk.contract)]
+    assert (await refresh(factory, user, decision))["positions"] == {"NVDA": "1"}
+    await monitor_event_positions(sessions=factory)
+    async with factory.begin() as session:
+        marked = (await session.get(EventMandate, mandate)).risk
+        assert marked["equity"] == "999.95" and marked["warning"] == "OPEN_ORDER_REVIEW"
+        session.add(DailyPnL(user_id=user, date=datetime.now(UTC).date().isoformat(), auto_trading_halted=True))
+    monkeypatch.setattr(sdk, "reqPositionsAsync", lambda: pytest.fail("No network after halt"))
+    await monitor_event_positions(sessions=factory)
+    async with factory.begin() as session:
+        state = await status(session, user)
+        assert state["reason"] == "DAILY_HALT" and "DAILY_HALT" in state["risk"]["warning"]
+        assert state["pending_orders"][0]["id"] == decision
+    assert len(sdk.sent) == 1 and not sdk.cancelled
+
+
+async def test_shadow_scope_and_no_broker_reads(sandbox):
+    from src.research.shadow import owner_inputs
+    from src.execution.policy import digest
+
+    factory, user, _, sdk, _ = sandbox
+    decision = await issue(factory, user)
+    async with factory.begin() as session:
+        now = datetime.now(UTC)
+        visible = await owner_inputs(session, user, "NVDA", now - timedelta(hours=1), now, public_only=True)
+        other = await owner_inputs(session, "other", "NVDA", now - timedelta(hours=1), now, public_only=True)
+        assert not other["revisions"] and not sdk.sent
+        row = visible["revisions"][0]
+        assert row["headline"] == "NVIDIA raises guidance" and row["outcome"] == "candidate buy"
+        assert (await session.get(EventDecision, decision)).status == "queued"
+        revision = await session.get(NewsRevision, row["revision_id"])
+        declaration = revision.evidence["provenance"]["source_policy"]
+        assert row["policy"] == digest([declaration["identity"], declaration["sha256"]])
+        article = await session.get(NewsArticle, revision.article_id)
+        article.provenance = dict(article.provenance, retention_state="retired")
+        await session.flush()
+        retired = await owner_inputs(session, user, "NVDA", now - timedelta(hours=1), now, public_only=True)
+        assert not retired["revisions"]

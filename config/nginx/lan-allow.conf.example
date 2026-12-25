@@ -1,6 +1,5 @@
 # This file is generated as config/nginx/lan-allow.conf by `make local-lan-config`.
-# Keep the generated file out of version control; set LAN_CIDR when your subnet differs.
-allow 127.0.0.1;
-allow 172.16.0.0/12;
-allow 192.168.1.0/24;
+# Base loopback profile with its exact Docker gateway.
+allow 127.0.0.1/32;
+allow 172.30.80.1/32;
 deny all;

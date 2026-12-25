@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     app_host: str = "0.0.0.0"
     app_port: int = 8000
     offline: bool = False
+    event_registry_file: str = ""
+    expire_public_news: bool = False
+    measured_wan_mbps: float | None = Field(None, gt=0, allow_inf_nan=False)
     event_broker_grants_file: str = ""
     sec_user_agent: str = ""
     issuer_feeds: dict[str, str] = Field(default_factory=dict)
@@ -36,11 +39,13 @@ class Settings(BaseSettings):
     iex_symbols: list[str] = Field(default_factory=list)
 
     # ── Security ───────────────────────────────────────────────────────────────
-    allowed_ips: str = "10.8.0.0/24"  # NOSONAR — private WireGuard VPN subnet; override via ALLOWED_IPS env var
+    allowed_ips: str = "127.0.0.1/32,::1/128"
+    home_lan_address: str = ""
+    home_health_token: str = Field("", repr=False, exclude=True)
     # Nginx is the only public entry point in the Compose deployment.  Keep
     # proxy headers enabled there, but make the trust decision explicit so a
     # future direct deployment does not accidentally trust user-supplied XFF.
-    trust_proxy_headers: bool = True
+    trust_proxy_headers: bool = False
     trusted_proxy_ips: str = "127.0.0.1/32,::1/128"
 
     # Browser authentication.  Passwords are stored as scrypt hashes generated
@@ -55,8 +60,24 @@ class Settings(BaseSettings):
     auth_session_ttl_minutes: int = Field(480, ge=5, le=7 * 24 * 60)
     auth_require_login: bool = True
     auth_cookie_secure: bool = True
-    auth_allow_signup: bool = True
+    auth_allow_signup: bool = False
     max_chat_message_chars: int = Field(8_000, ge=1_000, le=32_000)
+
+    @model_validator(mode="after")
+    def check_home_network(self):
+        if self.home_lan_address:
+            from src.web.network import home_clients
+
+            home_clients(self.home_lan_address, self.allowed_ips)
+        if self.home_health_token and (
+            len(self.home_health_token) < 32
+            or not self.home_health_token.isascii()
+            or not self.home_health_token.isprintable()
+            or " " in self.home_health_token
+            or self.home_health_token in (self.auth_session_secret, self.mcp_auth_token)
+        ):
+            raise ValueError("Choose a dedicated random controller token of at least 32 printable ASCII characters")
+        return self
 
     @model_validator(mode="after")
     def literal_auth_username(self):

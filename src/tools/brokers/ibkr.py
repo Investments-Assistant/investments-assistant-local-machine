@@ -21,6 +21,15 @@ from src.tools.broker_accounts import BrokerAccountConfig
 _connection_lock = threading.Lock()
 
 
+def _require_reads_enabled():
+    from src.config import settings
+
+    if settings.offline is True:
+        raise ValueError("OFFLINE")
+    if settings.ibkr_enabled is not True:
+        raise ValueError("IBKR_DISABLED")
+
+
 def _config(account: BrokerAccountConfig | None) -> dict:
     if account is None or not account.id or not account.user_id or account.broker != "ibkr":
         raise ValueError("AUTHENTICATED_ACCOUNT_REQUIRED")
@@ -31,6 +40,7 @@ def _config(account: BrokerAccountConfig | None) -> dict:
         raise ValueError("EXPLICIT_BROKER_ACCOUNT_AND_ENVIRONMENT_REQUIRED")
     if int(config.get("client_id", 0)) <= 0:
         raise ValueError("DEDICATED_NONZERO_CLIENT_ID_REQUIRED")
+    _require_reads_enabled()
     return config
 
 
@@ -101,18 +111,20 @@ def _scope_owned_reads(ib, actual):
 
     def guarded_request(original):
         def request(*args, **kwargs):
+            _require_reads_enabled()
             require_selected_account(ib, actual)
             return original(*args, **kwargs)
 
         return request
 
-    for name in ("reqPositions", "reqAllOpenOrders", "reqAccountSummary", "reqExecutions"):
+    for name in ("reqPositions", "reqAllOpenOrders", "reqAccountSummary", "reqExecutions", "reqContractDetails"):
         setattr(ib.client, name, guarded_request(getattr(ib.client, name)))
     original_updates = ib.client.reqAccountUpdates
 
     def account_updates(subscribe, acctCode):
         # Cleanup must remain possible after authority is lost.
         if subscribe is not False:
+            _require_reads_enabled()
             require_selected_account(ib, actual)
             if subscribe is not True or acctCode != actual:
                 raise ValueError("IBKR_SOLE_MANAGED_ACCOUNT_REQUIRED")
@@ -124,10 +136,7 @@ def _scope_owned_reads(ib, actual):
 
 async def _connect_selected(ib, config, actual):
     """Metadata handshake, then one selected primary account download only."""
-    from src.config import settings
-
-    if settings.offline is True:
-        raise ValueError("OFFLINE")
+    _require_reads_enabled()
     client_id = int(config["client_id"])
     ib.wrapper.clientId = client_id
     await ib.client.connectAsync(
@@ -223,6 +232,8 @@ def _error(exc):
     # Provider exception text can contain account IDs or connection credentials.
     allowed = {
         "AUTHENTICATED_ACCOUNT_REQUIRED",
+        "OFFLINE",
+        "IBKR_DISABLED",
         "IBKR_READ_CONSENT_REQUIRED",
         "EXPLICIT_BROKER_ACCOUNT_AND_ENVIRONMENT_REQUIRED",
         "DEDICATED_NONZERO_CLIENT_ID_REQUIRED",

@@ -1,8 +1,87 @@
 import csv
+import json
 from pathlib import Path
 from datetime import UTC, datetime
 
-from src.events.resolve import REGISTRY, resolve, classify, identities
+import pytest
+
+from src.events.resolve import REGISTRY, resolve, classify, identities, load_registry
+from src.execution.event_strategy import direction
+
+
+def test_filing_bankruptcy_is_material_without_inferred_trade():
+    title = "NVIDIA filed Form 8-K, Item 1.03 (bankruptcy or receivership)"
+    result = classify(title, official=True, issuer="0001045810")
+    assert result is not None
+    assert result["kind"] == "bankruptcy"
+    assert result["verification"] == "filing"
+    assert direction(title) == ""
+
+
+def test_mixed_guidance_cannot_be_a_trade_signal():
+    mixed = "NVIDIA raises guidance but cuts margin forecast"
+    assert direction(mixed) == ""
+    assert direction(mixed, version="guidance-v1") == "candidate buy"
+    now = datetime(2026, 12, 4, tzinfo=UTC)
+    for tail in (
+        "and lowers margin outlook",
+        "assuming demand rises",
+        "subject to approval",
+        "for FY2025",
+        "for FY24",
+        "for Q12025",
+        "for Q1'25",
+        "pending regulatory clearance",
+        "and slashes its earnings outlook",
+    ):
+        assert not direction(f"NVIDIA raises guidance {tail}", as_of=now)
+
+
+def test_all_parsed_sec_items_and_priority():
+    from src.news.sec import ITEMS
+    from src.events.resolve import FILING_KINDS
+
+    assert set(FILING_KINDS) == set(ITEMS)
+    for item in ITEMS:
+        title = f"NVIDIA filed Form 8-K, Item {item} ({ITEMS[item]})"
+        assert classify(title, issuer="NVIDIA", official=True)["verification"] == "filing"
+        assert classify(title.replace("8-K", "8-K/A"))["verification"] == "correction"
+    mixed = classify("NVIDIA filed Form 8-K, Item 2.02, Item 5.02, Item 1.03")
+    assert mixed["kind"] == "bankruptcy"
+
+
+def test_registry_extends_the_defaults_and_rejects_reassignment(tmp_path, monkeypatch):
+    import src.events.resolve as lookup
+
+    path = tmp_path / "issuers.json"
+    role = dict(name="Synthetic Name", start="2025-01-01", end="2025-12-31")
+    entry = dict(
+        cik="0000000001",
+        symbol="FIX",
+        issuer="Fixture Inc",
+        aliases=["Fixture Corp"],
+        exchange="NASDAQ",
+        currency="USD",
+        roles=[role],
+    )
+    path.write_text(json.dumps([entry]))
+    registry, roles = load_registry(path)
+    assert len(registry) == len(REGISTRY) + 1 and set(REGISTRY) <= set(registry)
+    monkeypatch.setattr(lookup, "REGISTRY", registry)
+    monkeypatch.setattr(lookup, "ROLES", roles)
+    assert classify("Fixture Corp raises guidance")["symbol"] == "FIX"
+    title = "CEO Synthetic Name retires"
+    assert resolve(title, published=datetime(2025, 6, 2, tzinfo=UTC)) == entry["cik"]
+    assert resolve(title, published=datetime(2026, 6, 2, tzinfo=UTC)) is None
+    for change in (
+        dict(symbol="NVDA"),
+        dict(cik="0001045810"),
+        dict(aliases=["Intel"]),
+        dict(roles=[dict(role, end="2024-01-01")]),
+    ):
+        path.write_text(json.dumps([entry | change]))
+        with pytest.raises(ValueError):
+            load_registry(path)
 
 
 def test_frozen_quality():

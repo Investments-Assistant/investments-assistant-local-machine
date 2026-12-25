@@ -70,6 +70,7 @@ async def test_reviewed_schema_upgrades_without_assigning_unknown_owner(integrat
                 "0019_flexible_credentials.py",
                 "0020_broker_submission.py",
                 "0021_event_monitor.py",
+                "0022_quote_expiry.py",
             ]:
                 if version == "0018_job_lease_clock.py":
                     await connection.execute(

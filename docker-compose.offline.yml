@@ -5,6 +5,7 @@ services:
     dns: [127.0.0.1]
     environment:
       OFFLINE: "true"
+      ALLOWED_IPS: "127.0.0.1/32,${OFFLINE_INGRESS_GATEWAY:-172.30.81.1}/32"
       LIVE_TRADING_ENABLED: "false"
       EVENT_BROKER_GRANTS_FILE: ""
     extra_hosts: !reset []
@@ -34,3 +35,4 @@ networks:
     ipam:
       config:
         - subnet: ${OFFLINE_INGRESS_SUBNET:-172.30.81.0/24}
+          gateway: ${OFFLINE_INGRESS_GATEWAY:-172.30.81.1}

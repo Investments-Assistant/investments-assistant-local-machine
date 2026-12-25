@@ -759,6 +759,32 @@ class LlamaCppClient(BaseLLMClient):
                 )
         return answer
 
+    async def _structured(self, messages, system, max_tokens, response_schema):
+        # Structured report inference never enters tool routing or prose repair.
+        parts = []
+        finish = None
+        try:
+            async with self._inference_lock:
+                async for chunk in self._stream_completion(
+                    [{"role": "system", "content": system}, *messages],
+                    [],
+                    max_tokens=max_tokens,
+                    response_schema=response_schema,
+                    preserve_context=True,
+                ):
+                    for choice in chunk.get("choices") or []:
+                        parts.append((choice.get("delta") or {}).get("content") or "")
+                        finish = choice.get("finish_reason") or finish
+            if finish != "stop":
+                raise ValueError("MODEL_STRUCTURED_OUTPUT_INCOMPLETE")
+            candidate = "".join(parts)
+            json.loads(candidate)
+            yield {"type": "final_answer", "text": candidate}
+        except Exception as exc:
+            logger.warning("Structured inference failed (%s)", type(exc).__name__)
+            yield {"type": "error", "code": "MODEL_STRUCTURED_OUTPUT_FAILED"}
+        yield {"type": "done"}
+
     async def stream_response(
         self,
         messages: list[dict[str, Any]],
@@ -768,30 +794,8 @@ class LlamaCppClient(BaseLLMClient):
     ) -> AsyncGenerator[dict, None]:
         """Run the agentic tool-use loop, dispatching tools until the model stops."""
         if response_schema is not None:
-            # Structured report inference never enters tool routing or prose repair.
-            parts = []
-            finish = None
-            try:
-                async with self._inference_lock:
-                    async for chunk in self._stream_completion(
-                        [{"role": "system", "content": system}, *messages],
-                        [],
-                        max_tokens=max_tokens,
-                        response_schema=response_schema,
-                        preserve_context=True,
-                    ):
-                        for choice in chunk.get("choices") or []:
-                            parts.append((choice.get("delta") or {}).get("content") or "")
-                            finish = choice.get("finish_reason") or finish
-                if finish != "stop":
-                    raise ValueError("MODEL_STRUCTURED_OUTPUT_INCOMPLETE")
-                candidate = "".join(parts)
-                json.loads(candidate)
-                yield {"type": "final_answer", "text": candidate}
-            except Exception as exc:
-                logger.warning("Structured inference failed (%s)", type(exc).__name__)
-                yield {"type": "error", "code": "MODEL_STRUCTURED_OUTPUT_FAILED"}
-            yield {"type": "done"}
+            async for event in self._structured(messages, system, max_tokens, response_schema):
+                yield event
             return
 
         deterministic_enabled = "NO_TOOL_CALLING" not in system

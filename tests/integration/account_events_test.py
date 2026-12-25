@@ -76,15 +76,39 @@ async def test_cash_flow_rejects_scope_conflict_and_reserved_cash(db_session):
     )
 
 
+async def test_event_keys_are_account_scoped_but_shared_across_receipt_kinds(db_session):
+    from tests.integration.dividend_events_test import dividend
+
+    ids, other = await seed(db_session), await seed(db_session)
+    at = datetime.now(UTC)
+    first = await cash_flow(db_session, ids, effective_at=at)
+    second = await cash_flow(db_session, other, effective_at=at)
+    assert first["event_id"] != second["event_id"]
+    assert first["deduplicated"] is False
+    assert second["deduplicated"] is False
+    db_session.expire_all()
+    retry = await cash_flow(db_session, ids, amount="200.00", effective_at=at)
+    assert retry == {**first, "deduplicated": True}
+    with pytest.raises(PolicyDenied, match="CONFLICTING_ACCOUNT_EVENT"):
+        await dividend(db_session, ids, event_key="deposit", effective_at=at)
+    for account_id in (ids[1], other[1]):
+        assert (await db_session.get(SimulatorAccount, account_id)).cash == 1200
+
+
 async def test_tampered_cash_flow_evidence_is_unverified(db_session):
     ids = await seed(db_session)
-    await cash_flow(db_session, ids)
+    at = datetime.now(UTC)
+    await cash_flow(db_session, ids, effective_at=at)
     event = await db_session.scalar(select(AccountLedgerEvent).where(AccountLedgerEvent.account_id == ids[1]))
     event.payload = dict(event.payload, amount_base="1000")
     await db_session.flush()
+    # Even the original receipt must fail if the retained payload no longer matches its hash.
+    with pytest.raises(PolicyDenied, match="CONFLICTING_ACCOUNT_EVENT"):
+        await cash_flow(db_session, ids, effective_at=at)
     account = await db_session.get(SimulatorAccount, ids[1])
     result = await reconcile_account(db_session, account)
-    assert result["status"] == "unverified" and result["allocation_inventory"] is None
+    assert result["status"] == "unverified"
+    assert result["allocation_inventory"] is None
     assert account.cash == 1200
 
 

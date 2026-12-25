@@ -84,3 +84,35 @@ def test_transfer_opposite_directions_have_distinct_fallback_ids():
     first = normalise_transaction(raw, "fixture", "a")
     second = normalise_transaction({**raw, "amount": "1"}, "fixture", "a")
     assert first["external_id"] != second["external_id"]
+
+
+async def test_bank_budget_and_revocation_at_dispatch(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from src.news import traffic
+    from src.expenses import runtime
+
+    class Local(httpx.AsyncBaseTransport):
+        calls = 0
+
+        async def handle_async_request(self, request):
+            self.calls += 1
+            return httpx.Response(200, content=b'{"ok":1}')
+
+    transport = Local()
+    bank = GoCardless(transport=transport)
+    pool = traffic.PullBudget()
+    monkeypatch.setattr(traffic, "household", pool)
+    monkeypatch.setattr(traffic, "settings", Settings(_env_file=None, offline=False))
+    monkeypatch.setattr(runtime, "bank_request_budget", AsyncMock())
+    monkeypatch.setattr(runtime, "configured", lambda: False)
+    with pytest.raises(ProviderError, match="BANK_ACCESS_NOT_AUTHORIZED"):
+        await bank._request("GET", "fixture")
+    assert transport.calls == 0
+    monkeypatch.setattr(runtime, "configured", lambda: True)
+    assert await bank._request("GET", "fixture") == {"ok": 1}
+    assert pool.status()["received"] == {"bank": 8}
+    monkeypatch.setattr(traffic, "disk_status", lambda: {"paused": True})
+    with pytest.raises(ProviderError, match="PROVIDER_RATE_LIMIT"):
+        await bank._request("GET", "fixture")
+    assert transport.calls == 1

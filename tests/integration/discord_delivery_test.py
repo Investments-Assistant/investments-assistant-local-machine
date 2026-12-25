@@ -12,11 +12,14 @@ from cryptography.fernet import Fernet
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from src.events import discord
-from src.db.models import User
+from src.db.models import User, NewsArticle, NewsRevision
+from src.news.policy import source_policy
+from src.events.models import Finding, EventWork
 from src.events.discord_models import (
     DiscordDelivery as Delivery,
     DiscordDestination as Destination,
 )
+from tests.news_policy_fixture import news_policy_fixture
 
 TOKEN = "SYNTHETIC_" * 5
 URL = f"https://discord.com/api/webhooks/123456789012345678/{TOKEN}"
@@ -27,9 +30,16 @@ pytestmark = pytest.mark.integration
 async def hook(db_session, force_development_env):
     force_development_env.broker_credentials_key = Fernet.generate_key().decode()
     force_development_env.offline = False
+    force_development_env.news_source_policies = {
+        "rss:fixture": news_policy_fixture(allow_notification=True, article_hosts=["example.org"])
+    }
     sessions = async_sessionmaker(db_session.bind, expire_on_commit=False, join_transaction_mode="create_savepoint")
     async with sessions.begin() as session:
-        owner = User(username=uuid.uuid4().hex, password_hash="fixture")
+        owner = User(
+            username=uuid.uuid4().hex,
+            password_hash="fixture",
+            preferences={"monitoring_enabled": True, "event_watchlist": ["NVDA"]},
+        )
         session.add(owner)
         await session.flush()
         await discord.configure(session, owner.id, URL)
@@ -38,18 +48,73 @@ async def hook(db_session, force_development_env):
 
 async def queue(session, owner, revision="r1", minutes=0):
     now = datetime.now(UTC) - timedelta(minutes=minutes)
-    return await discord.schedule(
+    title = "Public headline @everyone https://example.org"
+    link = f"https://example.org/story/{revision}?tracking=sensitive"
+    published = now - timedelta(seconds=2)
+    if not await discord.schedule(
         session,
         owner,
         "event",
         revision,
-        "Public headline @everyone https://example.org",
+        title,
         "NVDA",
         "reported",
-        now - timedelta(seconds=2),
+        published,
         now,
-        "https://example.org/story?tracking=sensitive",
+        link,
+    ):
+        return False
+    policy = source_policy(discord.config.settings, "rss:fixture")
+    provenance = {
+        "source_policy": dict(identity="rss:fixture", sha256=policy.fingerprint, policy=policy.model_dump(mode="json"))
+    }
+    article = NewsArticle(
+        title=title,
+        source="Wire",
+        url=link,
+        published_at=published,
+        available_at=now,
+        provenance=provenance,
+        content_hash=revision,
     )
+    session.add(article)
+    await session.flush()
+    session.add_all(
+        [
+            NewsRevision(
+                id=revision,
+                article_id=article.id,
+                content_hash=revision,
+                available_at=now,
+                evidence=dict(
+                    title=title, source="Wire", url=link, published_at=published.isoformat(), provenance=provenance
+                ),
+            ),
+            EventWork(
+                revision_id=revision,
+                article_id=article.id,
+                received_at=now,
+                official=False,
+                manual=False,
+                notify=True,
+                event_id="event",
+                state="classified",
+            ),
+            Finding(
+                user_id=owner,
+                event_id="event",
+                revision_id=revision,
+                material_key=revision,
+                symbol="NVDA",
+                kind="earnings",
+                verification="reported",
+                received_at=now,
+                alerted_at=now,
+            ),
+        ]
+    )
+    await session.flush()
+    return True
 
 
 def mock(requests, code=200, **body):
@@ -339,3 +404,88 @@ async def test_expired_test_is_never_an_alert_digest_or_an_acknowledgement(hook)
     await discord.deliver_due(sessions=sessions, transport=mock(calls, id="789"))
     assert [r.method for r in calls] == ["POST", "POST"]
     assert "1 expired alert." in json.loads(calls[0].content)["content"]
+
+
+async def test_public_fact_assessment_and_correction_share_one_message(hook):
+    from src.news.ingestion import ingest_articles
+    from src.events.pipeline import assess_due, publish_due
+
+    sessions, owner = hook
+    calls = []
+
+    async def publish(title):
+        async with sessions.begin() as session:
+            await ingest_articles(
+                [dict(title=title, source="Synthetic", url="https://example.org/news", published_at=datetime.now(UTC))],
+                db_session=session,
+                issuer="NVIDIA",
+                official=True,
+                source_identity="rss:fixture",
+                source_policy=source_policy(discord.config.settings, "rss:fixture"),
+            )
+        await publish_due(sessions=sessions)
+        await discord.deliver_due(sessions=sessions, transport=mock(calls, id="123"))
+
+    async def model(inputs):
+        return dict(
+            evidence="primary", impact="cash_flow", contrary="temporary", horizon="days", outcome="candidate buy"
+        )
+
+    await publish("NVIDIA raises guidance")
+    assert await assess_due(sessions=sessions, model=model)
+    await discord.deliver_due(sessions=sessions, transport=mock(calls, id="123"))
+    await publish("Correction to NVIDIA earnings")
+    assert [r.method for r in calls] == ["POST", "PATCH", "PATCH"]
+    assert all(r.url.path.endswith("/messages/123") for r in calls[1:])
+    contents = [json.loads(r.content)["content"] for r in calls]
+    assert "Assessment" not in contents[0]
+    assert "Assessment" in contents[1] and "cash flows" in contents[1]
+    assert "correction" in contents[2] and "raises guidance" not in contents[2]
+    assert all(owner not in text and "candidate" not in text and "exposure" not in text for text in contents)
+
+
+@pytest.mark.parametrize("reason", ["revoked", "superseded", "withdrawn", "disabled", "private"])
+async def test_cancel_before_external_send_when_public_rights_change(hook, force_development_env, reason):
+    sessions, owner = hook
+    calls = []
+    async with sessions.begin() as session:
+        assert await queue(session, owner)
+        claimed = await discord._claim(session)
+    async with sessions.begin() as session:
+        work = await session.get(EventWork, "r1")
+        if reason == "revoked":
+            force_development_env.news_source_policies["rss:fixture"]["allow_notification"] = False
+        elif reason == "superseded":
+            (await session.get(NewsArticle, work.article_id)).content_hash = "replacement"
+        elif reason == "withdrawn":
+            work.notify = False
+        elif reason == "private":
+            (await session.get(NewsArticle, work.article_id)).visibility = "private"
+        else:
+            (await session.get(User, owner)).preferences = {"monitoring_enabled": False}
+    async with sessions.begin() as session:
+        await discord._send(session, claimed, mock(calls, id="123"))
+        assert (await session.get(Delivery, claimed)).state == "cancelled"
+        assert (await session.get(Destination, owner)).next_due <= await session.scalar(select(func.clock_timestamp()))
+    assert not calls
+
+
+async def test_no_assessment_post_after_lost_ack_and_unresolved_receipt_survives_prune(hook):
+    sessions, owner = hook
+    calls = []
+    async with sessions.begin() as session:
+        assert await queue(session, owner)
+        finding = await session.scalar(select(Finding).where(Finding.user_id == owner))
+        finding.ready_at = datetime.now(UTC)
+        assert await discord.schedule_assessment(session, finding)
+    await discord.deliver_due(sessions=sessions, transport=mock(calls, 500))
+    assert [req.method for req in calls] == ["POST"]
+    async with sessions.begin() as session:
+        await session.execute(
+            update(Delivery)
+            .where(Delivery.user_id == owner)
+            .values(received_at=func.clock_timestamp() - timedelta(days=31))
+        )
+        await discord.prune(session)
+        (receipt,) = (await session.scalars(select(Delivery).where(Delivery.user_id == owner))).all()
+        assert receipt.state == "uncertain" and receipt.content == ""

@@ -32,6 +32,7 @@ from email.header import decode_header
 from src.config import settings
 from src.db.database import async_session
 from src.news.policy import source_policy, newsletter_identity
+from src.news.traffic import household
 from src.news.ingestion import ingest_articles
 from src.execution.policy import PolicyDenied
 from src.security.sessions import SessionInactive, assert_active
@@ -176,7 +177,9 @@ async def read_and_ingest_newsletters(since_days: int = 8) -> dict:
     except ValueError:
         return {"fetched": 0, "inserted": 0, "status": "blocked", "reason": "SOURCE_POLICY_INVALID"}
     try:
-        articles = await newsletter_work.arun(_fetch_newsletters, since_days, timeout=60)
+        articles = await newsletter_work.arun(_fetch_newsletters, since_days, identity, policy.fingerprint, timeout=60)
+    except PolicyDenied as exc:
+        return {"fetched": 0, "inserted": 0, "status": "blocked", "reason": exc.code}
     except (WorkloadBusy, TimeoutError):
         return {"fetched": 0, "inserted": 0, "status": "unavailable", "reason": "NEWSLETTER_WORK_UNAVAILABLE"}
     if articles is None:
@@ -200,23 +203,47 @@ async def read_and_ingest_newsletters(since_days: int = 8) -> dict:
     return {"fetched": len(articles), "inserted": inserted, "status": "complete"}
 
 
-def _fetch_newsletters(since_days: int):
-    conn = _imap_connect()
-    if conn is None:
-        return None
+def _check_mailbox(expected, fingerprint):
+    if settings.offline is True or newsletter_identity(settings) != expected:
+        raise PolicyDenied("NEWSLETTER_SCOPE_CHANGED")
+    try:
+        current = source_policy(settings, expected).require_collection()
+    except ValueError:
+        raise PolicyDenied("SOURCE_POLICY_INVALID") from None
+    if current.transport != "private_newsletter" or current.fingerprint != fingerprint:
+        raise PolicyDenied("NEWSLETTER_SCOPE_CHANGED")
+
+
+def _fetch_newsletters(since_days: int, expected, fingerprint):
+    from src.news.http import PublicFetchError
+
+    conn = None
     articles: list[dict[str, Any]] = []
     try:
-        conn.select("INBOX", readonly=True)
-        criteria = _build_search_criteria(since_days)
-        _, msg_nums = conn.search(None, criteria)
-
-        raw_nums = msg_nums[0] if msg_nums else b""
+        with household.pull("imap", 65536) as search:
+            _check_mailbox(expected, fingerprint)
+            conn = _imap_connect()
+            if conn is None:
+                return None
+            _check_mailbox(expected, fingerprint)
+            conn.select("INBOX", readonly=True)
+            _, msg_nums = conn.search(None, _build_search_criteria(since_days))
+            raw_nums = msg_nums[0] if msg_nums else b""
+            search.received = len(raw_nums or b"")
+            if search.received > 65536:
+                return None
         for num in (raw_nums or b"").split()[-50:]:
-            try:
-                _, data = conn.fetch(num.decode("ascii"), "(BODY.PEEK[]<0.2097153>)")
+            _check_mailbox(expected, fingerprint)
+            with household.pull("imap", 2097153) as transfer:
+                try:
+                    _, data = conn.fetch(num.decode("ascii"), "(BODY.PEEK[]<0.2097153>)")
+                except (OSError, imaplib.IMAP4.error):
+                    return None
                 raw = data[0][1] if data and data[0] else None
-                if not isinstance(raw, bytes) or len(raw) > 2 * 1024 * 1024:
-                    continue
+                transfer.received = len(raw) if isinstance(raw, bytes) else 0
+            if not isinstance(raw, bytes) or len(raw) > 2 * 1024 * 1024:
+                continue
+            try:
                 msg = email.message_from_bytes(raw)
                 subject = _decode_header_value(msg.get("Subject", "Newsletter"))
                 body = _extract_body(msg)
@@ -248,8 +275,11 @@ def _fetch_newsletters(since_days: int):
             except Exception as exc:
                 logger.warning("Newsletter parsing failed: %s", type(exc).__name__)
 
+    except (PublicFetchError, OSError, imaplib.IMAP4.error):
+        return None
     finally:
-        with suppress(Exception):
-            conn.logout()
+        if conn:
+            with suppress(Exception):
+                conn.logout()
 
     return articles

@@ -5,7 +5,7 @@ import json
 import math
 import uuid
 import asyncio
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
 import httpx
@@ -14,8 +14,11 @@ from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy.dialects.postgresql import insert
 
 from src import config
-from src.db.models import User
+from src.db.models import User, NewsArticle, NewsRevision
 from src.db.database import async_session
+from src.news.policy import source_policy
+from src.events.models import Finding, EventWork
+from src.news.retention import policy_eligible
 from src.events.discord_models import (
     DiscordDelivery as Delivery,
     DiscordDestination as Destination,
@@ -25,6 +28,13 @@ WEBHOOK = re.compile(r"https://discord\.com/api/(?:v10/)?webhooks/[1-9][0-9]{15,
 DAILY_LIMIT = 500
 MAX_ATTEMPTS = 3
 EXPIRES = timedelta(minutes=15)
+EDIT = "assessment:"
+PUBLIC_IMPACT = {
+    "earnings": "Revised expectations could affect future cash flows.",
+    "leadership": "A leadership change could affect execution of the current strategy.",
+    "regulatory": "A ruling may change market access or compliance costs.",
+    "macro": "Rate decisions can affect financing costs. The market response is uncertain.",
+}
 
 
 def _vault():
@@ -112,8 +122,8 @@ async def status(session, user_id):
     }
 
 
-async def _queue(session, user_id, event_id, revision_id, content, received_at):
-    generation = await session.scalar(
+async def _queue(session, user_id, event_id, revision_id, content, received_at, generation=None):
+    generation = generation or await session.scalar(
         select(Destination.generation).where(Destination.user_id == user_id, Destination.state == "enabled")
     )
     if not generation:
@@ -144,6 +154,14 @@ async def schedule(
     session, user_id, event_id, revision_id, headline, symbol, verification, published_at, received_at, link
 ):
     """Call within the alert transaction, after checking publication and redistribution rights."""
+    content = _fact(headline, symbol, verification, published_at, received_at, link)
+    if not content:
+        return False
+    # Keep only the reference. Reconstruct the text after checking current rights at dispatch.
+    return await _queue(session, user_id, event_id, revision_id, "", received_at)
+
+
+def _fact(headline, symbol, verification, published_at, received_at, link):
     if not link or not re.fullmatch(r"https://[A-Za-z0-9.-]+/[^\s<>]*", link):
         return False
     # Strip tracking parameters, mentions and embedded links in untrusted headlines.
@@ -153,8 +171,135 @@ async def schedule(
     title = re.sub(r"https?://\S+", "", " ".join(headline.split()), flags=re.I).replace("@", "＠")[:260]
     published = published_at.astimezone(UTC).isoformat(timespec="seconds")
     received = received_at.astimezone(UTC).isoformat(timespec="seconds")
-    content = f"{symbol[:16]} · {verification[:60]} · {title}\nPublished {published} · Received {received}\n<{source}>"
-    return await _queue(session, user_id, event_id, revision_id, content, received_at)
+    return f"{symbol[:16]} · {verification[:60]} · {title}\nPublished {published} · Received {received}\n<{source}>"
+
+
+async def schedule_assessment(session, finding):
+    """Reserve an edit in the original generation, never a new message or new destination."""
+    original = await session.scalar(
+        select(Delivery)
+        .join(Destination, Destination.user_id == Delivery.user_id)
+        .where(
+            Delivery.user_id == finding.user_id,
+            Delivery.event_id == finding.event_id,
+            Delivery.revision_id == finding.revision_id,
+            Delivery.digest.is_(False),
+            Delivery.state.in_(("pending", "uncertain", "delivered")),
+            Destination.generation == Delivery.generation,
+            Destination.state == "enabled",
+        )
+    )
+    if not original or finding.ready_at - original.received_at > EXPIRES:
+        return False
+    # Do not put model output, another revision or an owner's holdings into the outbox.
+    return await _queue(
+        session,
+        finding.user_id,
+        finding.event_id,
+        EDIT + finding.revision_id,
+        "",
+        original.received_at,
+        generation=original.generation,
+    )
+
+
+def _conclusion(finding):
+    # Only the current public revision contributes. Never disclose a local decision or its reason.
+    if finding.verification in ("filing", "correction"):
+        return "Review the underlying disclosure before inferring an impact."
+    if finding.verification != "confirmed" and finding.kind != "macro":
+        return "The outcome is unconfirmed. A later disclosure could change this report."
+    return PUBLIC_IMPACT.get(finding.kind, "The market impact remains uncertain.")
+
+
+def _allowed(evidence):
+    from src.news.catalog import catalog
+
+    declaration = evidence.get("provenance", {}).get("source_policy", {})
+    identity = declaration.get("identity")
+    if not identity:
+        return False
+    try:
+        feed = next((f for f in catalog() if f.identity == identity), None)
+        policy = feed.policy() if feed else source_policy(config.settings, identity).require_collection()
+        return (
+            policy.allow_notification
+            and policy.transport == "public_https"
+            and declaration.get("sha256") == policy.fingerprint
+            and urlsplit(evidence["url"]).hostname in policy.article_hosts
+        )
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+async def _permitted_content(session, delivery):
+    """Regenerate content from a still-current public revision immediately before sending."""
+    now = await session.scalar(select(func.clock_timestamp()))
+    if now < delivery.received_at or (not delivery.digest and now - delivery.received_at > EXPIRES):
+        return False
+    if delivery.event_id == "test":
+        return delivery.content
+    prefs = await session.scalar(select(User.preferences).where(User.id == delivery.user_id))
+    if not prefs or prefs.get("monitoring_enabled") is not True:
+        return False
+    if delivery.digest:
+        return delivery.content  # A local expiry count only, with no report content.
+    editing = delivery.revision_id.startswith(EDIT)
+    revision = delivery.revision_id.removeprefix(EDIT)
+    row = (
+        await session.execute(
+            select(Finding, NewsRevision.evidence)
+            .join(NewsRevision, NewsRevision.id == Finding.revision_id)
+            .join(NewsArticle, NewsArticle.id == NewsRevision.article_id)
+            .join(EventWork, EventWork.revision_id == Finding.revision_id)
+            .where(
+                Finding.user_id == delivery.user_id,
+                Finding.event_id == delivery.event_id,
+                Finding.revision_id == revision,
+                Finding.received_at == delivery.received_at,
+                EventWork.notify,
+                EventWork.manual.is_(False),
+                EventWork.owner.is_(None),
+                EventWork.article_id == NewsArticle.id,
+                NewsArticle.visibility == "public",
+                NewsArticle.user_id.is_(None),
+                NewsArticle.available_at == NewsRevision.available_at,
+                NewsArticle.content_hash == NewsRevision.content_hash,
+                policy_eligible(),
+            )
+        )
+    ).first()
+    if not row:
+        return False
+    finding, evidence = row
+    if finding.kind == "macro":
+        if prefs.get("event_macro") is not True:
+            return False
+    elif prefs.get("event_discovery") is not True and finding.symbol not in (prefs.get("event_watchlist") or []):
+        from src.events.pipeline import _exposure
+
+        if not any(float(x) > 0 for x in (await _exposure(session, delivery.user_id, finding.symbol)).values()):
+            return False
+    if not _allowed(evidence):
+        return False
+    newer = select(Finding.id).where(
+        Finding.user_id == delivery.user_id,
+        Finding.event_id == delivery.event_id,
+        Finding.received_at > finding.received_at,
+    )
+    if not editing:
+        newer = newer.where(Finding.verification.in_(("denied", "correction")))
+    if await session.scalar(newer.limit(1)):
+        return False
+    published = datetime.fromisoformat(evidence["published_at"])
+    if published > delivery.received_at or now - published > EXPIRES:
+        return False
+    fact = _fact(
+        evidence["title"], finding.symbol, finding.verification, published, finding.received_at, evidence["url"]
+    )
+    if not fact or (editing and not finding.ready_at):
+        return False
+    return fact + ("\nAssessment · " + _conclusion(finding) if editing else "")
 
 
 async def _claim(session):
@@ -171,7 +316,7 @@ async def _claim(session):
             Delivery.state == "pending",
             Delivery.received_at <= now,
         )
-        .order_by(Delivery.received_at)
+        .order_by(Delivery.revision_id.startswith(EDIT), Delivery.received_at, Delivery.id)
         .with_for_update(of=Destination, skip_locked=True)
         .limit(1)
     )
@@ -182,7 +327,7 @@ async def _claim(session):
     if now.date() > destination.budget_day:
         destination.budget_day, destination.attempts_today = now.date(), 0
     if now - delivery.received_at > EXPIRES and not delivery.digest:
-        if delivery.event_id == "test":
+        if delivery.event_id == "test" or delivery.revision_id.startswith(EDIT):
             delivery.state = "expired"
             return None
         # Keep each local alert. Use the oldest pending intent as a single dated digest.
@@ -193,6 +338,7 @@ async def _claim(session):
                 Delivery.generation == delivery.generation,
                 Delivery.id != delivery.id,
                 Delivery.event_id != "test",
+                ~Delivery.revision_id.startswith(EDIT),
                 Delivery.state == "pending",
                 Delivery.received_at < now - EXPIRES,
             )
@@ -228,13 +374,13 @@ def _cooldown(response, body):
     return max(1, delay) if math.isfinite(delay) and delay <= 31536000 else 31536000
 
 
-async def _request(transport, url, delivery, previous):
+async def _request(transport, url, content, previous):
     # Direct transport avoids client URL logging, proxy discovery and redirects.
     path = f"/messages/{previous}" if previous else "?wait=true"
     request = httpx.Request(
         "PATCH" if previous else "POST",
         url + path,
-        json={"content": delivery.content, "allowed_mentions": {"parse": []}, "flags": 4},
+        json={"content": content, "allowed_mentions": {"parse": []}, "flags": 4},
     )
     async with asyncio.timeout(4):
         response = await transport.handle_async_request(request)
@@ -274,6 +420,7 @@ async def _send(session, delivery_id, transport):
     except ValueError:
         destination.state = delivery.state = "unavailable"
         return
+    editing = delivery.revision_id.startswith(EDIT)
     previous = (
         await session.scalar(
             select(Delivery.message_id)
@@ -283,6 +430,7 @@ async def _send(session, delivery_id, transport):
                 Delivery.event_id == delivery.event_id,
                 Delivery.state == "delivered",
                 Delivery.digest.is_(False),
+                Delivery.revision_id == delivery.revision_id.removeprefix(EDIT) if editing else True,
             )
             .order_by(Delivery.acknowledged_at.desc())
             .limit(1)
@@ -290,8 +438,15 @@ async def _send(session, delivery_id, transport):
         if delivery.event_id != "test" and not delivery.digest
         else None
     )
+    content = await _permitted_content(session, delivery)
+    if config.settings.offline or not content or (editing and not previous):
+        delivery.state = "cancelled"
+        # No request left the process. Release only this claim's crash fence, never a provider cooldown.
+        if delivery.attempted_at and destination.next_due == delivery.attempted_at + timedelta(seconds=10):
+            destination.next_due = await session.scalar(select(func.clock_timestamp()))
+        return
     try:
-        response, body = await _request(transport, url, delivery, previous)
+        response, body = await _request(transport, url, content, previous)
     except (TimeoutError, httpx.HTTPError, ValueError, OSError):
         # A late acknowledgement is indistinguishable from a lost message. Keep uncertain.
         return
@@ -349,4 +504,23 @@ async def deliver_due(*, sessions=async_session, transport=None):
 
 async def prune(session):
     cutoff = await session.scalar(select(func.clock_timestamp())) - timedelta(days=30)
-    await session.execute(delete(Delivery).where(Delivery.received_at < cutoff))
+    resolved = (
+        select(Delivery.id)
+        .where(Delivery.received_at < cutoff, Delivery.state.not_in(("pending", "uncertain")))
+        .order_by(Delivery.received_at)
+        .limit(2000)
+    )
+    await session.execute(delete(Delivery).where(Delivery.id.in_(resolved)))
+    # Keep unresolved receipts for reconciliation without retaining stale public text.
+    stale = (
+        select(Delivery.id)
+        .where(
+            Delivery.received_at < cutoff,
+            Delivery.state.in_(("pending", "uncertain")),
+            Delivery.content != "",
+            Delivery.digest.is_(False),
+        )
+        .order_by(Delivery.received_at)
+        .limit(2000)
+    )
+    await session.execute(update(Delivery).where(Delivery.id.in_(stale)).values(content=""))

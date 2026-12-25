@@ -27,6 +27,23 @@ poetry run alembic upgrade head
 if (($#)); then
     case "$1" in
       browser) poetry run python scripts/verify_browser.py ;;
+      home-smoke|home-soak)
+          out=$(mktemp -d .qa/home-observation.XXXXXXXX)
+          printf 'Observation evidence in %s\n' "$out"
+          if [[ "$1" == home-soak ]]; then
+              args=(--hours 24 --interval 30 --restart-every 900 --model models/qwen2.5-1.5b-instruct-q4_k_m.gguf)
+          else
+              args=(--hours 0.01 --interval 4 --restart-every 15)
+          fi
+          cat /proc/sys/kernel/random/boot_id > "$out/boot-id"
+          result=0
+          poetry run python scripts/soak_acceptance.py --output "$out/run" "${args[@]}" \
+              > "$out/runner.log" 2>&1 || result=$?
+          printf '%d\n' "$result" > "$out/exit-code"
+          tail -10 "$out/runner.log"
+          exit "$result"
+          ;;
+      household) poetry run python scripts/measure_household.py ;;
       latency) poetry run python scripts/measure_events.py ;;
       shadow) shift; poetry run python scripts/shadow_observation.py "$@" ;;
       *) poetry run pytest -q "$@" ;;

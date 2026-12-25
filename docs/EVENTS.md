@@ -8,6 +8,44 @@
 4. Under **Import a private scenario**, use [the example JSON](../src/web/static/example-news.json). It is fictional and private. Times omitted from an import use local receipt for the simulation. Include timezone-aware publication and observation times for historical data. An old quote should show as stale. Check the headline, source, verification, time and **Evidence and uncertainty**. Confirmation in Recommend is a separate action on one priced, unexpired proposal.
 5. For unattended practice, choose **Auto** and check the effective environment. Import a different fictional raised-guidance headline with a fresh quote, then a different cut-guidance headline with a fresh bid. Each revision is considered once. The model may abstain. Review the decision, cash, positions and order status. Returning to Auto cannot revive a previous proposal or failed order.
 
+## Review aliases and evidence
+
+The eight built-in issuers work without configuration. For additional reviewed names, set `EVENT_REGISTRY_FILE` to a local JSON file readable by the app process, then restart it. For example, this fictional entry adds one company and a dated role.
+
+```json
+[
+  {
+    "cik": "0000000001",
+    "symbol": "FIX",
+    "issuer": "Fixture Inc",
+    "aliases": ["Fixture Corp"],
+    "exchange": "NASDAQ",
+    "currency": "USD",
+    "roles": [{"name": "Synthetic Name", "start": "2025-01-01", "end": "2025-12-31"}]
+  }
+]
+```
+
+Each CIK must have ten digits. An entry for an existing CIK replaces its issuer details and aliases while retaining its ticker and historical roles. Role dates are inclusive. Ambiguous names, duplicate tickers across issuers, invalid intervals and files over 256 KiB are rejected. The registry permits discovery only. Source permission, watchlists and trading authority are separate. The optional macro channel covers selected central bank statements and rate decisions. These alerts have no issuer, position or trading decision.
+
+EDGAR item metadata triggers a filing alert. The first matching item in this priority list sets the category. The headline keeps every recognized item.
+
+| Priority | Item | Alert category |
+|---|---|---|
+| 1 | 1.03 | Bankruptcy or receivership |
+| 2 | 4.02 | Earnings, non-reliance on financial statements |
+| 3 | 2.02 | Earnings, results of operations |
+| 4 | 5.02 | Leadership or compensation |
+| 5 | 1.01 | Material agreement |
+| 6 | 7.01 | Regulation FD disclosure |
+| 7 | 8.01 | Other disclosure |
+
+Amendments to these filings are corrections. Other item codes alone produce no alert. Read the underlying disclosure to determine what changed. A filing cannot establish a guidance signal.
+
+The local assessment cites the primary revision and up to three related reports. It looks for a previous comparable issuer statement, contrary information and distinct reporting. Exact syndicated copies count once. Distinct outlets can still rely on a common source. Comparisons require explicit matching periods, metrics, currencies and units in two point forecasts. For example, two FY2027 revenue guidance figures in USD millions can be subtracted. An unlabeled amount or a range leaves the change unknown.
+
+A measured pre-event midpoint requires a matching observation from the same feed, venue, currency and owner received during the 15 minutes before publication. A prior close or user-supplied reference has a separate meaning. Mixed, conditional, stale or conflicting guidance cannot qualify under `guidance-v2`. The previous version remains available for historical replay.
+
 ## Network choices and cost
 
 | Choice | What to enable and how to verify it |
@@ -25,5 +63,5 @@ Bank sync is optional and disabled by default. It requires separate bank consent
 
 - Select **Recommend** or **Revoke mandate** to stop new automated orders. **Halt auto-trading today** persists for the UTC day. A resting order can still fill during an outage. Revocation or expiry also stops automatic exits. A new mandate cannot inherit these positions. Review and manage any remaining broker exposure independently. For an authorized broker cancellation use **Request cancellation** and keep monitoring until the broker confirms. If permission or connectivity is lost, use the broker’s own controls. Check the gateway sign-in alert and compare execution IDs, fills, commissions, cash and holdings with independent broker records before resuming.
 - Treat uncertain submissions as pending. Do not retry an order, clear its journal or replay writes from a backup. Reconnect, authenticate the exact account and let reconciliation run. Review any account mismatch or manual activity before a new mandate. A missing model still allows the factual alert. Inspect the queue, model-failure counter and observation age before trusting an assessment.
-- When disk space is low, pause new ingestion, preserve the database and receipts, and free space using approved retention procedures. A failed database transaction leaves the revision queued. Resume once storage and the database are healthy. Check for feed gaps. Logs rotate. Hourly cleanup bounds quotes and Discord deliveries to 30 days. Findings and their alerts also expire after 30 days or sooner if the source expires. Execution records remain for reconciliation. News text has separate [policy deadlines and cleanup](SOURCES.md). Review backups, report quotas and old exports separately.
+- When disk space is low, pause new ingestion, preserve the database and receipts, and free space using approved retention procedures. A failed database transaction leaves the revision queued. Resume once storage and the database are healthy. Check for feed gaps. Logs rotate. Cleanup targets quotes and resolved Discord deliveries older than 30 days. Pending and uncertain receipts remain for review. Findings and their alerts expire after 30 days or sooner if the source expires. Execution records remain for reconciliation. News text has separate [policy deadlines and cleanup](SOURCES.md). Review backups, report quotas and old exports separately.
 - To reproduce the tests, measurements and known limits, use [local acceptance](acceptance/EVENT_VERIFICATION.md). For the selected always-on computer follow the [final-host procedure](acceptance/FINAL_HOST_HANDOFF.md), including the continuous 24-hour observation, a WAN-denied period and a new latency run. Carry forward [prospective evidence](acceptance/FORWARD_OBSERVATION.md) independently of the synthetic replay.

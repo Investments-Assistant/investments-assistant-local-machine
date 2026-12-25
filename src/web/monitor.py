@@ -2,7 +2,7 @@
 
 import json
 
-from fastapi import Depends, Request, APIRouter, HTTPException
+from fastapi import Depends, Request, Response, APIRouter, HTTPException
 from pydantic import Field, BaseModel, ConfigDict, StrictBool, AwareDatetime
 from sqlalchemy import func, select
 
@@ -10,11 +10,14 @@ from src import config
 from src.events import discord
 from src.web.auth import require_csrf
 from src.db.models import User, NewsArticle, NewsRevision
+from src.operations import runner, lifecycle
 from src.db.database import async_session
 from src.news.quotes import import_quote
+from src.news.traffic import household
 from src.events.models import Finding, EventWork
 from src.events.resolve import REGISTRY
 from src.news.retention import policy_eligible
+from src.events.evidence import annotate
 from src.events.pipeline import enqueue
 from src.news.collection import setup_sources, source_status
 from src.execution.policy import PolicyDenied, digest
@@ -33,6 +36,9 @@ class Subscription(BaseModel):
     monitoring: StrictBool
     sources: StrictBool
     discovery: StrictBool
+    scans: StrictBool | None = None
+    reports: StrictBool | None = None
+    macro: StrictBool | None = None
     symbols: list[str] = Field(max_length=32)
 
 
@@ -57,10 +63,15 @@ async def configure(body: Subscription, request: Request):
         user = await session.get(User, user_id, with_for_update=True)
         if not user or not user.is_active:
             raise HTTPException(401, "Account inactive")
+        scans = runner.enabled(user.preferences, "market_scan")
+        reports = runner.enabled(user.preferences, "weekly_report")
         user.preferences = {
             **user.preferences,
             "monitoring_enabled": body.monitoring,
             "event_discovery": body.discovery,
+            "event_macro": user.preferences.get("event_macro") is True if body.macro is None else body.macro,
+            "scan_enabled": scans if body.scans is None else body.scans,
+            "report_enabled": reports if body.reports is None else body.reports,
             "event_watchlist": symbols,
         }
         try:
@@ -153,23 +164,61 @@ async def destination(request: Request):
         raise HTTPException(422, "Check the webhook, encryption key and offline status") from None
 
 
+def _recent(user_id, limit, *columns):
+    return (
+        select(*columns)
+        .join(NewsRevision, NewsRevision.id == Finding.revision_id)
+        .join(NewsArticle, NewsArticle.id == NewsRevision.article_id)
+        .join(OperationalAlert, OperationalAlert.id == Finding.alert_id)
+        .join(EventWork, EventWork.revision_id == Finding.revision_id)
+        .outerjoin(
+            EventDecision, (EventDecision.user_id == user_id) & (EventDecision.revision_id == Finding.revision_id)
+        )
+        .where(Finding.user_id == user_id, OperationalAlert.user_id == user_id, policy_eligible())
+        .order_by(Finding.alerted_at.desc(), Finding.id)
+        .limit(limit)
+    )
+
+
+async def feed_tag(session, user_id):
+    """Exclude article bodies. Include expiry of older references outside the visible page."""
+    rows = (
+        await session.execute(
+            _recent(
+                user_id,
+                50,
+                Finding.id,
+                Finding.ready_at,
+                OperationalAlert.status,
+                EventDecision.status,
+                EventDecision.reason,
+                EventDecision.decided_at,
+                Finding.assessment["sources"],
+            )
+        )
+    ).all()
+    ids = {ref["id"] for row in rows for ref in row[-1] or ()}
+    eligible = []
+    if ids:
+        eligible = list(
+            await session.scalars(
+                select(NewsRevision.id)
+                .join(NewsArticle, NewsArticle.id == NewsRevision.article_id)
+                .join(Finding, Finding.revision_id == NewsRevision.id)
+                .where(Finding.user_id == user_id, NewsRevision.id.in_(ids), policy_eligible())
+                .order_by(NewsRevision.id)
+            )
+        )
+    return 'W/"' + digest([user_id, [tuple(r) for r in rows], eligible]) + '"'
+
+
 async def feed(session, user_id, limit=50):
     records = (
         await session.execute(
-            select(Finding, NewsRevision.evidence, OperationalAlert.status, EventWork, EventDecision)
-            .join(NewsRevision, NewsRevision.id == Finding.revision_id)
-            .join(NewsArticle, NewsArticle.id == NewsRevision.article_id)
-            .join(OperationalAlert, OperationalAlert.id == Finding.alert_id)
-            .join(EventWork, EventWork.revision_id == Finding.revision_id)
-            .outerjoin(
-                EventDecision, (EventDecision.user_id == user_id) & (EventDecision.revision_id == Finding.revision_id)
-            )
-            .where(Finding.user_id == user_id, OperationalAlert.user_id == user_id, policy_eligible())
-            .order_by(Finding.alerted_at.desc(), Finding.id)
-            .limit(limit)
+            _recent(user_id, limit, Finding, NewsRevision.evidence, OperationalAlert.status, EventWork, EventDecision)
         )
     ).all()
-    return [
+    rows = [
         dict(
             id=f.alert_id,
             status=status,
@@ -194,21 +243,30 @@ async def feed(session, user_id, limit=50):
         )
         for f, e, status, work, decision in records
     ]
+    return await annotate(session, user_id, rows)
 
 
 @router.get("/feed")
-async def latest(request: Request):
+async def latest(request: Request, response: Response):
     user_id = await owner(request)
     async with async_session() as session:
+        tag = await feed_tag(session, user_id)
+        headers = {"ETag": tag, "Cache-Control": "private, no-store"}
+        if request.headers.get("if-none-match") == tag:
+            return Response(status_code=304, headers=headers)
+        response.headers.update(headers)
         return await feed(session, user_id)
 
 
 @router.get("")
 async def overview(request: Request):
+    from src.web.chat_socket import queue
+
     user_id = await owner(request)
     async with async_session() as session:
         user = await session.get(User, user_id)
         prefs = user.preferences
+        watchlist = prefs["event_watchlist"] if isinstance(prefs.get("event_watchlist"), list) else []
         now = await session.scalar(select(func.clock_timestamp()))
         queued, oldest = (
             await session.execute(
@@ -235,8 +293,15 @@ async def overview(request: Request):
         return dict(
             offline=config.settings.offline,
             monitoring=prefs.get("monitoring_enabled") is True,
+            scans=runner.enabled(prefs, "market_scan"),
+            reports=runner.enabled(prefs, "weekly_report"),
+            macro=prefs.get("event_macro") is True,
+            schedule=await runner.preview(session, user_id, prefs, now),
+            storage=lifecycle.status(),
+            traffic=household.status(),
+            chat=queue.stats(),
             discovery=prefs.get("event_discovery") is True,
-            symbols=prefs["event_watchlist"] if isinstance(prefs.get("event_watchlist"), list) else [],
+            symbols=watchlist,
             registry=sorted(i.symbol for i in REGISTRY.values()),
             model=model_status(),
             quote=latest_quote,
@@ -244,7 +309,7 @@ async def overview(request: Request):
             oldest_seconds=round((now - oldest).total_seconds(), 1) if oldest else 0,
             model_failures=failures,
             discord=await discord.status(session, user_id),
-            collection=await source_status(session, user_id),
+            collection=await source_status(session, user_id, symbols=watchlist),
             broker_writes=not config.settings.offline
             and config.settings.ibkr_enabled
             and bool(config.settings.event_broker_grants_file),

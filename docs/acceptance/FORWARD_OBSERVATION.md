@@ -1,5 +1,9 @@
 # Proposed forward observation plan — not approved
 
+The [home event controls and H3 procedure](HOME_EVENT_SAFETY.md) describe the
+current local journal, quality checkpoints and server checks. The campaign
+remains pending owner approval and real observations.
+
 Status: proposal only; no forward observation campaign or actual Paper order has
 started. A separate owner-authorized17Oct UI read retained one partial non-atomic
 balance snapshot (positions complete, cash incomplete, SDK-unverified environment),

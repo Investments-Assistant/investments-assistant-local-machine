@@ -203,3 +203,24 @@ def search_market_news(
         "Lexical sentiment is not a trading signal.",
         "articles": articles,
     }
+
+
+async def cached_market_news(query: str, max_articles: int = 10, sources: list[str] | None = None) -> dict:
+    """All household consumers use the same permission-filtered public snapshot."""
+    from src.news.search import search_news
+
+    articles = await search_news(query, sources=sources, limit=max(1, min(20, max_articles)), user_id=None)
+    for row in articles:
+        row["sentiment"] = {"label": row.get("sentiment") or "unavailable", "score": row.pop("sentiment_score", None)}
+    scores = [item["sentiment"]["score"] for item in articles if item["sentiment"]["score"] is not None]
+    labels = [item["sentiment"]["label"] for item in articles]
+    return {
+        "query": query,
+        "articles": articles,
+        "articles_found": len(articles),
+        "status": "complete" if articles else "unavailable",
+        "source_failures": [] if articles else [{"code": "NO_ELIGIBLE_CACHED_MATCH"}],
+        "overall_sentiment": max(labels, key=labels.count) if labels else "unavailable",
+        "avg_sentiment_score": round(sum(scores) / len(scores), 3) if scores else None,
+        "evidence_note": "Cached public observations only. Check publication and receipt dates. Copies are grouped.",
+    }

@@ -36,16 +36,14 @@ when diagnosing a specific stage. Authentication hashes contain `$` characters; 
 single-quoted `AUTH_PASSWORD_HASH` line printed by `scripts/create_auth_hash.py`
 so Docker Compose does not truncate it.
 
-Open `https://127.0.0.1:8443` locally, or
-`https://investmentsassistant.home.arpa:8443` from a device on the configured LAN.
-Port `8080` redirects to HTTPS. Only Nginx is published; the application and database
-remain private to Docker.
+Open `https://127.0.0.1:8443` locally. Port `8080` redirects to HTTPS.
+Only Nginx is published. LAN access requires the separate HTTPS-only override and
+[home verification](docs/OFFLINE.md#restricted-home-lan).
 
 ## 4. Add users and brokerage accounts
 
-New users can register at `https://127.0.0.1:8443/signup` when
-`AUTH_ALLOW_SIGNUP=true`. To disable self-registration and provision an account
-privately instead, set `AUTH_ALLOW_SIGNUP=false` and run:
+Keep signup closed with the default `AUTH_ALLOW_SIGNUP=false`.
+Provision an independent account for each member.
 
 ```bash
 docker compose exec app python scripts/create_user.py --username analyst
@@ -67,9 +65,8 @@ make local-logs SERVICE=app
 make local-ready
 ```
 
-For LAN access, follow [LAN access](wiki/LAN-access.md) before opening the hostname.
-
-The readiness endpoint is internal to the app container and is used by Compose. Full integration
+The Compose readiness probe permits degraded service if the GGUF fails to load.
+Check the monitor for model availability. Full integration
 tests require a running PostgreSQL service; focused unit tests can run with:
 
 ```bash

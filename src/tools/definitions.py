@@ -221,10 +221,7 @@ TOOL_DEFINITIONS = [
     # ── News & Sentiment ───────────────────────────────────────────────────────
     {
         "name": "search_market_news",
-        "description": (
-            "Fetch recent financial news articles for a topic or symbol and analyse sentiment. "
-            "Returns article titles, summaries, sources, publication dates, and sentiment scores."
-        ),
+        "description": "Search cached public news with publication and receipt dates. No provider request.",
         "input_schema": {
             "type": "object",
             "properties": {

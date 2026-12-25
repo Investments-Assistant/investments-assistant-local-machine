@@ -25,6 +25,15 @@ logger = get_logger(__name__)
 
 _report_source_work = WorkPool(2, "REPORT_SOURCE")
 _REPORT_SOURCE_TIMEOUT = 30
+# One renderer. Bounded chat admission already limits callers, so wait in FIFO order.
+_pdf_turn = asyncio.Lock()
+
+
+def _render(html_content, output):
+    # First import initializes native libraries and fonts. Keep that cost off the halt path.
+    import weasyprint
+
+    weasyprint.HTML(string=html_content).write_pdf(output)
 
 
 async def _read_report_source(function, *args, **kwargs):
@@ -129,7 +138,7 @@ async def _collect_report_context(period_start: str, period_end: str) -> dict:
     give the writer real, user-scoped data with clear availability markers.
     """
     from src.db.models import User, Trade, SimulationResult
-    from src.tools.news import search_market_news
+    from src.tools.news import cached_market_news
     from src.db.database import async_session
     from src.tools.portfolio import get_portfolio_summary
     from src.tools.dispatcher import _tool_user_id, _load_current_user_accounts
@@ -202,11 +211,7 @@ async def _collect_report_context(period_start: str, period_end: str) -> dict:
     # These sources are independent. Keep a report useful even when one feed
     # or broker adapter is unavailable.
     market_task = _read_report_source(get_market_overview)
-    live_news_task = _read_report_source(
-        search_market_news,
-        "stock ETF crypto forex macro markets",
-        max_articles=12,
-    )
+    live_news_task = asyncio.wait_for(cached_market_news("markets", max_articles=12), timeout=_REPORT_SOURCE_TIMEOUT)
     stored_news_task = asyncio.wait_for(
         search_stored_news(
             query="stock ETF crypto forex macro markets central bank earnings",
@@ -694,8 +699,6 @@ async def generate_report(
         # Save PDF
         pdf_path = None
         try:
-            import weasyprint
-
             Path(settings.reports_dir).mkdir(parents=True, exist_ok=True)
             publication.enter_context(report_directory_lock(Path(settings.reports_dir)))
 
@@ -703,14 +706,15 @@ async def generate_report(
             pdf_path = os.path.join(settings.reports_dir, pdf_filename)
             from src.operations.workloads import pdf_work
 
-            await pdf_work.arun(
-                write_report,
-                pdf_path,
-                lambda output: weasyprint.HTML(string=html_content).write_pdf(output),
-                minimum_free_bytes=settings.storage_minimum_free_bytes,
-                maximum_bytes=settings.report_maximum_bytes,
-                timeout=60,
-            )
+            async with asyncio.timeout(90), _pdf_turn:
+                await pdf_work.arun(
+                    write_report,
+                    pdf_path,
+                    lambda output: _render(html_content, output),
+                    minimum_free_bytes=settings.storage_minimum_free_bytes,
+                    maximum_bytes=settings.report_maximum_bytes,
+                    timeout=60,
+                )
             logger.info("Report PDF saved: %s", pdf_path)
         except Exception as exc:
             logger.warning("PDF generation failed: %s", type(exc).__name__)

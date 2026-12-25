@@ -12,6 +12,11 @@ from src.tools.brokers.ibkr_session import ReadSessionWorker
 pytestmark = pytest.mark.unit
 
 
+@pytest.fixture(autouse=True)
+def allow_fixture_sessions(force_development_env):
+    force_development_env.ibkr_enabled = True
+
+
 def account():
     return BrokerAccountConfig(
         "fixture",
@@ -216,7 +221,13 @@ def test_existing_snapshot_collector_runs_on_owned_session_and_removes_handlers(
             self.client.decoder = SimpleNamespace()
             self.client.connectAsync = self.connect_async
             self.client.getAccounts = lambda: list(self.managed)
-            for name in ("reqPositions", "reqAllOpenOrders", "reqAccountSummary", "reqExecutions"):
+            for name in (
+                "reqPositions",
+                "reqAllOpenOrders",
+                "reqAccountSummary",
+                "reqExecutions",
+                "reqContractDetails",
+            ):
                 setattr(self.client, name, lambda *_: pytest.fail("Unrequested startup warmup"))
 
         async def connect_async(self, host, port, client_id, timeout):

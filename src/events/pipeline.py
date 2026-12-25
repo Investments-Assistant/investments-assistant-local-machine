@@ -10,10 +10,11 @@ from src.events import discord
 from src.db.models import User, NewsArticle, NewsRevision
 from src.execution import event_dispatch
 from src.db.database import async_session
-from src.news.quotes import latest_quote, prune_quotes
+from src.news.quotes import latest_quote
 from src.events.models import Finding, EventWork
 from src.events.resolve import classify, identities
 from src.news.retention import policy_eligible
+from src.events.evidence import related, price_context
 from src.execution.models import SimulatorAccount, SimulatorPosition, SimulatorInstrument
 from src.execution.policy import digest
 from src.events.assessment import assess, interpret
@@ -182,7 +183,10 @@ async def publish_due(*, sessions=async_session):
                 prefs = user.preferences
                 symbol = result["symbol"]
                 watchlist = prefs.get("event_watchlist")
-                if not (prefs.get("event_discovery") is True or isinstance(watchlist, list) and symbol in watchlist):
+                if result["kind"] == "macro":
+                    if prefs.get("event_macro") is not True:
+                        continue
+                elif not (prefs.get("event_discovery") is True or isinstance(watchlist, list) and symbol in watchlist):
                     exposure = await _exposure(session, user.id, symbol)
                     if not any(float(x) > 0 for x in exposure.values()):
                         continue
@@ -202,6 +206,7 @@ async def _claim(session):
                 Finding.ready_at.is_(None),
                 User.is_active,
                 cast(User.preferences, JSONB).contains({"monitoring_enabled": True}),
+                or_(Finding.kind != "macro", cast(User.preferences, JSONB).contains({"event_macro": True})),
                 or_(EventWork.owner.is_(None), EventWork.owner == User.id),
                 or_(
                     Finding.leased_at.is_(None),
@@ -219,36 +224,24 @@ async def _claim(session):
     work, evidence, finding = row
     finding.lease = uuid.uuid4().hex
     finding.leased_at = now
-    quote = await latest_quote(session, finding.user_id, finding.symbol)
-    exposure = await _exposure(session, finding.user_id, finding.symbol)
-    # A conflict is scoped to evidence actually delivered to the same owner.
-    reports = (
-        await session.execute(
-            select(Finding.revision_id, NewsRevision.evidence["title"].as_string())
-            .join(NewsRevision, Finding.revision_id == NewsRevision.id)
-            .join(NewsArticle, NewsRevision.article_id == NewsArticle.id)
-            .where(
-                Finding.user_id == finding.user_id,
-                Finding.event_id == finding.event_id,
-                Finding.verification.in_(["denied", "correction"]),
-                Finding.revision_id != finding.revision_id,
-                Finding.received_at <= now,
-                policy_eligible(),
-            )
-            .order_by(Finding.received_at.desc())
-            .limit(3)
-        )
-    ).all()
+    quote, exposure = None, {}
+    if finding.kind != "macro":
+        quote = await latest_quote(session, finding.user_id, finding.symbol)
+        exposure = await _exposure(session, finding.user_id, finding.symbol)
+    reports, comparison = await related(session, work, finding, evidence, now)
     return (
         finding.id,
         finding.lease,
         work,
+        quote,
         dict(
             evidence=evidence,
             finding=finding,
-            quote=quote,
+            quote=await price_context(session, finding.user_id, quote, evidence.get("published_at")),
             exposure=exposure,
-            conflicting=[dict(id=k, title=t) for k, t in reports if t],
+            conflicting=[],
+            reports=reports,
+            comparison=comparison,
             now=now,
         ),
     )
@@ -260,7 +253,7 @@ async def assess_due(*, sessions=async_session, model=interpret):
         claim = await _claim(session)
     if not claim:
         return False
-    key, token, work, inputs = claim
+    key, token, work, original_quote, inputs = claim
     result = await assess(**inputs, model=model)
     async with sessions.begin() as session:
         finding = await session.scalar(
@@ -272,14 +265,29 @@ async def assess_due(*, sessions=async_session, model=interpret):
             return False
         finding.ready_at = await session.scalar(select(func.clock_timestamp()))
         user = await session.get(User, finding.user_id)
-        if not user or not user.is_active or user.preferences.get("monitoring_enabled") is not True:
+        if (
+            not user
+            or not user.is_active
+            or user.preferences.get("monitoring_enabled") is not True
+            or (finding.kind == "macro" and user.preferences.get("event_macro") is not True)
+        ):
             finding.assessment = {"outcome": "abstain", "reason": "MONITORING_DISABLED"}
             return False
-        if not (await session.execute(_records().where(EventWork.revision_id == finding.revision_id))).first():
+        ids = result["evidence_ids"]
+        eligible = (await session.execute(_records().where(EventWork.revision_id.in_(ids)))).all()
+        if len(eligible) != len(ids):
             finding.assessment = {"outcome": "abstain", "reason": "SOURCE_EXPIRED"}
             return False
-        finding.assessment = result
         evidence = inputs["evidence"]
+        if result["outcome"].startswith("candidate"):
+            reports, _ = await related(session, work, finding, evidence, finding.ready_at)
+            if reports != inputs["reports"]:
+                result.update(outcome="abstain", reason="EVIDENCE_CHANGED")
+        finding.assessment = result
+        if work.notify and not work.manual and not work.owner:
+            await discord.schedule_assessment(session, finding)
+        if finding.kind == "macro":
+            return True
         published = evidence.get("published_at")
         await event_dispatch.enqueue(
             session,
@@ -294,7 +302,7 @@ async def assess_due(*, sessions=async_session, model=interpret):
             event_type=finding.kind,
             published_at=datetime.fromisoformat(published) if published else None,
             headline=evidence["title"],
-            quote=inputs["quote"],
+            quote=original_quote,
         )
     return True
 
@@ -302,7 +310,6 @@ async def assess_due(*, sessions=async_session, model=interpret):
 async def prune(*, sessions=async_session):
     async with sessions.begin() as session:
         await discord.prune(session)
-        await prune_quotes(session)
         cutoff = func.now() - timedelta(days=30)
         expired = (
             select(EventWork.revision_id)

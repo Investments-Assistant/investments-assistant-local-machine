@@ -11,7 +11,7 @@
     parent.append(node);
     return node;
   };
-  let auth, lastFeed, lastAuth, offline, polling = false, initialized = false, generation = 0;
+  let auth, lastFeed, idle = 0, lastAuth, offline, polling = false, initialized = false, generation = 0;
   let authorityRequest = 0, feedRequest = 0;
   const feedback = message => text('monitor-feedback', message);
 
@@ -66,11 +66,23 @@
         add(evidence, 'p', [a.horizon, a.uncertainty, a.invalidation].join(' · '));
         if (a.missing.length) add(evidence, 'p', 'Missing ' + a.missing.join(', '));
         for (const [label, value] of Object.entries(a.exposure)) add(evidence, 'p', label.replaceAll('_', ' ') + ' ' + value);
+        for (const source of a.sources || []) {
+          add(evidence,'p',[source.relation,source.title,source.source,time(source.published_at),source.id].join(' · '));
+        }
+        const change = a.comparison;
+        if (change) add(evidence,'p',[change.period, change.metric, change.previous + ' → ' + change.current,
+          'Change ' + change.delta, change.unit, change.currency].join(' · '));
+        if (a.price?.reference_basis) add(evidence, 'small', 'Price reference · ' + a.price.reference_basis);
         add(evidence, 'small', 'Evidence ' + a.evidence_ids.join(', '));
         add(evidence, 'small', 'Alert saved ' + item.receipt_to_alert_ms + ' ms after receipt');
         add(evidence, 'small', 'Assessed ' + time(item.ready_at) + ' · Decided ' + time(item.decided_at));
       }
     } else add(box, 'p', 'Local assessment queued');
+    const explain = add(box, 'button', 'Explain', 'dashboard-btn');
+    explain.onclick = () => {
+      switchView('chat');
+      sendQuick('explain this alert ' + item.revision_id);
+    };
     if (item.status === 'open') {
       const ack = add(box, 'button', 'Acknowledge', 'dashboard-btn');
       ack.onclick = async () => {
@@ -83,14 +95,19 @@
 
   async function fetchFeed() {
     const request = ++feedRequest;
-    const items = await api('monitor/feed');
+    const headers = lastFeed ? {'If-None-Match':lastFeed} : {};
+    const response = await fetch('/api/monitor/feed', {headers,cache:'no-store'});
     if (request !== feedRequest) return;
-    const changed = JSON.stringify(items);
-    if (changed === lastFeed) return;
-    lastFeed = changed;
+    if (response.status === 401) { polling = false; window.location.assign('/login'); return; }
+    if (response.status === 304) { idle = Math.min(5, idle + 1); return; }
+    if (!response.ok) throw new Error('Alert feed unavailable.');
+    const items = await response.json();
+    if (request !== feedRequest) return;
+    idle = 0;
     const target = el('monitor-events');
     const open = new Set([...target.querySelectorAll('details[open]')].map(d => d.parentNode.dataset.revision));
     target.replaceChildren(...items.map(displayEvent));
+    lastFeed = response.headers.get('ETag');
     for (const d of target.querySelectorAll('details')) d.open = open.has(d.parentNode.dataset.revision);
     if (!items.length) target.textContent = 'No recent alerts. Watch a company or import a private scenario.';
     const latest = items.find(item => item.status === 'open');
@@ -129,13 +146,27 @@
     const key = JSON.stringify(a);
     if (key === lastAuth) return;
     lastAuth = key;
-    const status = [a.mode === 'auto' ? 'Auto' : 'Recommend', a.environment || 'No mandate',
-      a.monitoring ? 'Monitoring on' : 'Monitoring off', a.reason || 'Eligible for checks'].join(' · ');
+    const effective = {off:'Monitoring off', alerts_only:'Alerts only', manual_confirmation:'Manual confirmation',
+      autonomous_practice:'Autonomous practice', paper:'Paper trading', live:'Live trading'};
+    const status = [effective[a.effective_mode], a.mode === 'auto' ? 'Auto' : 'Recommend',
+      a.environment || 'No mandate', a.reason || 'Eligible for checks'].join(' · ');
     text('monitor-shortcut', status);
     text('authority-effective', status + (a.account_id ? ' · ' + a.account_id : ''));
     const holdings = Object.entries(a.positions).map(([ticker, quantity]) => quantity + ' ' + ticker);
     text('authority-balance', ['Allocated cash $' + a.cash, ...holdings, 'Reconciled ' + time(a.last_reconciliation)].join(' · '));
     text('authority-latest', 'Last decision · ' + (a.last_decision || 'None'));
+    const risk = el('authority-risk');
+    risk.replaceChildren();
+    if (a.risk?.at || a.risk?.warning || a.risk?.halt) add(risk,'p',[
+      a.risk.at && 'Risk check ' + time(a.risk.at), a.risk.equity != null && 'Equity $' + a.risk.equity,
+      a.risk.halt, a.risk.warning].filter(Boolean).join(' · '));
+    if (a.expires_at) add(risk,'p','Next authority expiry · ' + time(a.expires_at));
+    for (const [symbol, reason] of Object.entries(a.symbol_status || {})) add(risk,'small',symbol + ' · ' + reason);
+    for (const item of a.unresolved_holdings || []) {
+      add(risk, 'p',['Earlier holdings',item.environment,item.status,
+        ...Object.entries(item.positions).map(([k,v])=>v+' '+k)].join(' · '));
+    }
+    for (const order of a.pending_orders || []) add(risk,'small',['Pending',order.symbol,order.status,order.id].join(' · '));
     el('authority-review').hidden = !a.mandate_id;
     if (a.mandate_id) {
       const l = a.limits;
@@ -157,12 +188,15 @@
     el('authority-revoke').hidden = !a.mandate_id;
     el('authority-setup').hidden = !!a.mandate_id;
     el('authority-confirm').hidden = !a.proposal_id || !a.proposal || a.mode !== 'recommend';
+    el('authority-proposal').hidden = !a.proposal;
     if (a.proposal) {
+      text('authority-proposal', ['Review order',a.environment,a.account_id,'Evidence ' + a.proposal_revision,
+        'Only the confirmation button authorizes this proposal.'].join(' · '));
       const p = a.proposal;
       text('authority-confirm', ['Confirm', p.side, p.quantity, p.symbol, '@ $' + p.limit, 'fee $' + p.fee, 'until', time(p.expires_at)].join(' '));
     }
     const f = a.forward;
-    el('authority-accept').disabled = !el('authority-account').value || !a.forward_hash || !f.sessions;
+    el('authority-accept').disabled = !el('authority-account').value || !a.forward_hash || f.status !== 'observed' || !(f.sessions >= 60);
     text('authority-forward', ['Forward evidence ' + f.status, f.version, f.sessions + ' sessions',
       'return ' + (f.net_return == null ? 'unknown' : f.net_return + '%'),
       'costs ' + (f.costs == null ? 'unknown' : f.costs + ' USD'),
@@ -252,6 +286,7 @@
       if (!initialized) {
         initialized = true;
         el('monitor-enabled').checked = data.monitoring;
+        for (const field of ['macro','scans','reports']) el('monitor-' + field).checked = !!data[field];
         el('monitor-sources').checked = c.enabled;
         el('monitor-discovery').checked = data.discovery;
         el('monitor-symbols').value = data.symbols.join(', ');
@@ -259,9 +294,30 @@
       }
       text('monitor-health', [offline ? 'Offline' : 'Online', data.model.loaded ? 'Local model ready' : 'Local model unavailable',
         data.monitoring ? 'Monitoring on' : 'Monitoring off'].join(' · '));
-      text('monitor-queue', [data.queue + ' waiting', 'oldest ' + data.oldest_seconds + 's', data.model_failures + ' model failures'].join(' · '));
+      text('monitor-queue', [data.queue + ' waiting', 'oldest ' + data.oldest_seconds + 's', data.model_failures + ' model failures',
+        (data.chat?.admitted || 0) + ' chat requests · oldest ' + (data.chat?.oldest_seconds || 0) + 's'].join(' · '));
       text('monitor-egress', [offline ? 'External traffic blocked' : c.enabled ? 'Reviewed feeds enabled' : 'Starter feeds disabled',
         data.broker_writes ? 'Broker grant configured' : 'Broker writes disabled', data.live ? 'Live gate enabled' : 'Live disabled'].join(' · '));
+      const schedule = data.schedule || {};
+      text('monitor-schedule', ['Next runs in Lisbon', 'Scan ' + (schedule.market_scan || 'unavailable'),
+        'Report ' + (schedule.weekly_report || 'unavailable')].join(' · '));
+      const coverage = el('monitor-coverage');
+      coverage.replaceChildren();
+      for (const [symbol, roles] of Object.entries(c.coverage || {})) {
+        const panel = add(coverage,'details','');
+        add(panel,'summary',symbol + ' · Source coverage');
+        for (const [role, rows] of Object.entries(roles)) {
+          const label = role === 'independent' ? 'General news (no guaranteed coverage)' : role.toUpperCase();
+          add(panel,'p',label + ' · ' + (rows.join(', ') || 'No configured source'));
+        }
+      }
+      const st = data.storage || {}, traffic = data.traffic || {};
+      text('monitor-storage', [st.paused && 'Low or unknown space. Downloads paused.',
+        (st.free_mib ?? 'Unknown') + ' MiB free on app volume', st.checked_at && 'Last sweep ' + time(st.checked_at),
+        st.checked_at && st.database_mib + ' MiB database',st.checked_at && 'Expired quotes remaining ' +
+        st.expired_quotes + (st.expired_quotes >= 2000 ? '+' : ''), st.public_state].filter(Boolean).join(' · '));
+      text('monitor-traffic', ['Background data · ' + traffic.reserved_or_used + '/' + traffic.bytes_per_minute +
+        ' bytes reserved or used this minute', ...Object.entries(traffic.received || {}).map(([k,v])=>k+' '+v+' bytes since start')].join(' · '));
       text('monitor-quote', q ? [q.feed, q.venue, q.midpoint + ' ' + q.currency, time(q.observed_at), q.stale ? 'Stale' : 'Recent'].join(' · ') : 'No quote observed');
       el('monitor-feeds').replaceChildren();
       for (const s of c.sources) {
@@ -269,6 +325,7 @@
         add(row,'strong',s.name + ' · ' + s.status);
         add(row,'small',['Last success ' + time(s.last_success), s.requests_today + '/' + s.budget + ' requests',
           s.stale ? 'Stale' : 'Recent', s.last_published && 'Latest publication ' + time(s.last_published),
+          s.observation_lag_s != null && 'First observed ' + s.observation_lag_s + ' s after publication',
           s.next_due && 'Next poll ' + time(s.next_due), s.gap || ''].filter(Boolean).join(' · '));
       }
       const test = d.test_receipt;
@@ -284,11 +341,27 @@
   };
   action('monitor-settings', async () => {
     await api('monitor/settings', {monitoring:el('monitor-enabled').checked, sources:el('monitor-sources').checked,
+      macro:el('monitor-macro').checked, scans:el('monitor-scans').checked, reports:el('monitor-reports').checked,
       discovery:el('monitor-discovery').checked, symbols:symbols('monitor-symbols')});
     await refreshMonitor(true);
     feedback('Monitoring saved.');
   }, 'submit');
   action('monitor-refresh', () => refreshMonitor());
+  action('shadow-run', async () => {
+    const symbol = el('shadow-symbol').value.trim().toUpperCase();
+    const target = el('shadow-result');
+    target.replaceChildren();
+    if (!/^[A-Z][A-Z0-9.]{0,9}$/.test(symbol)) throw new Error('Enter one symbol to replay.');
+    const data = await api('authority/shadow?symbol=' + encodeURIComponent(symbol));
+    add(target, 'strong', 'Hypothetical · ' + symbol + ' · ' + data.usable + '/' + data.observations + ' usable observations');
+    if (!data.usable) add(target, 'p', 'Insufficient evidence for a fill.');
+    for (const [name, result] of Object.entries(data.results)) {
+      add(target, 'p',[name.replaceAll('_', ' '), result.fills + ' fills', result.net_return + '% net',
+        result.drawdown + '% drawdown', result.costs + ' USD costs', result.abstentions + ' abstentions'].join(' · '));
+    }
+    for (const [key, value] of Object.entries(data.assumptions)) add(target, 'small', key.replaceAll('_', ' ') + ' · ' + value);
+    for (const [reason, count] of Object.entries(data.failures)) add(target, 'small', reason + ' · ' + count);
+  });
   action('monitor-load', async () => {
     const file = el('monitor-file').files[0];
     if (!file || file.size > 16000) throw new Error('Choose a JSON file up to 16 KB.');
@@ -311,11 +384,17 @@
     if (!polling) return;
     try {
       if (!document.hidden) await fetchFeed();
-    } catch (_) { text('monitor-queue', 'Connection interrupted. Retrying locally…'); }
-    if (polling) setTimeout(poll, 800);
+    } catch (_) {
+      idle = Math.min(15, Math.max(6, idle * 2));
+      text('monitor-queue', 'Connection interrupted. Retrying locally…');
+    }
+    if (polling) setTimeout(poll, idle > 5 ? (idle - 5) * 2000 : 550 + idle * 150);
   }
   window.addEventListener('DOMContentLoaded', async () => {
     if (!csrfToken()) return;
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && polling) fetchFeed().catch(() => { idle = 6; });
+    });
     polling = true;
     await refreshMonitor(true);
     poll();

@@ -76,9 +76,23 @@ async def latest_quote(session, user_id: str, symbol: str):
     )
 
 
+QUOTE_BATCH = 2000
+EXPIRY_INTERVAL = 300
+
+
+def expired_quotes():
+    return (
+        select(MarketQuote.id)
+        .where(MarketQuote.received_at < func.now() - timedelta(days=30))
+        .order_by(MarketQuote.received_at, MarketQuote.id)
+    )
+
+
 async def prune_quotes(session):
-    expired = select(MarketQuote.id).where(MarketQuote.received_at < func.now() - timedelta(days=30)).limit(2000)
-    await session.execute(delete(MarketQuote).where(MarketQuote.id.in_(expired)))
+    # Take only expired observations. The committed account journal is independent.
+    batch = expired_quotes().limit(QUOTE_BATCH).with_for_update(skip_locked=True)
+    result = await session.execute(delete(MarketQuote).where(MarketQuote.id.in_(batch)))
+    return result.rowcount
 
 
 def iex_scope(owner):
@@ -131,32 +145,36 @@ def parse_iex(payload, symbols):
 
 async def fetch_iex(owner):
     """One explicit Basic feed request. Never select SIP or follow redirects with keys."""
+    from src.news.traffic import household
+
     symbols = iex_scope(owner)
     headers = {
         "APCA-API-KEY-ID": config.settings.alpaca_api_key,
         "APCA-API-SECRET-KEY": config.settings.alpaca_secret_key,
         "Accept-Encoding": "identity",
     }
-    async with (
-        httpx.AsyncClient(timeout=5, follow_redirects=False, trust_env=False) as client,
-        client.stream(
-            "GET",
-            "https://data.alpaca.markets/v2/stocks/quotes/latest",
-            params={"symbols": ",".join(symbols), "feed": "iex"},
-            headers=headers,
-        ) as response,
-    ):
-        if response.status_code != 200:
-            raise PublicFetchError(
-                f"IEX_HTTP_{response.status_code}", retry_after=retry_delay(response.headers.get("retry-after"))
-            )
-        if response.headers.get("content-encoding", "identity") != "identity":
-            raise PublicFetchError("IEX_ENCODING_UNSUPPORTED")
-        body = bytearray()
-        async for part in response.aiter_bytes():
-            body.extend(part)
-            if len(body) > 65536:
-                raise PublicFetchError("IEX_RESPONSE_TOO_LARGE")
+    with household.pull("iex", 65537) as transfer:
+        async with (
+            httpx.AsyncClient(timeout=5, follow_redirects=False, trust_env=False) as client,
+            client.stream(
+                "GET",
+                "https://data.alpaca.markets/v2/stocks/quotes/latest",
+                params={"symbols": ",".join(symbols), "feed": "iex"},
+                headers=headers,
+            ) as response,
+        ):
+            if response.status_code != 200:
+                raise PublicFetchError(
+                    f"IEX_HTTP_{response.status_code}", retry_after=retry_delay(response.headers.get("retry-after"))
+                )
+            if response.headers.get("content-encoding", "identity") != "identity":
+                raise PublicFetchError("IEX_ENCODING_UNSUPPORTED")
+            body = bytearray()
+            async for part in response.aiter_bytes():
+                transfer.received += len(part)
+                body.extend(part)
+                if len(body) > 65536:
+                    raise PublicFetchError("IEX_RESPONSE_TOO_LARGE")
     import json
 
     from src.news.sources import source_work

@@ -33,18 +33,12 @@ async def require_bounded_evidence(session, account, rows):
         raise PolicyDenied("MANDATE_EVIDENCE_CAPACITY")
 
 
-@execution_precision
-async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, tick_id: str, now=None):
-    account = await account_for_user(session, account_id, user_id)
-    now = now or datetime.now(UTC)
-    if now.tzinfo is None or not tick_id or len(tick_id) > 128:
-        raise PolicyDenied("INVALID_TICK")
-    now = now.astimezone(UTC)
+async def _approved_mandate(session, account, mandate_id, now):
     mandate = await session.scalar(
         select(SimulatorMandate).where(
             SimulatorMandate.id == mandate_id,
-            SimulatorMandate.account_id == account_id,
-            SimulatorMandate.user_id == user_id,
+            SimulatorMandate.account_id == account.id,
+            SimulatorMandate.user_id == account.user_id,
         )
     )
     if mandate is None or mandate.status != "approved" or not mandate.approval:
@@ -61,7 +55,12 @@ async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, t
         raise PolicyDenied("MANDATE_EXPIRED")
     if account.halted:
         raise PolicyDenied("OPERATOR_HALTED")
-    key = digest(dict(mandate=mandate.id, tick=tick_id))
+    return mandate, spec
+
+
+async def _prior_tick(session, mandate, key):
+    """Retry a retained decision only if both its owner and approval still match."""
+    account_id, user_id = mandate.account_id, mandate.user_id
     decision = await session.scalar(
         select(StrategyDecision).where(
             StrategyDecision.account_id == account_id,
@@ -71,7 +70,7 @@ async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, t
     if decision is not None:
         if (
             decision.user_id != user_id
-            or decision.mandate_id != mandate_id
+            or decision.mandate_id != mandate.id
             or decision.evidence_hash != digest(decision.evidence)
             or decision.evidence.get("mandate_hash") != mandate.details_hash
         ):
@@ -97,10 +96,14 @@ async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, t
     )
     if old:
         return dict(order_id=old.id, status=old.status, deduplicated=True, environment="simulator")
+    return None
+
+
+async def _order_history(session, account, now):
     # Uncertain execution requires reconciliation; a fresh key never bypasses it.
     uncertain = await session.scalar(
         select(SimulatorOrder.id)
-        .where(SimulatorOrder.account_id == account_id, SimulatorOrder.status == "uncertain")
+        .where(SimulatorOrder.account_id == account.id, SimulatorOrder.status == "uncertain")
         .limit(1)
     )
     if uncertain:
@@ -110,7 +113,7 @@ async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, t
             await session.execute(
                 select(SimulatorOrder)
                 .where(
-                    SimulatorOrder.account_id == account_id,
+                    SimulatorOrder.account_id == account.id,
                     SimulatorOrder.approval.is_not(None),
                     SimulatorOrder.created_at >= now.replace(hour=0, minute=0, second=0, microsecond=0),
                 )
@@ -125,29 +128,19 @@ async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, t
     automatic = [o for o in orders if o.approval.get("actor") == "approved_simulator_mandate"]
     latest = await session.scalar(
         select(SimulatorOrder)
-        .where(SimulatorOrder.account_id == account_id, SimulatorOrder.session_id.like("mandate:%"))
+        .where(SimulatorOrder.account_id == account.id, SimulatorOrder.session_id.like("mandate:%"))
         .order_by(SimulatorOrder.created_at.desc())
         .limit(1)
     )
-    # Fixed deterministic round-robin over the human-approved allowlist.
-    instrument_id = spec.instrument_ids[len(automatic) % len(spec.instrument_ids)]
-    instrument = await session.get(SimulatorInstrument, instrument_id)
-    if (
-        instrument is None
-        or instrument.as_of > now
-        or now - instrument.as_of > timedelta(seconds=spec.max_quote_age_seconds)
-    ):
-        raise PolicyDenied("STALE_QUOTE")
-    # The synthetic feed has a known zero spread. External/unknown spreads never qualify.
-    if instrument.exchange != "SIMULATOR":
-        raise PolicyDenied("VERIFIED_SPREAD_UNAVAILABLE")
-    if Decimal(account.mandate["fee_bps"]) > spec.max_fee_bps:
-        raise PolicyDenied("COST_LIMIT")
+    return len(automatic), latest
+
+
+async def _position_values(session, account, instrument_id, spec, now):
     positions = (
         (
             await session.execute(
                 select(SimulatorPosition)
-                .where(SimulatorPosition.account_id == account_id)
+                .where(SimulatorPosition.account_id == account.id)
                 .order_by(SimulatorPosition.id)
                 .limit(MAX_MANDATE_ROWS + 1)
             )
@@ -168,18 +161,23 @@ async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, t
         basis += position.cost_basis
         if position.instrument_id == instrument_id:
             selected_value += value
+    return exposure, selected_value, basis
+
+
+async def _observe_risk(session, account, spec, now, exposure, basis):
+    """Persist the flow-adjusted observation before any marked-loss halt."""
     from src.execution.reconciliation import reconcile_account
 
     checked = await reconcile_account(session, account)
     if checked["status"] != "consistent":
-        await halt(session, user_id=user_id, account_id=account_id, reason="LEDGER_RECONCILIATION_REQUIRED")
+        await halt(session, user_id=account.user_id, account_id=account.id, reason="LEDGER_RECONCILIATION_REQUIRED")
         raise PolicyDenied("LEDGER_RECONCILIATION_REQUIRED")
     net_flows = Decimal(checked["net_external_flows"])
     receivable = Decimal(checked["dividend_receivable"])
     equity = account.cash + exposure + receivable
     previous = account.mandate.get("risk_observation", {})
     if previous and datetime.fromisoformat(previous["at"]) > now:
-        await halt(session, user_id=user_id, account_id=account_id, reason="CLOCK_REGRESSION")
+        await halt(session, user_id=account.user_id, account_id=account.id, reason="CLOCK_REGRESSION")
         raise PolicyDenied("CLOCK_REGRESSION")
     day = now.date().isoformat()
     opening = Decimal(previous["day_open_equity"]) if previous.get("day") == day else equity
@@ -209,14 +207,121 @@ async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, t
     )
     account.mandate = dict(account.mandate, risk_observation=risk)
     if daily_pnl <= -spec.daily_loss_limit or high_water - equity >= spec.drawdown_limit:
-        await halt(session, user_id=user_id, account_id=account_id, reason="MARKED_LOSS_LIMIT")
+        await halt(session, user_id=account.user_id, account_id=account.id, reason="MARKED_LOSS_LIMIT")
         raise PolicyDenied("MARKED_LOSS_LIMIT")
+    return risk
+
+
+async def _strategy_inventory(session, account, mandate, instrument):
+    from src.execution.reconciliation import reconcile_account
+
+    checked = await reconcile_account(session, account)
+    if checked["status"] != "consistent" or checked.get("allocation_inventory") is None:
+        raise PolicyDenied("STRATEGY_INVENTORY_UNVERIFIED")
+    owned = next(
+        (
+            row
+            for row in checked["allocation_inventory"]
+            if row["allocation_id"] == mandate.id and row["instrument_id"] == instrument.id
+        ),
+        None,
+    )
+    # Never create another intent while an earlier strategy intent is pending.
+    pending_strategy = await session.scalar(
+        select(SimulatorOrder.id)
+        .where(
+            SimulatorOrder.account_id == account.id,
+            SimulatorOrder.session_id == "mandate:" + mandate.id,
+            SimulatorOrder.status.in_(
+                [
+                    "submitted",
+                    "acknowledged",
+                    "partially_filled",
+                    "cancel_requested",
+                    "uncertain",
+                ]
+            ),
+        )
+        .limit(1)
+    )
+    if pending_strategy:
+        raise PolicyDenied("STRATEGY_ORDER_PENDING")
+    return owned
+
+
+async def _pending_reservations(session, account, instrument_id):
+    pending = (
+        (
+            await session.execute(
+                select(SimulatorOrder)
+                .where(
+                    SimulatorOrder.account_id == account.id,
+                    SimulatorOrder.instrument_id == instrument_id,
+                    SimulatorOrder.reserve > 0,
+                )
+                .order_by(SimulatorOrder.id)
+                .limit(MAX_MANDATE_ROWS + 1)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    await require_bounded_evidence(session, account, pending)
+    return pending
+
+
+async def _record_submission(session, account, order):
+    """Persist the reservation and its submission evidence in the caller's transaction."""
+    account.reserved += order.reserve
+    session.add(order)
+    await session.flush()
+    session.add(
+        ExecutionEvent(
+            order_id=order.id,
+            event_key="mandate-submission",
+            kind="submitted",
+            payload=order.approval,
+        )
+    )
+    await session.flush()
+
+
+@execution_precision
+async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, tick_id: str, now=None):
+    account = await account_for_user(session, account_id, user_id)
+    now = now or datetime.now(UTC)
+    if now.tzinfo is None or not tick_id or len(tick_id) > 128:
+        raise PolicyDenied("INVALID_TICK")
+    now = now.astimezone(UTC)
+    mandate, spec = await _approved_mandate(session, account, mandate_id, now)
+    key = digest(dict(mandate=mandate.id, tick=tick_id))
+    previous = await _prior_tick(session, mandate, key)
+    if previous is not None:
+        return previous
+
+    automatic_count, latest = await _order_history(session, account, now)
+    # Fixed deterministic round-robin over the human-approved allowlist.
+    instrument_id = spec.instrument_ids[automatic_count % len(spec.instrument_ids)]
+    instrument = await session.get(SimulatorInstrument, instrument_id)
+    if (
+        instrument is None
+        or instrument.as_of > now
+        or now - instrument.as_of > timedelta(seconds=spec.max_quote_age_seconds)
+    ):
+        raise PolicyDenied("STALE_QUOTE")
+    # The synthetic feed has a known zero spread. External/unknown spreads never qualify.
+    if instrument.exchange != "SIMULATOR":
+        raise PolicyDenied("VERIFIED_SPREAD_UNAVAILABLE")
+    if Decimal(account.mandate["fee_bps"]) > spec.max_fee_bps:
+        raise PolicyDenied("COST_LIMIT")
+    exposure, selected_value, basis = await _position_values(session, account, instrument_id, spec, now)
+    risk = await _observe_risk(session, account, spec, now, exposure, basis)
     from src.execution.risk import enforce_account_risk
 
     global_risk = await enforce_account_risk(session, account, now=now)
     if not spec.start_hour <= now.hour < spec.end_hour or now.weekday() not in spec.weekdays:
         raise PolicyDenied("OUTSIDE_PERMITTED_HOURS")
-    if len(automatic) >= spec.max_orders_per_day:
+    if automatic_count >= spec.max_orders_per_day:
         raise PolicyDenied("DAILY_ORDER_FREQUENCY")
     if latest and now - latest.created_at < timedelta(seconds=spec.min_interval_seconds):
         raise PolicyDenied("ORDER_INTERVAL")
@@ -238,39 +343,7 @@ async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, t
 
     side, quantity = "buy", spec.quantity_per_order
     if spec.strategy == "price_band_fixture":
-        from src.execution.reconciliation import reconcile_account
-
-        checked = await reconcile_account(session, account)
-        if checked["status"] != "consistent" or checked.get("allocation_inventory") is None:
-            raise PolicyDenied("STRATEGY_INVENTORY_UNVERIFIED")
-        owned = next(
-            (
-                row
-                for row in checked["allocation_inventory"]
-                if row["allocation_id"] == mandate.id and row["instrument_id"] == instrument.id
-            ),
-            None,
-        )
-        # Never create another intent while an earlier strategy intent is pending.
-        pending_strategy = await session.scalar(
-            select(SimulatorOrder.id)
-            .where(
-                SimulatorOrder.account_id == account_id,
-                SimulatorOrder.session_id == "mandate:" + mandate.id,
-                SimulatorOrder.status.in_(
-                    [
-                        "submitted",
-                        "acknowledged",
-                        "partially_filled",
-                        "cancel_requested",
-                        "uncertain",
-                    ]
-                ),
-            )
-            .limit(1)
-        )
-        if pending_strategy:
-            raise PolicyDenied("STRATEGY_ORDER_PENDING")
+        owned = await _strategy_inventory(session, account, mandate, instrument)
         if instrument.price >= spec.sell_above:
             available = Decimal(owned["available_quantity"]) if owned else Decimal(0)
             quantity = min(quantity, available)
@@ -288,23 +361,7 @@ async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, t
     gross_budget *= 1 + Decimal(account.mandate["fee_bps"]) / 10000
     if gross_budget > spec.max_order:
         raise PolicyDenied("MANDATE_ORDER_CAP")
-    pending = (
-        (
-            await session.execute(
-                select(SimulatorOrder)
-                .where(
-                    SimulatorOrder.account_id == account_id,
-                    SimulatorOrder.instrument_id == instrument_id,
-                    SimulatorOrder.reserve > 0,
-                )
-                .order_by(SimulatorOrder.id)
-                .limit(MAX_MANDATE_ROWS + 1)
-            )
-        )
-        .scalars()
-        .all()
-    )
-    await require_bounded_evidence(session, account, pending)
+    pending = await _pending_reservations(session, account, instrument_id)
     if side == "buy" and selected_value + sum((o.reserve for o in pending), Decimal(0)) + reserve > spec.max_position:
         raise PolicyDenied("POSITION_LIMIT")
     if side == "buy" and exposure + account.reserved + reserve > spec.capital_limit:
@@ -339,18 +396,7 @@ async def run_tick(session, *, user_id: str, account_id: str, mandate_id: str, t
         risk=risk,
         environment="simulator",
     )
-    account.reserved += reserve
-    session.add(order)
-    await session.flush()
-    session.add(
-        ExecutionEvent(
-            order_id=order.id,
-            event_key="mandate-submission",
-            kind="submitted",
-            payload=order.approval,
-        )
-    )
-    await session.flush()
+    await _record_submission(session, account, order)
     return await retain(
         dict(order_id=order.id, status=order.status, environment="simulator"), quantity=quantity, side=side
     )

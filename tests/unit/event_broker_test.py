@@ -66,7 +66,10 @@ def broker_config(grant):
     ],
 )
 def test_external_grant_denials(environment, changes, config, code):
-    limits = spec(environment=environment, account_id="abc", accept_forward=True, forward_hash="invalid")
+    # A user-entered nonzero ceiling cannot override the deployment's zero-cost rule.
+    limits = spec(
+        environment=environment, account_id="abc", accept_forward=True, forward_hash="invalid", fee_ceiling="1"
+    )
     grant = Grant(**grant_values(environment, **changes))
     with pytest.raises(PolicyDenied, match=code):
         require_grant(grant, broker_config(grant) | config, limits, NOW)
@@ -439,16 +442,22 @@ async def test_contract_qualification_precedes_data_requests(monkeypatch, force_
 
 def test_changed_forward_evidence_invalidates_prior_review():
     from src.execution.policy import digest
+    from src.execution.event_strategy import VERSION
     from src.execution.event_authority import forward_summary, require_forward_acceptance
 
-    record = dict(version="guidance-v1", sessions=60, net_return="0", drawdown="1", costs="0", evidence_sha256="b" * 64)
+    record = dict(version=VERSION, sessions=60, net_return="0", drawdown="1", costs="0", evidence_sha256="b" * 64)
 
     def evidence(**changes):
         return Grant(**grant_values(forward={**record, **changes}))
 
-    # Exercise only evidence binding. The fixture has no gateway or live grant.
+    # A self-declared 60-session result cannot constitute forward evidence.
     accepted = spec(accept_forward=True, forward_hash=digest(forward_summary(evidence())))
-    require_forward_acceptance(evidence(), accepted)
+    with pytest.raises(PolicyDenied, match="FORWARD_ACCEPTANCE_REQUIRED"):
+        require_forward_acceptance(evidence(), accepted)
+    for changed in [evidence(sessions=59), evidence(version="guidance-v1")]:
+        fresh = spec(accept_forward=True, forward_hash=digest(forward_summary(changed)))
+        with pytest.raises(PolicyDenied, match="FORWARD_ACCEPTANCE_REQUIRED"):
+            require_forward_acceptance(changed, fresh)
     for grant in (
         Grant(**grant_values()),
         evidence(sessions=0),
@@ -459,3 +468,18 @@ def test_changed_forward_evidence_invalidates_prior_review():
             require_forward_acceptance(grant, accepted)
     with pytest.raises(PolicyDenied, match="FORWARD_ACCEPTANCE_REQUIRED"):
         require_forward_acceptance(evidence(), spec())
+
+
+def test_daily_rollover_preserves_close_for_overnight_losses():
+    from types import SimpleNamespace
+
+    from src.execution.event_authority import mark_risk
+
+    mandate = SimpleNamespace(risk={})
+    limits = spec()
+    mark_risk(mandate, limits, NOW, limits.capital, 0)
+    with pytest.raises(PolicyDenied, match="MARKED_LOSS_LIMIT"):
+        mark_risk(mandate, limits, NOW + timedelta(days=1), limits.capital - limits.daily_loss, 0)
+    assert mandate.risk["opening"] == str(limits.capital)
+    with pytest.raises(PolicyDenied, match="MARKED_LOSS_LIMIT"):
+        mark_risk(mandate, limits, NOW + timedelta(days=1), limits.capital, 0)

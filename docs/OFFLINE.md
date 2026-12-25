@@ -18,7 +18,9 @@ The app and database use an internal Docker bridge. On this Docker version inter
 
 The verifier also runs the packaged replay on both starts, checks the simulated trade counts and costs, and compares the two reports byte for byte. It saves the first output as `replay.json` alongside the run results.
 
-## Transfer to a new offline host
+It checks an unapproved client with and without forged headers, then restarts the proxy and app with the disposable GGUF removed. Chromium verifies login, the separate controller credential, a new factual alert, abstention and a persisted halt. No personal data or model is moved. Household client identity and Windows filtering still need a physical check.
+
+## Load the offline bundle
 
 Copy only the staged bundle, preserving file names. Verify the manifest against the separately recorded hash and check the loader hash in the manifest before running it. On a matching trusted computer with Python, Docker, Compose and OpenSSL, from the bundle root run `python3 scripts/offline_bundle.py load .`. It validates each file, loads the local image archive, then checks the image IDs.
 
@@ -36,14 +38,12 @@ mkdir config/nginx/certs
 openssl req -new -newkey rsa:2048 -nodes -x509 -days 365 \
   -keyout config/nginx/certs/selfsigned.key -out config/nginx/certs/selfsigned.crt \
   -subj /CN=localhost -addext subjectAltName=IP:127.0.0.1,DNS:localhost
-printf '%s\n' 'allow 172.30.81.1/32;' 'deny all;' > config/nginx/lan-allow.conf
 cat > .env <<EOF
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 AUTH_SESSION_SECRET=$(openssl rand -hex 32)
 AUTH_PASSWORD_HASH=cli-provisioned
 AUTH_ALLOW_SIGNUP=false
 BROKER_CREDENTIALS_KEY=$(python3 -c 'import base64,secrets;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())')
-ALLOWED_IPS=172.30.81.1/32
 LOCAL_PROXY_IP=172.30.80.20
 OFFLINE=true
 LIVE_TRADING_ENABLED=false
@@ -51,6 +51,7 @@ EOF
 offline_compose() {
   docker compose -p iaofflineowner --env-file .env -f docker-compose.yml -f docker-compose.offline.yml "$@"
 }
+offline_compose config --no-env-resolution --format json | python3 src/web/network.py config/nginx/lan-allow.conf
 offline_compose up --no-build --wait postgres
 offline_compose run --rm --no-deps app alembic upgrade head
 offline_compose run --rm --no-deps app python scripts/create_user.py
@@ -58,6 +59,39 @@ offline_compose up --no-build --wait
 ```
 
 The password field in the file is a disabled bootstrap placeholder. The user creation command prompts for the actual login and stores its password hash in PostgreSQL. Check the certificate fingerprint locally before trusting it. Use [the loopback login](https://127.0.0.1:8443/login). Confirm the monitor shows offline mode, model readiness and disabled external writes. Use the same Compose files and project name for subsequent starts. Stop with `offline_compose stop`. Preserve the volumes and matching credentials. The procedure never enables live trading.
+
+## Restricted home LAN
+
+Stay on loopback until the owner schedules the physical checks. The LAN option leaves WAN denial in place when used after the offline override. Only Nginx publishes TCP 8443 on one private IPv4 address. A different LAN address in the base configuration alone has no effect.
+
+1. Choose a reserved private address for this computer and stable addresses for trusted devices. Example settings are `LOCAL_BIND_ADDRESS=192.168.50.10` and `HOME_CLIENTS=192.168.50.12,192.168.50.14` in the private `.env`. A wholly trusted private subnet of /24 or smaller is also accepted. Use individual addresses if guest or IoT devices share the network. Keep Docker subnets separate. If the defaults conflict, change the matching subnet, gateway and proxy address together.
+2. Use a private DNS name such as `investmentsassistant.home.arpa`. Place an unexpired server certificate with that name in its SAN and its matching private key in `config/nginx/certs/selfsigned.crt` and `selfsigned.key`. Keep the signing key offline. Verify trust on each approved device before login. The loopback certificate above covers only localhost. Do not ignore a certificate warning.
+3. Generate and review the Nginx rules with the same resolved client list as the application. The following commands only render local configuration. Keep the existing project name.
+
+```sh
+offline_lan() {
+  offline_compose -f docker-compose.lan.yml "$@"
+}
+offline_lan config --no-env-resolution --format json | python3 src/web/network.py config/nginx/lan-allow.conf
+cat config/nginx/lan-allow.conf
+```
+
+4. On Windows, preview the one application rule from the same directory. Check the exact local address, allowed remote addresses and the effective Private profile. Review any existing broad Docker, IPv6 or legacy ingress rules separately. The helper leaves those and global defaults intact.
+
+```powershell
+.\scripts\configure_windows_firewall.ps1 -LocalAddress 192.168.50.10
+```
+
+5. Only after owner approval, an administrator can use the same command with `-Mode Apply`. Restore the prior firewall state with `.\scripts\configure_windows_firewall.ps1 -Mode Rollback` if this helper installed the rule. Use `-WhatIf` to preview either operation. Keep other rules and services unchanged.
+6. During the agreed test window, with PostgreSQL already healthy, use `offline_lan up --wait --no-build --no-deps --force-recreate app nginx`. Recreate Nginx each time rules change so it reads the new file. Verify distinct client addresses in Nginx logs. Confirm trusted HTTPS login, rejection from unapproved IPv4, IPv6, guest and ordinary IoT devices, and no router forwards or UPnP. If clients appear as one Docker address, keep loopback until verified host filtering can enforce identities before translation. Never add a shared Docker gateway as a LAN client.
+
+To return to loopback, stop the LAN proxy, regenerate the file with the original `offline_compose config` pipeline, restore the loopback certificate, and run `offline_compose up --wait --no-build --no-deps --force-recreate app nginx`. Roll back the dedicated firewall rule if installed. Keep all data volumes.
+
+## Read-only controller health
+
+Leave `HOME_HEALTH_TOKEN` empty to disable the endpoint. To opt in, use a dedicated secret generated locally with `openssl rand -hex 32`. Store it privately on the server and the approved controller. Give the controller no login cookie, MCP credentials or broker access. Send `GET /api/home/health` over trusted HTTPS with `Authorization: Bearer <secret>`. The token works only for this endpoint. Never send it in a URL.
+
+The response contains the most recent successful monitoring heartbeat, seconds since the latest successful public feed poll (including an unchanged response), model availability and a degraded flag. Missing observations are null. A disconnected installation will eventually have stale feed evidence. Missing or overdue observations and unavailable inference count as degraded. Treat silence and HTTP 503 as failures. Monitor from a separate trusted controller so a powered-off PC is detectable. The browser remains available without the GGUF when the database revision is correct. Restore the reviewed model and restart the app to recover inference.
 
 ## Replay offline
 

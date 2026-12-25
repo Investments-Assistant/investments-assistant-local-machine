@@ -67,7 +67,7 @@ async def main():
             if (
                 database != "test_acceptance_expenses"
                 or token != "fixture-acceptance-20260909"
-                or revision != "0021_event_monitor"
+                or revision != "0022_quote_expiry"
             ):
                 raise SystemExit("Source identity, marker or revision mismatch")
             assert not await session.scalar(text("SELECT 1 FROM pg_database WHERE datname=:name"), {"name": target})
@@ -117,7 +117,7 @@ async def main():
         try:
             async with async_sessionmaker(restored_engine)() as session:
                 assert await session.scalar(text("SELECT current_database()")) == target
-                assert await session.scalar(text("SELECT version_num FROM alembic_version")) == "0021_event_monitor"
+                assert await session.scalar(text("SELECT version_num FROM alembic_version")) == "0022_quote_expiry"
                 retained = await session.get(StrategyDecision, decision_id)
                 assert retained.evidence_hash == evidence_hash == digest(retained.evidence)
                 assert retained.evidence["result"]["status"] == "no_trade"
@@ -147,7 +147,7 @@ async def main():
                 json.dumps(
                     {
                         "status": "PASS",
-                        "revision": "0021_event_monitor",
+                        "revision": "0022_quote_expiry",
                         "decision_evidence_hash": evidence_hash,
                         "no_trade_and_original_quote_preserved": True,
                         "cash_flow_hash_and_reconciliation_preserved": True,

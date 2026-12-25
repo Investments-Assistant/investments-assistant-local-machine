@@ -1,4 +1,4 @@
-"""One disposable, public-only observation of the Fed and Techdirt. No execution worker."""
+"""Disposable public probe or a separately selected read-only local campaign. No execution worker."""
 
 import os
 import sys
@@ -218,10 +218,102 @@ async def run(replay_only):
         await engine.dispose()
 
 
+async def campaign(args):
+    """Local only. Never collect news, request a quote or connect to a gateway here."""
+    from hashlib import file_digest
+
+    from sqlalchemy import text
+
+    from src.config import settings
+    from src.research import forward
+    from src.db.models import User
+    from src.db.database import engine, async_session
+    from src.news.catalog import catalog
+    from src.research.shadow import owner_inputs
+    from src.execution.policy import PolicyDenied, digest
+    from src.news.source_models import SourceConsent
+
+    path = args.campaign
+    now = datetime.now(UTC)
+    if args.phase == "report":
+        return forward.report(forward.read(path, now=now))
+    if args.phase == "review":
+        forward.review(path, now=now)
+        return forward.report(forward.read(path, now=now))
+    if not args.owner:
+        raise ValueError("An owner ID is required for a same-day campaign")
+    if args.phase == "start":
+        if not args.symbol or not args.minimum_eligible or not args.min_quotes:
+            raise ValueError("Freeze symbol and both sample minima before starting")
+        symbol, minimum, quotes = args.symbol, args.minimum_eligible, args.min_quotes
+    else:
+        if args.symbol or args.minimum_eligible is not None or args.min_quotes is not None:
+            raise ValueError("Recording reuses the frozen plan")
+        initial = forward.read(path, now=now)["plan"]
+        symbol, minimum, quotes = initial["symbol"], initial["minimum_eligible"], initial["min_quotes"]
+    with Path(settings.llm_model_path).open("rb") as file:
+        model = file_digest(file, "sha256").hexdigest()
+    policies = []
+    for feed in catalog():
+        try:
+            policies.append(digest([feed.identity, feed.policy().fingerprint]))
+        except PolicyDenied:
+            continue
+    plan = forward.profile(
+        owner=args.owner,
+        symbol=symbol,
+        minimum_eligible=minimum,
+        min_quotes=quotes,
+        model_hash=model,
+        policies=policies,
+        observed=settings.environment == "production" and not os.environ.get("TEST_DATABASE_DISPOSABLE_TOKEN"),
+    )
+    try:
+        async with async_session.begin() as session:
+            await session.execute(text("SET TRANSACTION READ ONLY"))
+            user = await session.get(User, args.owner)
+            consent = await session.get(SourceConsent, args.owner)
+            if not (
+                user
+                and user.is_active
+                and user.preferences.get("monitoring_enabled") is True
+                and consent
+                and consent.enabled
+            ):
+                raise ValueError("Owner consent and active monitoring required")
+            if args.phase == "record":
+                inputs = await owner_inputs(
+                    session,
+                    args.owner,
+                    symbol,
+                    now.replace(hour=0, minute=0, second=0, microsecond=0),
+                    now,
+                    public_only=True,
+                )
+    finally:
+        await engine.dispose()
+    if args.phase == "start":
+        forward.start(path, plan, now=now)
+    else:
+        forward.record(path, plan, inputs, now=now)
+    return forward.report(forward.read(path, now=now))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--replay", action="store_true", help="Read only the last snapshot. No public connection.")
+    parser.add_argument("--campaign", type=Path, help="Local campaign journal. No public connection.")
+    parser.add_argument("--phase", choices=["start", "record", "review", "report"])
+    parser.add_argument("--owner")
+    parser.add_argument("--symbol")
+    parser.add_argument("--minimum-eligible", type=int)
+    parser.add_argument("--min-quotes", type=int)
     args = parser.parse_args()
+    if any(value is not None for key, value in vars(args).items() if key != "replay"):
+        if not args.campaign or not args.phase or args.replay:
+            parser.error("Use --campaign PATH and --phase without --replay")
+        print(json.dumps(asyncio.run(campaign(args)), indent=2))
+        raise SystemExit(0)
     if not args.replay and os.environ.get("OFFLINE", "false").lower() not in ("0", "false", "no", "off"):
         parser.error("Use --replay in offline mode")
     with tempfile.TemporaryDirectory() as work, chdir(work), patch.dict(os.environ, isolated_environment(), clear=True):

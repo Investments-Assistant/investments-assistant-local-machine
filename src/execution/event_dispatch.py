@@ -8,6 +8,7 @@ import asyncio
 from decimal import Decimal
 from datetime import UTC, datetime
 from contextlib import AsyncExitStack
+from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -26,6 +27,7 @@ from src.execution.event_authority import (
     pending,
     authorize,
     mark_risk,
+    preflight,
     permission,
     locked_user,
     verify_source,
@@ -65,7 +67,7 @@ async def enqueue(
         event_type=event_type,
         published_at=published_at.isoformat() if published_at else None,
         headline_digest=digest(headline),
-        direction=direction(headline),
+        direction=direction(headline, as_of=received_at),
         quote=json.loads(json.dumps(quote, default=str)),
         offline=app_config.settings.offline,
     )
@@ -162,14 +164,66 @@ async def _eligible(session, row, user, now, manual):
         .limit(1)
     ):
         raise PolicyDenied("SUPERSEDED_EVIDENCE")
-    check_news(row.evidence, now, spec.environment != "simulator")
+    check_news(row.evidence, now, spec.environment != "simulator", version=spec.version)
     if spec.environment != "simulator" and not row.evidence.get("timer"):
         await verify_source(session, row, received, now)
     return mandate, spec
 
 
+@dataclass(frozen=True)
+class _Prepared:
+    broker: object
+    binding: str
+    cash: Decimal
+    positions: dict
+    settled: Decimal
+    precision: dict
+    quotes: dict
+
+
+async def _prepare(session, row, manual, stack):
+    env = await session.scalar(
+        select(EventMandate.specification["environment"].as_string()).where(
+            EventMandate.id == row.mandate_id, EventMandate.user_id == row.user_id
+        )
+    )
+    if env in (None, "simulator"):
+        return None
+    async with preflight(session) as check:
+        user = await locked_user(check, row.user_id)
+        now = datetime.now(UTC)
+        mandate, spec = await _eligible(check, row, user, now, manual or user.trading_mode == "recommend")
+        if await pending(check, user.id):
+            raise PolicyDenied("RECONCILIATION_REQUIRED")
+        _, cash, positions = await ledger(check, mandate)
+        config, binding, grant = await permission(check, user.id, spec, now, mandate=mandate)
+    from src.execution.event_ibkr import open_gateway
+
+    broker = await stack.enter_async_context(open_gateway(config, grant))
+    try:
+        quote, settled, precision = await broker.prepare(row.symbol, positions)
+        quotes = {symbol: await broker.quote(symbol) for symbol in positions if symbol != row.symbol}
+    except PolicyDenied:
+        raise
+    except Exception:
+        raise PolicyDenied("GATEWAY_UNAVAILABLE") from None
+    return _Prepared(broker, binding, cash, positions, settled, precision, {**quotes, row.symbol: quote})
+
+
+async def _recheck(session, user_id, mandate, spec, prepared, cash, positions, now):
+    config, binding, grant = await permission(session, user_id, spec, now, mandate=mandate)
+    if (
+        not prepared
+        or (config, binding, grant) != (prepared.broker.config, prepared.binding, prepared.broker.grant)
+        or (cash, positions) != (prepared.cash, prepared.positions)
+    ):
+        raise PolicyDenied("AUTHORITY_CHANGED")
+    for symbol, quote in prepared.quotes.items():
+        quote_check(spec, symbol, quote, now)
+
+
 @execution_precision
-async def _evaluate(session, row, user, manual, stack):
+async def _evaluate(session, row, user, manual, prepared):
     now = datetime.now(UTC)
     preview = not manual and user.trading_mode == "recommend"
     if preview and (not row.mandate_id or user.updated_at > row.created_at):
@@ -192,24 +246,16 @@ async def _evaluate(session, row, user, manual, stack):
     available = cash
     precision = {}
     if spec.environment != "simulator":
-        from src.execution.event_ibkr import open_gateway
-
-        config, binding, grant = await permission(session, user.id, spec, now, mandate=mandate)
-        broker = await stack.enter_async_context(open_gateway(config, grant))
-        try:
-            quote, settled, precision = await broker.prepare(row.symbol, positions)
-        except PolicyDenied:
-            raise
-        except Exception:
-            raise PolicyDenied("GATEWAY_UNAVAILABLE") from None
-        available = min(cash, settled)
-        now = datetime.now(UTC)
+        await _recheck(session, user.id, mandate, spec, prepared, cash, positions, now)
+        broker, quote = prepared.broker, prepared.quotes[row.symbol]
+        precision = prepared.precision
+        available = min(cash, prepared.settled)
     exposure = Decimal(0)
     for symbol, quantity in positions.items():
         mark = quote
         if symbol != row.symbol:
             if broker:
-                mark = await broker.quote(symbol)
+                mark = prepared.quotes[symbol]
             else:
                 from src.news.quotes import latest_quote
 
@@ -247,7 +293,7 @@ async def _evaluate(session, row, user, manual, stack):
     row.reason = None
     order["actor"] = "manual_confirmation" if manual else "approved_event_mandate"
     if broker:
-        await broker.reserve(session, row, mandate, order, quote, binding, cash)
+        await broker.reserve(session, row, mandate, order, quote, prepared.binding, cash)
         return broker
     row.order = order
     row.status = "filled"
@@ -288,9 +334,10 @@ async def _run(sessions, *, owner=None, decision_id=None):
                     raise PolicyDenied("NO_CURRENT_PROPOSAL")
                 return None
             try:
-                user = await locked_user(session, row.user_id)
                 async with asyncio.timeout(15):
-                    broker = await _evaluate(session, row, user, manual, stack)
+                    prepared = await _prepare(session, row, manual, stack)
+                user = await locked_user(session, row.user_id)
+                broker = await _evaluate(session, row, user, manual, prepared)
             except (PolicyDenied, ValueError, KeyError, TypeError, ArithmeticError, TimeoutError) as exc:
                 reason = (
                     exc.code
@@ -316,7 +363,10 @@ async def _run(sessions, *, owner=None, decision_id=None):
                 user = await locked_user(session, identity[1])
                 now = datetime.now(UTC)
                 mandate, spec = await _eligible(session, row, user, now, manual)
-                await permission(session, user.id, spec, now, mandate=mandate)
+                if await pending(session, user.id, excluding=row.id):
+                    raise PolicyDenied("RECONCILIATION_REQUIRED")
+                _, cash, positions = await ledger(session, mandate)
+                await _recheck(session, user.id, mandate, spec, prepared, cash, positions, datetime.now(UTC))
                 await broker.send(session, row)
             except PolicyDenied as exc:
                 row.reason = exc.code

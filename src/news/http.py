@@ -112,6 +112,7 @@ class PublicResponse:
 
 def fetch_public(url, *, headers=None, max_bytes=2_000_000, total_seconds=20, exact=False):
     from src import config
+    from src.news.traffic import household
 
     if config.settings.offline is True:
         raise PublicFetchError("OFFLINE")
@@ -149,41 +150,44 @@ def fetch_public(url, *, headers=None, max_bytes=2_000_000, total_seconds=20, ex
             path = target.path or "/"
             if target.query:
                 path += "?" + target.query
-            connection.request("GET", path, headers=safe_headers)
-            response = connection.getresponse()
-            metadata = {key.lower(): value for key, value in response.getheaders()}
-            if response.status in {301, 302, 303, 307, 308}:
-                if exact:
-                    raise PublicFetchError("SOURCE_REDIRECT_NOT_APPROVED")
-                location = metadata.get("location")
-                if not location:
-                    raise PublicFetchError("INVALID_REDIRECT")
-                url = urljoin(url, location)
-                continue
-            if response.status == 304:
-                return PublicResponse(304, b"", metadata, url)
-            if response.status != 200:
-                # No raw URL/body/API key escapes through provider exception text.
-                raise PublicFetchError(
-                    f"PUBLIC_HTTP_{response.status}",
-                    retry_after=retry_delay(metadata.get("retry-after")),
-                )
-            if metadata.get("content-encoding", "identity").lower() not in {"", "identity"}:
-                raise PublicFetchError("UNSUPPORTED_CONTENT_ENCODING")
-            data = bytearray()
-            while True:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise PublicFetchError("PUBLIC_FETCH_TIMEOUT")
-                if connection.sock:
-                    connection.sock.settimeout(min(5, remaining))
-                chunk = response.read(min(65536, max_bytes + 1 - len(data)))
-                if not chunk:
-                    break
-                data.extend(chunk)
-                if len(data) > max_bytes:
-                    raise PublicFetchError("PUBLIC_RESPONSE_TOO_LARGE")
-            return PublicResponse(200, bytes(data), metadata, url)
+            adapter = "sec" if target.hostname == "data.sec.gov" else "public"
+            with household.pull(adapter, max_bytes + 1) as transfer:
+                connection.request("GET", path, headers=safe_headers)
+                response = connection.getresponse()
+                metadata = {key.lower(): value for key, value in response.getheaders()}
+                if response.status in {301, 302, 303, 307, 308}:
+                    if exact:
+                        raise PublicFetchError("SOURCE_REDIRECT_NOT_APPROVED")
+                    location = metadata.get("location")
+                    if not location:
+                        raise PublicFetchError("INVALID_REDIRECT")
+                    url = urljoin(url, location)
+                    continue
+                if response.status == 304:
+                    return PublicResponse(304, b"", metadata, url)
+                if response.status != 200:
+                    # No raw URL/body/API key escapes through provider exception text.
+                    raise PublicFetchError(
+                        f"PUBLIC_HTTP_{response.status}",
+                        retry_after=retry_delay(metadata.get("retry-after")),
+                    )
+                if metadata.get("content-encoding", "identity").lower() not in {"", "identity"}:
+                    raise PublicFetchError("UNSUPPORTED_CONTENT_ENCODING")
+                data = bytearray()
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise PublicFetchError("PUBLIC_FETCH_TIMEOUT")
+                    if connection.sock:
+                        connection.sock.settimeout(min(5, remaining))
+                    chunk = response.read(min(65536, max_bytes + 1 - len(data)))
+                    if not chunk:
+                        break
+                    transfer.received += len(chunk)
+                    data.extend(chunk)
+                    if len(data) > max_bytes:
+                        raise PublicFetchError("PUBLIC_RESPONSE_TOO_LARGE")
+                return PublicResponse(200, bytes(data), metadata, url)
         except (OSError, http.client.HTTPException) as exc:
             raise PublicFetchError("PUBLIC_FETCH_UNAVAILABLE") from exc
         finally:

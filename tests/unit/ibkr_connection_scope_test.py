@@ -24,6 +24,11 @@ SELECTED = "SYNTHETIC-SELECTED"
 FINANCIAL = {6, 7, 16, 61, 62, 74, 76, 99}
 
 
+@pytest.fixture(autouse=True)
+def allow_memory_transport(force_development_env):
+    force_development_env.ibkr_enabled = True
+
+
 def account():
     return BrokerAccountConfig(
         "fixture",
@@ -131,6 +136,47 @@ class Wire:
 
     def deliver(self, *fields):
         self.connection.data_received(packet(*fields))
+
+
+@pytest.mark.parametrize(
+    "offline,enabled,denial",
+    [(True, True, "OFFLINE"), (False, False, "IBKR_DISABLED"), (False, 1, "IBKR_DISABLED")],
+)
+def test_saved_consent_cannot_enable_ibkr(monkeypatch, force_development_env, offline, enabled, denial):
+    wire = Wire(monkeypatch)
+    force_development_env.offline = offline
+    force_development_env.ibkr_enabled = enabled
+    selected = account()
+    assert ibkr.get_ibkr_account(selected)["error"] == denial
+    assert ibkr.get_ibkr_positions(selected)[0]["error"] == denial
+    assert ibkr.get_ibkr_orders(selected)[0]["error"] == denial
+    assert ibkr.resolve_ibkr_contract("SPYL", "IBIS2", "EUR", selected)["error"] == denial
+    with pytest.raises(ValueError, match=denial), ibkr._connection(selected):
+        pytest.fail("Disabled connection was admitted")
+    assert wire.ib is None and wire.trace == []
+
+
+async def test_permission_rechecked_at_handshake(force_development_env):
+    force_development_env.ibkr_enabled = False
+    with pytest.raises(ValueError, match="^IBKR_DISABLED$"):
+        await ibkr._connect_selected(None, {}, "")
+
+
+def test_revoked_permission_blocks_native_reads_but_allows_cleanup(monkeypatch, force_development_env):
+    wire = Wire(monkeypatch)
+    with ibkr._connection(account()) as (sdk, actual):
+        before = list(wire.requests)
+        force_development_env.ibkr_enabled = False
+        with pytest.raises(ValueError, match="^IBKR_DISABLED$"):
+            sdk.client.reqPositions()
+        with pytest.raises(ValueError, match="^IBKR_DISABLED$"):
+            sdk.client.reqAccountUpdates(True, actual)
+        with pytest.raises(ValueError, match="^IBKR_DISABLED$"):
+            sdk.client.reqContractDetails(1, None)
+        assert wire.requests == before
+        sdk.client.reqAccountUpdates(False, actual)
+        assert wire.financial[-1] == ["6", "2", "0", SELECTED]
+    assert wire.transport.closed
 
 
 @pytest.mark.parametrize("order", ["id_first", "accounts_first"])

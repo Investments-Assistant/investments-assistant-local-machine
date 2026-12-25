@@ -262,6 +262,7 @@ async def test_manual_quotes_private_offline_bounded_and_untrusted(db_session, m
 async def test_iex_separate_grant_incomplete_and_owner_scoped(pool, monkeypatch):
     factory, owner, other, cfg, _ = pool
     cfg.iex_zero_cost_entitled = True
+    monkeypatch.setattr(quotes, "_market_session", lambda _: "regular")
     cfg.iex_owner_user_id = owner
     cfg.iex_symbols = ["NVDA"]
     cfg.alpaca_api_key = cfg.alpaca_secret_key = "fake-test"
@@ -273,6 +274,12 @@ async def test_iex_separate_grant_incomplete_and_owner_scoped(pool, monkeypatch)
     fetch.assert_not_awaited()
     async with factory.begin() as session:
         await setup_sources(session, owner, True)
+    monkeypatch.setattr(quotes, "_market_session", lambda _: "closed")
+    await collection._poll_quotes(owner)
+    fetch.assert_not_awaited()
+    async with factory() as session:
+        assert await session.get(SourceBudget, collection.IEX_HOST) is None
+    monkeypatch.setattr(quotes, "_market_session", lambda _: "regular")
     await asyncio.gather(collection._poll_quotes(owner), collection._poll_quotes(owner))
     fetch.assert_awaited_once()
     async with factory() as session:
@@ -303,6 +310,7 @@ async def test_public_service_identity_and_explicit_choice_are_mandatory(pool):
 
 async def test_due_tick_checks_entitlement_consent_and_payment_challenge(pool, monkeypatch):
     factory, owner, other, cfg, _ = pool
+    monkeypatch.setattr(quotes, "_market_session", lambda _: "regular")
     cfg.iex_owner_user_id = owner
     cfg.iex_symbols = ["NVDA"]
     cfg.iex_zero_cost_entitled = False
@@ -349,3 +357,27 @@ async def test_due_tick_checks_entitlement_consent_and_payment_challenge(pool, m
     async with factory() as session:
         assert (await session.get(SourceBudget, collection.IEX_HOST)).next_request.year == 9999
         assert "IEX_HTTP_402" in str(await source_status(session, owner))
+
+
+async def test_queued_quote_revoked_after_calendar_check_never_dials(pool, monkeypatch):
+    factory, owner, other, cfg, _ = pool
+    cfg.iex_owner_user_id = owner
+    cfg.iex_symbols = ["NVDA"]
+    cfg.iex_zero_cost_entitled = True
+    cfg.alpaca_api_key = cfg.alpaca_secret_key = "synthetic"
+    monkeypatch.setattr(quotes, "_market_session", lambda _: "regular")
+    fetch = AsyncMock()
+    monkeypatch.setattr(quotes, "fetch_iex", fetch)
+    async with factory.begin() as s:
+        for reader in (owner, other):
+            await setup_sources(s, reader, True)
+
+    async def revoke(session, host, cap):
+        await setup_sources(session, owner, False)
+
+    monkeypatch.setattr(collection, "reserve", revoke)
+    await collection._poll_quotes(owner)
+    fetch.assert_not_awaited()
+    async with factory() as s:
+        assert await collection._subscriber(s, other)
+        assert not await collection._subscriber(s, owner)

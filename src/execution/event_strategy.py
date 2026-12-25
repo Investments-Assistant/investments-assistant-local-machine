@@ -1,4 +1,4 @@
-"""Frozen guidance-v1 policy shared by chronological replay and every route."""
+"""Versioned guidance rules shared by chronological replay and every route."""
 
 import re
 from typing import Literal, Annotated
@@ -10,7 +10,7 @@ from pydantic import Field, BaseModel, ConfigDict, StrictBool, AwareDatetime, mo
 from src.execution.policy import PolicyDenied, positive
 from src.execution.numeric import execution_precision
 
-VERSION = "guidance-v1"
+VERSION = "guidance-v2"
 MAX_MOVE_BPS = 200
 MAX_HOLD = timedelta(days=5)
 MAX_RECEIPT_AGE = timedelta(seconds=120)
@@ -22,7 +22,7 @@ Symbol = Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9.]{0,9}$")]
 
 class Limits(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    version: Literal["guidance-v1"] = VERSION
+    version: Literal["guidance-v1", "guidance-v2"] = VERSION
     environment: Literal["simulator", "paper", "live"]
     account_id: str | None = Field(default=None, min_length=1, max_length=36)
     symbols: list[Symbol] = Field(min_length=1, max_length=20)
@@ -62,8 +62,37 @@ def us_regular_session(now):
     return calendars.get_calendar("XNYS").is_open_on_minute(pd.Timestamp(now).floor("min"))
 
 
-def direction(headline: str) -> str:
+def mixed_or_outdated(text: str, as_of: datetime | None = None) -> bool:
+    """Do not reduce contradictory forecasts or historical guidance to a single direction."""
+    if re.search(
+        r"\b(but|however|despite|while|mixed|offset|previously|last year|prior year|earlier|historical|"
+        r"conditional|subject to|unless|assuming|contingent|provided that|pending|depends? on|"
+        r"if|may|could|might|would|"
+        r"denie[sd]|not|no longer|rumou?r\w*|reportedly|alleg\w*|considers?|plans?|expects?|should)\b|\?",
+        text,
+        re.I,
+    ):
+        return True
+    up = re.search(r"\b(rais\w*|lift\w*|increas\w*|upgrad\w*|higher|boost\w*)\b", text, re.I)
+    down = re.search(
+        r"\b(cuts?|cutting|lower\w*|reduc\w*|downgrad\w*|withdraw\w*|withdrew|decreas\w*|"
+        r"slash\w*|trim\w*|scrap\w*|suspend\w*|weaken\w*)\b",
+        text,
+        re.I,
+    )
+    if up and down:
+        return True
+    if as_of is None:
+        return False
+    years = re.findall(r"\b(?:(?:fy|q[1-4])[\s'’-]*)?(20\d{2})\b", text, re.I)
+    short_years = re.findall(r"\b(?:fy|q[1-4])[\s'’-]*(\d{2})\b", text, re.I)
+    return any(int(year) < as_of.year for year in years) or any(2000 + int(y) < as_of.year for y in short_years)
+
+
+def direction(headline: str, *, version=VERSION, as_of: datetime | None = None) -> str:
     """Only direct issuer guidance changes qualify. Reject mixed and conditional language."""
+    if version != "guidance-v1" and (version != VERSION or mixed_or_outdated(headline, as_of)):
+        return ""
     if re.search(
         r"\b(if|may|might|could|would|not|never|rumou?r|denies|reportedly|expects|plans|should|fake)\b|\?",
         headline,
@@ -81,7 +110,7 @@ def direction(headline: str) -> str:
     return "candidate buy" if actions[0].lower().startswith("rai") else "candidate exit"
 
 
-def check_news(evidence: dict, now: datetime, external: bool):
+def check_news(evidence: dict, now: datetime, external: bool, *, version=VERSION):
     if evidence.get("timer"):
         if evidence.get("outcome") != "candidate exit":
             raise PolicyDenied("TIME_EXIT_ONLY")
@@ -92,7 +121,11 @@ def check_news(evidence: dict, now: datetime, external: bool):
         raise PolicyDenied("SIMULATOR_EVIDENCE_ONLY")
     if evidence.get("outcome") not in {"candidate buy", "candidate exit"} or (
         evidence["outcome"]
-        != (direction(evidence["headline"]) if "headline" in evidence else evidence.get("direction"))
+        != (
+            direction(evidence["headline"], version=version, as_of=now)
+            if "headline" in evidence
+            else evidence.get("direction")
+        )
     ):
         raise PolicyDenied("NO_QUALIFYING_GUIDANCE")
     published, received = (datetime.fromisoformat(evidence[key]) for key in ("published_at", "received_at"))
@@ -146,7 +179,7 @@ def decide(
         raise PolicyDenied("NOT_ALLOWLISTED")
     if now >= spec.expires_at:
         raise PolicyDenied("MANDATE_EXPIRED")
-    check_news(evidence, now, spec.environment != "simulator")
+    check_news(evidence, now, spec.environment != "simulator", version=spec.version)
     return price_order(
         spec,
         symbol,

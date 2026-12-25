@@ -3,8 +3,9 @@
 Run local investment research, news alerts and simulation with FastAPI, PostgreSQL,
 an in-process GGUF model and Nginx. Start with [the event assistant guide](docs/EVENTS.md)
 for **Alerts**, **Recommend**, **Auto** and the [disconnected deployment](docs/OFFLINE.md).
-The [acceptance record](docs/acceptance/EVENT_VERIFICATION.md) separates local
-evidence from outstanding connected tests. Live trading stays disabled by default.
+Use the [household runbook](docs/acceptance/HOME_RUNBOOK.md) for permissions,
+chat commands, storage limits and recovery. The [home verification record](docs/acceptance/HOME_VERIFICATION.md)
+lists the checks on this computer and the remaining acceptance steps. Live trading stays disabled by default.
 
 Only Nginx is published on loopback TCP `8080` and `8443` by default; PostgreSQL
 and the app remain private inside Docker. Access the UI at:
@@ -13,12 +14,10 @@ and the app remain private inside Docker. Access the UI at:
 https://127.0.0.1:8443
 ```
 
-Restricted LAN access requires an explicit `LOCAL_BIND_ADDRESS` set to the host's
-private LAN address, an appropriate generated Nginx allow-list, and verified host
-firewall rules. A configuration file is not proof that firewall rules are active.
-With approved LAN setup, devices can use `https://investmentsassistant.home.arpa:8443`
-after configuring local DNS. Remote access requires separate setup; no public
-exposure is configured or authorized here.
+For home access, follow the [restricted LAN procedure](docs/OFFLINE.md#restricted-home-lan).
+The optional LAN override publishes only TCP 8443 on one private IPv4 address.
+It requires trusted client addresses, a trusted TLS certificate and checks on the host.
+Changing `LOCAL_BIND_ADDRESS` alone leaves Compose on loopback.
 
 The self-signed certificate warning is expected on first use. A local ID/password login is
 still required. PostgreSQL stores each user's chat history, profile, preferences, trading mode,
@@ -34,13 +33,11 @@ simulation tools without any broker credentials.
 - OpenSSL for the local certificate
 - A GGUF model downloaded into `models/`
 
-The final deployment computer's OS and architecture have not been selected. Existing
-runtime evidence covers an amd64 Docker image and a CPU4/context4096/GPU0 model
-profile; it does not validate every Docker host, ARM64 execution or GPU inference.
-Follow the [final-host handoff](docs/acceptance/FINAL_HOST_HANDOFF.md) before deployment.
-On 22 October 2026 the owner deferred this laptop's 24-hour observation, mapped CPU
-temperature checks and clock repair to that final computer. These checks are pending,
-not passed. Prospective research and a connected IBKR paper test remain pending.
+This computer is the intended home server. Existing runtime evidence covers the
+amd64 Docker image and a CPU4/context4096/GPU0 model profile. Follow the
+[home deployment checks](Home_Investment_Assistant_Goal.md) before relying on
+continuous operation. Physical network checks, hardware observation and the
+uninterrupted 24-hour run require separate owner coordination.
 
 ## Setup
 
@@ -98,10 +95,8 @@ Copy the single-quoted `AUTH_PASSWORD_HASH` line from
 `scripts/create_auth_hash.py`; the scrypt hash contains `$` characters that
 Compose would otherwise interpolate.
 
-New users can register at `https://127.0.0.1:8443/signup` when
-`AUTH_ALLOW_SIGNUP=true`. Registration creates an independent account and signs
-the user in immediately. To keep signup private, set `AUTH_ALLOW_SIGNUP=false`
-and provision additional local users from the CLI instead:
+Signup is disabled by default and always disabled in the LAN profile.
+Provision household members one at a time from the local CLI.
 
 ```bash
 docker compose exec app python scripts/create_user.py \
@@ -125,7 +120,7 @@ simulations, market snapshot, and news before writing and saving the report.
 Compose publishes only Nginx and defaults to `127.0.0.1`. PostgreSQL and the app
 have no host port mappings. Nginx and application allow-lists provide additional
 checks; broad private Docker/WSL source ranges alone cannot establish LAN safety.
-Validate actual source addresses and forwarding on the target Docker installation
+Validate actual source addresses and forwarding on this Docker installation
 before enabling LAN ingress. Windows Firewall configuration requires separate
 approval and has not been changed during acceptance. Signed sessions and CSRF
 protection remain required. Do not create router forwards or enable UPnP.
@@ -160,5 +155,5 @@ poetry run pytest -q --ignore=tests/integration
 
 The Raspberry Pi/VPN deployment remains documented in the sibling
 `investments-assistant-raspberry-pi-5` repository. This repository is intentionally independent
-of that deployment. `scripts/setup.sh` changes OS, VPN and firewall settings and is
-not a generic bootstrap command for an unknown final host.
+of that deployment. Avoid `scripts/setup.sh` on this home server because it changes
+OS, VPN and firewall settings.

@@ -11,9 +11,8 @@ from decimal import Decimal
 from pathlib import Path
 import secrets
 from datetime import UTC, datetime, timedelta
-from contextlib import suppress
 
-from fastapi import Depends, Request, APIRouter, WebSocket, HTTPException, WebSocketDisconnect
+from fastapi import Depends, Request, APIRouter, WebSocket, HTTPException
 from sqlalchemy import or_, text, delete, select
 from sqlalchemy.exc import IntegrityError
 from fastapi.responses import (
@@ -34,13 +33,11 @@ from src.web.auth import (
     login_allowed,
     create_session,
     verify_password,
-    websocket_principal,
     clear_login_failures,
     record_login_failure,
     registration_allowed,
     require_authenticated,
     require_mcp_or_browser,
-    websocket_origin_allowed,
     record_registration_attempt,
 )
 from src.db.models import (
@@ -103,15 +100,10 @@ templates = Jinja2Templates(directory=str(STATIC_DIR))
 
 
 def _get_client_ip(request: Request | WebSocket) -> str:
-    # Nginx overwrites X-Real-IP in this deployment.  X-Forwarded-For is kept
-    # as a compatibility fallback for tests and other trusted reverse proxies.
+    # Nginx overwrites X-Real-IP. Never use a client-supplied forwarding chain.
     if trusted_proxy(request, settings):
-        real_ip = request.headers.get("X-Real-IP")
-        if real_ip:
-            return real_ip.strip()
-        xff = request.headers.get("X-Forwarded-For")
-        if xff:
-            return xff.split(",")[0].strip()
+        values = request.headers.getlist("X-Real-IP")
+        return values[0].strip() if len(values) == 1 else "0.0.0.0"
     return request.client.host if request.client else "0.0.0.0"
 
 
@@ -123,109 +115,9 @@ def require_allowed_ip(request: Request) -> None:
         raise HTTPException(status_code=403, detail="Access denied")
 
 
-# ── Chat WebSocket ─────────────────────────────────────────────────────────────
+from src.web.chat_socket import router as chat_socket_router  # noqa: E402
 
-
-@router.websocket("/ws/chat/{session_id}")
-async def websocket_chat(websocket: WebSocket, session_id: str) -> None:
-    """WebSocket endpoint for real-time streaming chat with the agent."""
-    # IP check for WebSocket
-    ip = _get_client_ip(websocket)
-    if not settings.is_development and not settings.is_ip_allowed(ip):
-        logger.warning("WS blocked from %s", ip)
-        await websocket.close(code=4003, reason="Access denied")
-        return
-    if not websocket_origin_allowed(websocket):
-        await websocket.close(code=4003, reason="Origin not allowed")
-        return
-    principal = websocket_principal(websocket)
-    if principal is None:
-        await websocket.close(code=4001, reason="Authentication required")
-        return
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,36}", session_id):
-        await websocket.close(code=4400, reason="Invalid session")
-        return
-    from src.web.auth import validate_principal
-    from src.security.sessions import cookie_authority
-
-    if principal.user_id:
-        try:
-            await validate_principal(principal, websocket.cookies.get(SESSION_COOKIE))
-        except HTTPException:
-            await websocket.close(code=4001, reason="Authentication required")
-            return
-
-    await websocket.accept()
-    logger.info("Authenticated WebSocket connected")
-
-    from src.agent.orchestrator import get_or_create_session
-
-    session = get_or_create_session(session_id, principal.user_id)
-    await session.load_history_from_db()
-
-    parent = asyncio.current_task()
-    authority_lost = False
-
-    async def watch_authority():
-        nonlocal authority_lost
-        while True:
-            await asyncio.sleep(1)
-            current = websocket_principal(websocket)
-            try:
-                if current is None:
-                    raise HTTPException(401, "Session expired")
-                if current.user_id:
-                    await validate_principal(current, websocket.cookies.get(SESSION_COOKIE))
-            except HTTPException:
-                authority_lost = True
-                parent.cancel()
-                return
-
-    watcher = asyncio.create_task(watch_authority())
-    try:
-        while True:
-            raw = await websocket.receive_text()
-            current = websocket_principal(websocket)
-            if current is None:
-                await websocket.close(code=4001, reason="Session expired")
-                return
-            if current.user_id:
-                await validate_principal(current, websocket.cookies.get(SESSION_COOKIE))
-            try:
-                data = json.loads(raw)
-                user_message = data.get("message", "").strip()
-            except json.JSONDecodeError:
-                user_message = raw.strip()
-
-            if not user_message:
-                continue
-            if len(user_message) > settings.max_chat_message_chars:
-                await websocket.send_json(
-                    {
-                        "type": "error",
-                        "message": (f"Message is limited to {settings.max_chat_message_chars} characters."),
-                    }
-                )
-                continue
-
-            # Stream agent response events back over WebSocket
-            with cookie_authority(websocket.cookies.get(SESSION_COOKIE)):
-                async for event in session.chat(user_message):
-                    await websocket.send_json(event)
-
-    except asyncio.CancelledError:
-        if not authority_lost:
-            raise
-        await websocket.close(code=4001, reason="Session no longer active")
-    except WebSocketDisconnect:
-        logger.info("WebSocket disconnected")
-    except Exception as exc:
-        logger.warning("WebSocket error (%s)", type(exc).__name__)
-        with suppress(Exception):
-            await websocket.send_json({"type": "error", "message": "Chat transport unavailable"})
-    finally:
-        watcher.cancel()
-        await asyncio.gather(watcher, return_exceptions=True)
+router.include_router(chat_socket_router)
 
 
 # ── REST API ──────────────────────────────────────────────────────────────────
@@ -233,6 +125,8 @@ async def websocket_chat(websocket: WebSocket, session_id: str) -> None:
 
 @router.get("/api/health")
 async def health() -> dict:
+    if not settings.is_development:
+        return {"status": "ok"}
     return {
         "status": "ok",
         "timestamp": datetime.now(UTC).isoformat(),
@@ -244,20 +138,43 @@ async def health() -> dict:
 
 @router.get("/api/ready")
 async def ready() -> dict:
-    """Readiness probe used by Compose; it checks the DB and model file."""
+    """Keep login, factual alerts and halt accessible when local inference is unavailable."""
     checks = {"database": False, "model": False}
     try:
         async with async_session() as session:
             revision = await session.scalar(text("SELECT version_num FROM alembic_version"))
-        checks["database"] = revision == "0021_event_monitor"
+        checks["database"] = revision == "0022_quote_expiry"
     except Exception as exc:
         logger.warning("Readiness database check failed: %s", type(exc).__name__)
     from src.agent.clients.llama_cpp_client import model_status
 
     checks["model"] = model_status()["loaded"]
-    if not all(checks.values()):
+    if not checks["database"]:
         raise HTTPException(status_code=503, detail={"status": "not_ready", "checks": checks})
-    return {"status": "ready", "checks": checks, "timestamp": datetime.now(UTC).isoformat()}
+    status = "ready" if checks["model"] else "degraded"
+    return {"status": status, "checks": checks, "timestamp": datetime.now(UTC).isoformat()}
+
+
+@router.get("/api/home/health", dependencies=[Depends(require_allowed_ip)])
+async def controller_health(request: Request) -> JSONResponse:
+    """A dedicated bearer secret grants no browser, MCP or trading permissions."""
+    headers = {"Cache-Control": "no-store"}
+    token = settings.home_health_token
+    if not token:
+        raise HTTPException(status_code=404, detail="Not found", headers=headers)
+    auth = request.headers.getlist("Authorization")
+    if len(auth) != 1 or not secrets.compare_digest(auth[0].encode(), f"Bearer {token}".encode()):
+        raise HTTPException(status_code=403, detail="Access denied", headers=headers)
+    from src.web.home_health import home_health
+    from src.agent.clients.llama_cpp_client import model_status
+
+    try:
+        async with asyncio.timeout(5), async_session() as session:
+            data = await home_health(session, model_status()["loaded"])
+    except Exception as exc:
+        logger.warning("Controller health unavailable: %s", type(exc).__name__)
+        return JSONResponse({"degraded": True}, status_code=503, headers=headers)
+    return JSONResponse(data, headers=headers)
 
 
 @router.get(
@@ -595,7 +512,14 @@ async def update_profile(request: Request) -> dict:
             user.description = description[:4_000]
             # A stale profile editor cannot silently undo a change in the monitoring panel.
             stored = user.preferences or {}
-            for field in ("monitoring_enabled", "event_watchlist", "event_discovery"):
+            for field in (
+                "monitoring_enabled",
+                "event_watchlist",
+                "event_discovery",
+                "event_macro",
+                "scan_enabled",
+                "report_enabled",
+            ):
                 if field == "monitoring_enabled" and preferences.get(field) is False and field not in stored:
                     continue
                 preferences.pop(field, None)

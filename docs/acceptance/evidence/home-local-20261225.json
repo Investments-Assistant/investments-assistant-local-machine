@@ -1,0 +1,304 @@
+{
+  "date": "2026-12-25",
+  "scope": "Disposable local engineering, no owner deployment or external activation",
+  "base": "61df9aaa6b520fb9f6317e7a2e27b486c1bb6436",
+  "dirty_workspace": true,
+  "soak_code_sha256": "e869ea1148e79ddacceaa8808c12a607a9fe6a1c6173f0497d99d1c0a5065707",
+  "bundle": {
+    "images": {
+      "ia-offline:offline-962483354b84-e6464408": "sha256:8b1f429a504c37ce3196ec9ea7efafcd2d532b4881e79b7f8481b330fa8f086a",
+      "ia-offline-postgres:e9fdc5970a6080ea": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+      "ia-offline-nginx:da74a43ab1abeac2": "sha256:df221db836e1754089190208cee7eeda94f233197056426eda74a43ab1abeac2"
+    },
+    "manifest": "39cd866c9cca1b69185d42d4963cc231e7df853735b09a67fa2d9a7a6256d9e9",
+    "application_sha256": "f1acce6fb3bfb493fba73737f81c952f5936ae3a36cb77267f497f38e8784421",
+    "migration": "0022_quote_expiry",
+    "model": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "lock_sha256": "47c0a1195cf3c203340f8b8a655d0d0d388b7d1952bede97a66a5db7b44f03f7"
+  },
+  "suite": {
+    "passed": 1824,
+    "warnings": 45,
+    "supplemental_passed": 19,
+    "strict_simulator_recheck_passed": 23,
+    "coverage": {
+      "covered_lines": 14328,
+      "num_statements": 16198,
+      "covered_branches": 4133,
+      "num_branches": 5206
+    },
+    "including_supplemental": {
+      "covered_lines": 14361,
+      "num_statements": 16198,
+      "covered_branches": 4154,
+      "num_branches": 5206
+    },
+    "browser": {
+      "tier": "real-browser-real-postgres-stub-model",
+      "viewports": [
+        "1440x1000",
+        "390x844"
+      ],
+      "checks": [
+        "login",
+        "alerts, Recommend, Auto entry/exit, fees, revocation, reapproval and halt",
+        "page identity",
+        "market snapshot unavailable/source permission (intercepted provider state)",
+        "profile persistence, project assignment/reload and owner isolation",
+        "disabled encrypted IBKR settings create/edit, blank-secret preservation, disable and isolation",
+        "portfolio view",
+        "proposal",
+        "independent approval",
+        "independent buy-only and price-band simulator mandate approvals",
+        "expense import, currencies, pages, category, full-period export and raw-payload/history retention with re-import suppression",
+        "bank disabled status; intercepted consent/selection/retry/history retrieval with fresh expense fetch/disconnect",
+        "owner-reviewed pending/booked reconciliation, receipt clocks, export, CSRF/replay denial",
+        "cost-aware replay, evidence download/reproduction/isolation",
+        "buy/sell opt-in, separate approvals, fills, fees and realized PnL",
+        "broker journal, confirmed read and isolation (synthetic source)",
+        "immutable valuation capture and flow-adjusted observation comparison",
+        "halt",
+        "model self-approval denial",
+        "CSRF denial",
+        "cross-user denial",
+        "in-app alert acknowledgement",
+        "chat report PDF, confirmed retention tombstone and isolation",
+        "durable chat evidence, confirmed retention tombstones, reload and ownership",
+        "logout cookie replay and open-WebSocket revocation"
+      ]
+    }
+  },
+  "quality": {
+    "home-quality": {
+      "counts": {
+        "correct": 19,
+        "duplicate_pairs_checked": 19,
+        "references_checked": 19,
+        "abstain": 17,
+        "model_errors": 0,
+        "candidate buy": 1,
+        "candidate exit": 1,
+        "unresolved_or_irrelevant": 21
+      },
+      "misses": [
+        19
+      ],
+      "labels": "ea750ebed3be13252a6dd15ebb056f3a55cdc42fb0442cb091c9c7f27d76930c",
+      "total": 40
+    },
+    "event-quality": {
+      "counts": {
+        "correct": 22,
+        "references_checked": 22,
+        "abstain": 21,
+        "model_errors": 0,
+        "candidate buy": 1,
+        "unresolved_or_irrelevant": 22
+      },
+      "misses": [],
+      "labels": "77e95e1b61ff9bd8fa0f2e5e9326ae08ab9ff14077a1048b93c9ed45126c1db3",
+      "total": 44
+    }
+  },
+  "timing_seconds": {
+    "publication_lag": {
+      "p50": 3.009,
+      "p95": 3.0222
+    },
+    "visible": {
+      "p50": 0.827,
+      "p95": 1.1498
+    },
+    "queue": {
+      "p50": 10.2873,
+      "p95": 24.4012
+    },
+    "local": {
+      "p50": 13.7964,
+      "p95": 29.5986
+    },
+    "attempt": {
+      "p50": 0.588,
+      "p95": 1.0049
+    },
+    "ack": {
+      "p50": 0.5885,
+      "p95": 1.0057
+    },
+    "send_to_ack": {
+      "p50": 0.0007,
+      "p95": 0.00121
+    },
+    "host": "WSL2 CPU4",
+    "model_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "events": 100,
+    "burst": 5,
+    "abstentions": 100,
+    "timeouts": 0,
+    "invalid": 0,
+    "missing": 0,
+    "missed_deadlines": {
+      "visible": 0,
+      "attempt": 0,
+      "local": 0
+    },
+    "errors": []
+  },
+  "unavailable_outcome": "MODEL_UNAVAILABLE_OR_INVALID",
+  "capacity": [
+    {
+      "tier": "loopback fixture, PostgreSQL, deterministic inference",
+      "five_reports": 5,
+      "ten_completed": 8,
+      "ten_busy": 2,
+      "ack_p95_ms": 164.88,
+      "ack_max_ms": 164.88318098708987,
+      "halt_p95_ms": 117.24,
+      "halts": 20,
+      "disconnect_recovered": true,
+      "cpu_seconds": 2.5854206370000004,
+      "elapsed": 3.4899553960131016,
+      "rss_mib": 230.1796875
+    },
+    {
+      "tier": "loopback fixture, PostgreSQL, deterministic inference",
+      "five_reports": 5,
+      "ten_completed": 8,
+      "ten_busy": 2,
+      "ack_p95_ms": 142.43,
+      "ack_max_ms": 142.429945000913,
+      "halt_p95_ms": 99.93,
+      "halts": 20,
+      "disconnect_recovered": true,
+      "cpu_seconds": 2.507370644,
+      "elapsed": 3.5225406840036158,
+      "rss_mib": 231.0625
+    },
+    {
+      "tier": "loopback fixture, PostgreSQL, deterministic inference",
+      "five_reports": 5,
+      "ten_completed": 8,
+      "ten_busy": 2,
+      "ack_p95_ms": 142.79,
+      "ack_max_ms": 142.79453898780048,
+      "halt_p95_ms": 118.48,
+      "halts": 20,
+      "disconnect_recovered": true,
+      "cpu_seconds": 2.5260099600000006,
+      "elapsed": 3.462386275001336,
+      "rss_mib": 231.2890625
+    }
+  ],
+  "earlier_contention_build_02_halt_p95_ms": 460.38,
+  "replay": {
+    "plan_sha256": "97a355c2c475d5ebb9219fc8c2412424e2695aff230507363a1cdea0912ed9e1",
+    "comparisons": 48,
+    "verdict": "INSUFFICIENT EVIDENCE",
+    "genuine_sessions": 0
+  },
+  "offline": {
+    "status": "PASS",
+    "unapproved_client": "denied with and without forged headers",
+    "external_attempts": 0,
+    "restored_tables_and_sequences": 44,
+    "missing_model": {
+      "chromium": "151.0.7922.34",
+      "shared_wss": 5,
+      "wan_probe": "denied",
+      "external_attempts": 0,
+      "flow": {
+        "model": false,
+        "controller": "degraded",
+        "login": true,
+        "factual_alert": true,
+        "abstained": true,
+        "halted": true
+      }
+    },
+    "restart_seconds": {
+      "app_stop": 0.796,
+      "database": 2.929,
+      "app_ready": 6.497,
+      "combined": 10.222
+    },
+    "runs": [
+      {
+        "chromium": "151.0.7922.34",
+        "shared_wss": 5,
+        "wan_probe": "denied",
+        "external_attempts": 0,
+        "flow": {
+          "orders": 1,
+          "cash": "800",
+          "positions": {
+            "NVDA": "2"
+          },
+          "stale": true,
+          "cached_chat_articles": 1
+        },
+        "replay": {
+          "comparisons": 48,
+          "plan_sha256": "97a355c2c475d5ebb9219fc8c2412424e2695aff230507363a1cdea0912ed9e1",
+          "report_sha256": "d69219f9ba603758c04fa9a03af87898e0e63a86771b8f3c60bfd7d7b78f3cde"
+        },
+        "app_wan_probe": "ENETUNREACH",
+        "app_external_attempts": 0,
+        "ip_requests": 2541,
+        "routes": "internal only",
+        "external_dns": "denied"
+      },
+      {
+        "chromium": "151.0.7922.34",
+        "shared_wss": 5,
+        "wan_probe": "denied",
+        "external_attempts": 0,
+        "flow": {
+          "orders": 2,
+          "cash": "999.90",
+          "positions": {},
+          "stale": true,
+          "cached_chat_articles": 3
+        },
+        "replay": {
+          "comparisons": 48,
+          "plan_sha256": "97a355c2c475d5ebb9219fc8c2412424e2695aff230507363a1cdea0912ed9e1",
+          "report_sha256": "d69219f9ba603758c04fa9a03af87898e0e63a86771b8f3c60bfd7d7b78f3cde"
+        },
+        "app_wan_probe": "ENETUNREACH",
+        "app_external_attempts": 0,
+        "ip_requests": 3396,
+        "routes": "internal only",
+        "external_dns": "denied"
+      }
+    ]
+  },
+  "offline_during_concurrent_tests": {
+    "app_stop": 1.969,
+    "database": 3.343,
+    "app_ready": 13.29,
+    "combined": 18.602
+  },
+  "smoke": {
+    "status": "SMOKE_PASS",
+    "restarts": 1,
+    "cycles": 9,
+    "failures": [],
+    "current_window_seconds": 36.21480984700611,
+    "control_p95_ms": 22.356164001394063,
+    "restart_seconds": [
+      1.1626895500230603
+    ]
+  },
+  "commands": [
+    "scripts/local_check.sh",
+    "scripts/local_check.sh tests/unit/home_boundary_test.py tests/unit/home_authority_guards_test.py tests/unit/home_observation_test.py",
+    "python scripts/verify_compose_config.py --output .qa/compose.json",
+    "python scripts/verify_event_quality.py --home",
+    "python scripts/verify_event_quality.py",
+    "python scripts/replay_events.py",
+    "scripts/local_check.sh latency",
+    "scripts/local_check.sh household",
+    "scripts/local_check.sh home-smoke",
+    "python scripts/verify_offline.py"
+  ]
+}

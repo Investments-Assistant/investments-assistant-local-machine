@@ -26,6 +26,21 @@ def event_evidence(event):
     )
 
 
+async def _check_receipt(session, event: AccountLedgerEvent) -> dict | None:
+    """Hash a new receipt under the caller's account lock and verify any persisted replay."""
+    event.evidence_hash = digest(event_evidence(event))
+    old = await session.scalar(
+        select(AccountLedgerEvent).where(
+            AccountLedgerEvent.account_id == event.account_id, AccountLedgerEvent.event_key == event.event_key
+        )
+    )
+    if old is None:
+        return None
+    if old.evidence_hash != event.evidence_hash or digest(event_evidence(old)) != old.evidence_hash:
+        raise PolicyDenied("CONFLICTING_ACCOUNT_EVENT")
+    return dict(event_id=old.id, deduplicated=True, environment="simulator")
+
+
 async def record_cash_flow(
     session,
     *,
@@ -75,16 +90,9 @@ async def record_cash_flow(
                 origin="synthetic_fixture_receipt",
             ),
         )
-        event.evidence_hash = digest(event_evidence(event))
-        old = await session.scalar(
-            select(AccountLedgerEvent).where(
-                AccountLedgerEvent.account_id == account_id, AccountLedgerEvent.event_key == event_key
-            )
-        )
-        if old:
-            if old.evidence_hash != event.evidence_hash or digest(event_evidence(old)) != old.evidence_hash:
-                raise PolicyDenied("CONFLICTING_ACCOUNT_EVENT")
-            return dict(event_id=old.id, deduplicated=True, environment="simulator")
+        duplicate = await _check_receipt(session, event)
+        if duplicate is not None:
+            return duplicate
         from src.execution.reconciliation import reconcile_account
 
         checked = await reconcile_account(session, account)
@@ -166,16 +174,9 @@ async def record_split(
             origin="synthetic_fixture_receipt",
         ),
     )
-    event.evidence_hash = digest(event_evidence(event))
-    old = await session.scalar(
-        select(AccountLedgerEvent).where(
-            AccountLedgerEvent.account_id == account_id, AccountLedgerEvent.event_key == event_key
-        )
-    )
-    if old:
-        if old.evidence_hash != event.evidence_hash or digest(event_evidence(old)) != old.evidence_hash:
-            raise PolicyDenied("CONFLICTING_ACCOUNT_EVENT")
-        return dict(event_id=old.id, deduplicated=True, environment="simulator")
+    duplicate = await _check_receipt(session, event)
+    if duplicate is not None:
+        return duplicate
     unresolved = await session.scalar(
         select(SimulatorOrder.id)
         .where(
@@ -308,16 +309,9 @@ async def record_dividend_payment(
                 origin="synthetic_fixture_receipt",
             ),
         )
-        event.evidence_hash = digest(event_evidence(event))
-        old = await session.scalar(
-            select(AccountLedgerEvent).where(
-                AccountLedgerEvent.account_id == account_id, AccountLedgerEvent.event_key == event_key
-            )
-        )
-        if old:
-            if old.evidence_hash != event.evidence_hash or digest(event_evidence(old)) != old.evidence_hash:
-                raise PolicyDenied("CONFLICTING_ACCOUNT_EVENT")
-            return dict(event_id=old.id, deduplicated=True, environment="simulator")
+        duplicate = await _check_receipt(session, event)
+        if duplicate is not None:
+            return duplicate
         if await session.scalar(
             select(AccountLedgerEvent.id)
             .where(

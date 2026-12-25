@@ -18,7 +18,7 @@ from src.execution.event_strategy import (
     Limits,
     us_regular_session as _regular,
 )
-from src.execution.event_authority import PENDING, ledger, permission, locked_user
+from src.execution.event_authority import PENDING, ledger, preflight, permission, locked_user
 from src.execution.broker_submission import begin_handoff, _attempt_reference
 from src.execution.broker_submission_models import BrokerSubmissionEvent, BrokerSubmissionIntent
 
@@ -302,13 +302,14 @@ class _Gateway:
         try:
             # From the first write onward even a synchronous exception is ambiguous.
             trade = self.ib.placeOrder(contract, ticket)
-            async with asyncio.timeout(1):
-                while not trade.order.permId:
-                    await trade.statusEvent
-                self.check()
-                if trade.order.orderId == request["order_id"] and trade.order.permId > 0:
-                    intent.permanent_id = str(trade.order.permId)
-                    row.status = intent.state = "acknowledged"
+            self.check()
+            # Late acknowledgements go through reconciliation. Never wait for
+            # a callback while the owner's halt control is fenced.
+            if trade.order.orderId == request["order_id"] and trade.order.permId > 0:
+                intent.permanent_id = str(trade.order.permId)
+                row.status = intent.state = "acknowledged"
+            else:
+                row.reason = "SUBMISSION_UNCERTAIN"
         except Exception:
             row.reason = "SUBMISSION_UNCERTAIN"
         await journal(
@@ -335,6 +336,18 @@ class _Gateway:
         self.check()
         if len(open_orders) + len(completed) + len(executions) > 5000:
             raise PolicyDenied("BROKER_REVIEW_CAPACITY")
+        await locked_user(session, row.user_id)
+        await session.refresh(mandate)
+        config, binding, grant = await permission(
+            session,
+            row.user_id,
+            Limits.model_validate(mandate.specification),
+            datetime.now(UTC),
+            mandate=mandate,
+            purpose="reconcile",
+        )
+        if (config, binding, grant) != (self.config, intent.account_binding, self.grant):
+            raise PolicyDenied("AUTHORITY_CHANGED")
         result, ticket = match_receipts(
             self.grant.managed_account, intent, row.fills, open_orders, completed, executions, datetime.now(UTC)
         )
@@ -431,16 +444,17 @@ async def reconcile_pending(*, sessions=async_session):
             return
         row.checked_at = now
         try:
-            await locked_user(session, row.user_id)
             mandate = await session.get(EventMandate, row.mandate_id)
-            config, binding, grant = await permission(
-                session,
-                row.user_id,
-                Limits.model_validate(mandate.specification),
-                now,
-                mandate=mandate,
-                purpose="reconcile",
-            )
+            async with preflight(session) as check:
+                await locked_user(check, row.user_id)
+                config, binding, grant = await permission(
+                    check,
+                    row.user_id,
+                    Limits.model_validate(mandate.specification),
+                    now,
+                    mandate=mandate,
+                    purpose="reconcile",
+                )
             intent = await session.get(BrokerSubmissionIntent, row.intent_id, with_for_update=True)
             if (
                 intent.account_binding != binding

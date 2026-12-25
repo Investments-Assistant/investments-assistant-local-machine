@@ -14,6 +14,35 @@ from tests.unit.ibkr_session_test import SDK, account, connection
 from src.tools.brokers.ibkr_session import ReadSessionWorker, route_read
 
 
+@pytest.fixture(autouse=True)
+def allow_fixture_routing(force_development_env):
+    force_development_env.ibkr_enabled = True
+
+
+@pytest.mark.parametrize("offline,denial", [(True, "OFFLINE"), (False, "IBKR_DISABLED")])
+def test_revocation_after_queueing_blocks_routed_read(monkeypatch, force_development_env, offline, denial):
+    selected, sdk = account(), SDK()
+    sdk.accountSummary = lambda **_: pytest.fail("Revoked read reached the SDK")
+    worker = ReadSessionWorker(selected, connection_factory=lambda _: connection(sdk, []))
+    take = worker._queue.get_nowait
+
+    def revoke_on_dequeue():
+        queued = take()
+        force_development_env.offline = offline
+        force_development_env.ibkr_enabled = False
+        return queued
+
+    monkeypatch.setattr(worker._queue, "get_nowait", revoke_on_dequeue)
+    worker.register_reads()
+    worker.start()
+    try:
+        assert ibkr.get_ibkr_account(selected)["error"] == denial
+        with pytest.raises(ValueError, match=denial):
+            route_read(selected, lambda *_: pytest.fail("Disabled owner accepted another read"))
+    finally:
+        assert worker.close(timeout=1)
+
+
 def test_scoped_adapter_reads_share_active_owner_and_one_connection(monkeypatch):
     selected, sdk, trace = account(), SDK(), []
     sdk.accountSummary = lambda **_: []

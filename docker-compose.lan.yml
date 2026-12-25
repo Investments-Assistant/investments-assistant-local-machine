@@ -1,0 +1,13 @@
+# Use LAST, after the optional offline overlay. Validate before starting.
+services:
+  app:
+    environment:
+      HOME_LAN_ADDRESS: "${LOCAL_BIND_ADDRESS:?Choose one private IPv4 address}"
+      ALLOWED_IPS: "${HOME_CLIENTS:?Choose trusted devices or a trusted home subnet}"
+      ENVIRONMENT: production
+      AUTH_ALLOW_SIGNUP: "false"
+      AUTH_REQUIRE_LOGIN: "true"
+      AUTH_COOKIE_SECURE: "true"
+  nginx:
+    ports: !override
+      - "${LOCAL_BIND_ADDRESS:?Choose one private IPv4 address}:8443:443"

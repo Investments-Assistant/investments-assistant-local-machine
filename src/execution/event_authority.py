@@ -5,9 +5,11 @@ from typing import Literal
 from decimal import Decimal
 from pathlib import Path
 from datetime import UTC, datetime, timedelta
+from contextlib import asynccontextmanager
 
 from pydantic import Field, BaseModel, ConfigDict, StrictBool, AwareDatetime
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src import config as app_config
 from src.db.models import User, DailyPnL, NewsArticle, NewsRevision
@@ -26,7 +28,7 @@ PENDING = ("uncertain", "acknowledged", "partial", "cancel_requested", "cancel_p
 
 class Forward(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    version: Literal["guidance-v1"]
+    version: Literal["guidance-v1", "guidance-v2"]
     sessions: int = Field(ge=0, strict=True)
     net_return: Decimal = Field(allow_inf_nan=False)
     costs: Fee
@@ -73,10 +75,32 @@ def load_grant(owner, account_id):
     return grant
 
 
+def _verified_forward_symbol(grant):
+    """Only the fixed deployment sidecar can corroborate an operator's summary."""
+    if not grant or not grant.forward or grant.forward.sessions < 60 or grant.forward.version != VERSION:
+        return None
+    path = app_config.settings.event_broker_grants_file
+    if not isinstance(path, str) or not path:
+        return None
+    from src.research import forward
+
+    try:
+        journal = forward.read(path + ".forward.jsonl", now=datetime.now(UTC))
+        plan = journal["plan"]
+        if journal["sha256"] != grant.forward.evidence_sha256 or plan["owner_hash"] != digest(grant.user_id):
+            return None
+        comparison = forward.report(journal)
+        if comparison["verdict"] == "REVIEW ONLY" and Forward.model_validate(comparison["forward"]) == grant.forward:
+            return plan["symbol"]
+    except (OSError, ValueError, TypeError, ArithmeticError, KeyError, IndexError, AttributeError, RecursionError):
+        return None
+    return None
+
+
 def forward_summary(grant=None):
     if grant and grant.forward:
         return dict(
-            status="observed" if grant.forward.sessions >= 60 else "insufficient",
+            status="observed" if _verified_forward_symbol(grant) else "insufficient",
             **grant.forward.model_dump(mode="json"),
         )
     return dict(status="insufficient", version=VERSION, sessions=0, net_return=None, costs=None, drawdown=None)
@@ -87,8 +111,11 @@ def require_forward_acceptance(grant: Grant, spec: Limits):
     if (
         not spec.accept_forward
         or not grant.forward
-        or not grant.forward.sessions
-        or spec.forward_hash != digest(forward_summary(grant))
+        or grant.forward.sessions < 60
+        or grant.forward.version != VERSION
+        or spec.version != VERSION
+        or spec.symbols != [_verified_forward_symbol(grant)]
+        or spec.forward_hash != digest(dict(status="observed", **grant.forward.model_dump(mode="json")))
     ):
         raise PolicyDenied("FORWARD_ACCEPTANCE_REQUIRED")
 
@@ -115,7 +142,7 @@ def require_grant(grant: Grant, config, spec: Limits, now, *, purpose="submit"):
         raise PolicyDenied("WRITE_PERMISSION_REQUIRED")
     if not grant.free_api_smart_stream:
         raise PolicyDenied("FREE_API_ENTITLEMENT_REQUIRED")
-    if grant.guaranteed_order_fee is None or grant.guaranteed_order_fee > spec.fee_ceiling:
+    if grant.guaranteed_order_fee != 0:
         raise PolicyDenied("UNKNOWN_OR_EXCESS_COST")
     if any(grant.contract_ids.get(symbol, 0) <= 0 for symbol in spec.symbols):
         raise PolicyDenied("UNAPPROVED_CONTRACT")
@@ -142,6 +169,15 @@ async def permission(session, owner, spec, now, *, mandate=None, purpose="submit
     return config, binding, grant
 
 
+@asynccontextmanager
+async def preflight(session):
+    """Keep the decision claim while releasing temporary consent locks before SDK reads."""
+    # Closing the uncommitted savepoint rolls *only* its locks back in PostgreSQL.
+    # Use a separate identity map so revalidation cannot see cached authority.
+    async with AsyncSession(bind=await session.connection(), join_transaction_mode="create_savepoint") as check:
+        yield check
+
+
 async def locked_user(session, owner):
     user = await session.scalar(
         select(User)
@@ -161,9 +197,11 @@ async def current(session, owner, *, active=False):
     return await session.scalar(statement.order_by(EventMandate.created_at.desc()).limit(1))
 
 
-async def pending(session, owner):
+async def pending(session, owner, *, excluding=None):
     return await session.scalar(
-        select(EventDecision.id).where(EventDecision.user_id == owner, EventDecision.status.in_(PENDING)).limit(1)
+        select(EventDecision.id)
+        .where(EventDecision.user_id == owner, EventDecision.status.in_(PENDING), EventDecision.id != excluding)
+        .limit(1)
     )
 
 
@@ -212,6 +250,8 @@ async def revoke(session, owner, mandate_id):
 
 
 def global_limits(spec):
+    if spec.version != VERSION:
+        raise PolicyDenied("STRATEGY_REVIEW_REQUIRED")
     symbols = app_config.settings.auto_allowed_symbols_set
     if (
         spec.max_order > Decimal(str(app_config.settings.auto_max_trade_usd))
@@ -285,9 +325,11 @@ async def ledger(session, mandate):
 def mark_risk(mandate, spec, now, equity, day_count):
     day = now.date().isoformat()
     last = mandate.risk
-    if last and datetime.fromisoformat(last["at"]) > now:
+    if last.get("halt"):
+        raise PolicyDenied(last["halt"])
+    if last.get("at") and datetime.fromisoformat(last["at"]) > now:
         raise PolicyDenied("CLOCK_REGRESSION")
-    opening = Decimal(last["opening"]) if last.get("day") == day else equity
+    opening = Decimal(last["opening"]) if last.get("day") == day else Decimal(last.get("equity", spec.capital))
     high = max(Decimal(last.get("high", spec.capital)), equity)
     mandate.risk = dict(day=day, opening=str(opening), high=str(high), equity=str(equity), at=now.isoformat())
     if equity <= opening - spec.daily_loss or equity <= high - spec.drawdown:

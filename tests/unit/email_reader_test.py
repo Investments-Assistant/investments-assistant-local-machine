@@ -248,7 +248,7 @@ class TestReadAndIngestNewsletters:
     async def test_revocation_during_read_cannot_persist(self, force_development_env):
         permit_fixture(force_development_env)
 
-        def fetch(_days):
+        def fetch(_days, _identity, _fingerprint):
             force_development_env.news_source_policies = {}
             return [{"title": "Private fixture", "url": "newsletter://" + "a" * 64}]
 
@@ -284,3 +284,33 @@ async def test_inactive_owner_never_connects(force_development_env):
         result = await read_and_ingest_newsletters()
     connect.assert_not_called()
     assert result["reason"] == "PRINCIPAL_INACTIVE"
+
+
+def test_mailbox_revocation_at_worker_and_before_download(force_development_env):
+    from src.news.policy import source_policy
+    from src.execution.policy import PolicyDenied
+    from src.news.email_reader import _fetch_newsletters
+
+    cfg = force_development_env
+    cfg.newsletter_owner_user_id = "fixture"
+    cfg.newsletter_email_user = "test@example.invalid"
+    permit_fixture(cfg)
+    identity = newsletter_identity(cfg)
+    policies = cfg.news_source_policies
+    fingerprint = source_policy(cfg, identity).fingerprint
+    with patch("src.news.email_reader._imap_connect") as connect:
+        cfg.news_source_policies = {}
+        with pytest.raises(PolicyDenied):
+            _fetch_newsletters(1, identity, fingerprint)
+        connect.assert_not_called()
+        cfg.news_source_policies = policies
+
+        def revoke(*args):
+            cfg.news_source_policies = {}
+            return "OK", [b"1"]
+
+        connect.return_value.search.side_effect = revoke
+        with pytest.raises(PolicyDenied):
+            _fetch_newsletters(1, identity, fingerprint)
+        connect.return_value.fetch.assert_not_called()
+        connect.return_value.logout.assert_called_once()

@@ -124,6 +124,9 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600, feed=No
                 "SOURCE_BATCH_INCOMPLETE",
                 retry_after=max((failure.get("retry_after") or 0 for failure in failures), default=0),
             )
+        from datetime import UTC, datetime
+
+        observed = datetime.now(UTC)
         status = response.status if response else 200
         if status == 304 and (not previous.get("validated_at") or not headers):
             raise PublicFetchError("UNEXPECTED_NOT_MODIFIED")
@@ -146,9 +149,16 @@ async def run_source(user_id, identity, fetch, *, interval_seconds=3600, feed=No
                 official=bool(feed and feed.issuer),
             )
             metadata = response.headers if response else {}
+            coverage = _coverage(articles, previous, status)
+            lag = previous.get("observation_lag_s")
+            if coverage["last_published"] and coverage["last_published"] != previous.get("last_published"):
+                delta = observed - datetime.fromisoformat(coverage["last_published"])
+                lag = round(delta.total_seconds(), 3) if delta.total_seconds() >= 0 else None
             checkpoint = {
                 "schema": 2,
-                **_coverage(articles, previous, status),
+                **coverage,
+                "observation_lag_s": lag,
+                "observed_at": observed.isoformat() if status != 304 else previous.get("observed_at"),
                 "source_policy_sha256": policy.fingerprint,
                 "validated_at": now.isoformat(),
                 "failures": 0,
@@ -233,7 +243,11 @@ async def run_sources(*, user_id, days_back=1):
     async with async_session() as session:
         await assert_active(session, user_id)
     results = []
-    feeds = list(RSS_FEEDS.items())
+    from src.news.catalog import catalog
+
+    # Catalog leases belong to the shared public principal, even with legacy ingestion enabled.
+    reserved = {source.url for source in catalog()}
+    feeds = [(name, url) for name, url in RSS_FEEDS.items() if url not in reserved]
     for offset in range(0, len(feeds), 2):
 
         async def rss(source, url):

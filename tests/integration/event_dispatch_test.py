@@ -10,9 +10,13 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from src.db.models import User, DailyPnL
+from src.news.quotes import import_quote
 from src.web.authority import status
 from src.execution.policy import PolicyDenied
+from src.operations.models import OperationalAlert
+from src.news.source_models import MarketQuote
 from src.execution.event_models import EventMandate, EventDecision
+from src.execution.event_monitor import monitor_event_positions
 from src.execution.event_dispatch import confirm, enqueue, dispatch_pending
 from src.execution.event_authority import revoke, approve
 from tests.unit.event_strategy_test import spec, quote
@@ -42,7 +46,7 @@ async def accounts(integration_engine):
         yield factory, *ids
     finally:
         async with factory.begin() as session:
-            for model in (DailyPnL, EventDecision, EventMandate):
+            for model in (DailyPnL, OperationalAlert, MarketQuote, EventDecision, EventMandate):
                 await session.execute(delete(model).where(model.user_id.in_(ids)))
             await session.execute(delete(User).where(User.id.in_(ids)))
 
@@ -70,6 +74,19 @@ async def issue(factory, user, revision="1", *, exit_order=False, **market):
 async def view(factory, user):
     async with factory.begin() as session:
         return await status(session, user)
+
+
+async def test_recommend_status_shows_actual_blockers_and_alerts_only(accounts):
+    factory, auto, recommend = accounts
+    assert (await view(factory, auto))["effective_mode"] == "autonomous_practice"
+    manual = await view(factory, recommend)
+    assert manual["mode"] == "recommend" and manual["effective_mode"] == "manual_confirmation"
+    assert manual["symbol_status"] == {"NVDA": "NO_MATCHING_QUOTE_OR_FX"}
+    async with factory.begin() as session:
+        await revoke(session, recommend, manual["mandate_id"])
+    alerts = await view(factory, recommend)
+    assert alerts["effective_mode"] == "alerts_only" and alerts["expires_at"] is None
+    assert alerts["symbol_status"] == {"NVDA": "APPROVED_MANDATE_REQUIRED"}
 
 
 async def test_two_workers_and_owners_auto_entry_exit_and_manual(accounts):
@@ -160,7 +177,6 @@ async def test_proposal_superseded_or_withheld(accounts):
 
 
 async def test_timer_uses_only_allocated_long_shares(accounts):
-    from src.news.quotes import import_quote
     from src.execution.event_dispatch import time_exits
 
     factory, user, _ = accounts
@@ -290,14 +306,21 @@ async def test_browser_api_requires_explicit_owner_confirmation_and_fences_retri
         cookies = [auth.create_session(user.username, user.id) for user in users]
     key = await issue(factory, owner)
     assert await dispatch_pending(sessions=factory) == ["proposal"]
+    async with factory.begin() as session:
+        await import_quote(
+            session, owner, dict(symbol="NVDA", bid="98", ask="98.10", reference="100", bid_size=10, ask_size=10)
+        )
     app = FastAPI()
     app.include_router(authority.router)
     app.include_router(monitor.router)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="https://fixture") as client:
         path = "/api/authority/confirm"
         body = {"decision_id": key, "confirmed": True}
+        shadow = "/api/authority/shadow?symbol=NVDA"
+        assert (await client.get(shadow)).status_code in {401, 403}
         assert (await client.post(path, json=body)).status_code in {401, 403}
         client.cookies.set("ia_session", cookies[0])
+        assert (await client.get(shadow)).json()["observations"] == 0
         assert (await client.post(path, json=body)).status_code == 403
         client.cookies.set("ia_csrf", "test-csrf")
         client.headers["X-CSRF-Token"] = "test-csrf"
@@ -307,6 +330,10 @@ async def test_browser_api_requires_explicit_owner_confirmation_and_fences_retri
         assert (await client.post("/api/authority/cancel", json={"order_id": key})).status_code == 409
 
         client.cookies.set("ia_session", cookies[1])
+        comparison = (await client.get(shadow)).json()
+        assert comparison["hypothetical"] and comparison["observations"] == 1
+        assert "carry" not in comparison and "input_sha256" not in comparison
+        assert not (await view(factory, owner))["orders"]
         assert (await client.post(path, json=body | {"confirmed": 1})).status_code == 422
         assert (await client.post(path, json=body | {"confirmed": False})).status_code == 409
         assert not (await view(factory, owner))["orders"]
@@ -324,3 +351,109 @@ async def test_browser_api_requires_explicit_owner_confirmation_and_fences_retri
         url = "https://discord.com/api/webhooks/123456789012345678/" + "SYNTHETIC_" * 5
         for payload in ({"url": url}, {"test": True}, {"url": None}):
             assert (await client.post(hook, json=payload)).json() == {"saved": True}
+
+
+async def test_holdings_monitored_between_events_and_recovery(accounts):
+    factory, user, other = accounts
+    await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["filled"]
+    initial = await view(factory, user)
+    data = dict(symbol="NVDA", bid="98", ask="98.10", reference="100", bid_size=10, ask_size=10)
+    async with factory.begin() as session:
+        await import_quote(session, user, dict(data, observed_at=datetime.now(UTC) - timedelta(minutes=5)))
+        await import_quote(session, other, data)
+    await monitor_event_positions(sessions=factory)
+    stale = await view(factory, user)
+    assert stale["risk"]["warning"] == "STALE_QUOTE" and stale["risk"]["at"] == initial["risk"]["at"]
+    assert stale["symbol_status"] == {"NVDA": "STALE_QUOTE"}
+    async with factory.begin() as session:
+        await import_quote(session, user, data)
+    await monitor_event_positions(sessions=factory)
+    recovered = await view(factory, user)
+    assert recovered["risk"]["warning"] is None and recovered["risk"]["equity"] == "996"
+    async with factory.begin() as session:
+        await import_quote(session, user, dict(data, bid="45", ask="45.10"))
+    await monitor_event_positions(sessions=factory)
+    state = await view(factory, user)
+    assert state["risk"]["equity"] == "890" and state["reason"] == "MARKED_LOSS_LIMIT"
+    async with factory.begin() as session:
+        await import_quote(session, user, data)
+        alert = await session.scalar(select(OperationalAlert).where(OperationalAlert.rule == "event_marked_loss_limit"))
+        assert alert.user_id == user and alert.severity == "critical"
+    await monitor_event_positions(sessions=factory)
+    assert (await view(factory, user))["risk"]["halt"] == "MARKED_LOSS_LIMIT"
+    assert not (await view(factory, other))["risk"]
+    await issue(factory, user, "later", exit_order=True)
+    assert await dispatch_pending(sessions=factory) == ["abstain"]
+
+
+async def test_expiry_warns_and_prior_holdings_remain_owner_visible(accounts):
+    from src.execution.policy import digest
+    from src.execution.mandates import immutable_details
+
+    factory, user, other = accounts
+    await issue(factory, user)
+    assert await dispatch_pending(sessions=factory) == ["filled"]
+    key = (await view(factory, user))["mandate_id"]
+    for hours, warning in [(12, "MANDATE_EXPIRING"), (-1, "EXPIRED_WITH_HOLDINGS")]:
+        async with factory.begin() as session:
+            row = await session.get(EventMandate, key)
+            row.specification = dict(
+                row.specification, expires_at=(datetime.now(UTC) + timedelta(hours=hours)).isoformat()
+            )
+            row.details_hash = digest(immutable_details(row))
+            row.approval = dict(row.approval, details_hash=row.details_hash)
+        await monitor_event_positions(sessions=factory)
+        assert warning in (await view(factory, user))["risk"]["warning"]
+    assert (await view(factory, user))["reason"] == "MANDATE_EXPIRED"
+    async with factory.begin() as session:
+        await revoke(session, user, key)
+        valid = spec(expires_at=datetime.now(UTC) + timedelta(days=2))
+        with pytest.raises(PolicyDenied, match="STRATEGY_REVIEW_REQUIRED"):
+            await approve(session, user, valid.model_copy(update={"version": "guidance-v1"}))
+        await approve(session, user, valid)
+    state = await view(factory, user)
+    assert not state["positions"]
+    assert state["unresolved_holdings"] == [
+        dict(mandate_id=key, status="revoked", environment="simulator", positions={"NVDA": "2"})
+    ]
+    assert not (await view(factory, other))["unresolved_holdings"]
+
+
+async def test_local_campaign_needs_consent_and_matching_model(accounts, monkeypatch, tmp_path, force_development_env):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from src.db import database
+    from scripts import shadow_observation
+    from src.news import catalog
+    from src.research import forward
+    from src.news.source_models import SourceConsent
+
+    factory, owner, _ = accounts
+    monkeypatch.setattr(database, "async_session", factory)
+    monkeypatch.setattr(database, "engine", SimpleNamespace(dispose=AsyncMock()))
+    feed = SimpleNamespace(identity="rss:fixture", policy=lambda: SimpleNamespace(fingerprint="b" * 64))
+    monkeypatch.setattr(catalog, "catalog", lambda: [feed])
+    clock = datetime(2026, 1, 1, tzinfo=UTC)
+    monkeypatch.setattr(shadow_observation, "datetime", SimpleNamespace(now=lambda zone: clock))
+    model = tmp_path / "fake.gguf"
+    model.write_bytes(b"fixture")
+    force_development_env.llm_model_path = str(model)
+    path = tmp_path / "observations.jsonl"
+    args = SimpleNamespace(campaign=path, phase="start", owner=owner, symbol="NVDA", minimum_eligible=5, min_quotes=3)
+    with pytest.raises(ValueError, match="consent"):
+        await shadow_observation.campaign(args)
+    assert not path.exists()
+    async with factory.begin() as session:
+        session.add(SourceConsent(user_id=owner, enabled=True))
+    assert (await shadow_observation.campaign(args))["scheduled"] == 0
+    args.phase, args.symbol, args.minimum_eligible, args.min_quotes = "record", None, None, None
+    clock = forward.schedule(clock)[0][1]
+    result = await shadow_observation.campaign(args)
+    assert result["scheduled"] == 1 and result["forward"]["sessions"] == 0
+    model.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Frozen plan"):
+        await shadow_observation.campaign(args)
+    args.phase = "report"
+    assert (await shadow_observation.campaign(args)) == result

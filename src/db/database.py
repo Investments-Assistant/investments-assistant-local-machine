@@ -48,7 +48,7 @@ async def create_all_tables() -> None:
     """Compatibility name: verify the explicit migration, without schema mutation."""
     async with engine.connect() as conn:
         revision = await conn.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0021_event_monitor":
+        if revision != "0022_quote_expiry":
             raise RuntimeError("Database migration required: run alembic upgrade head explicitly")
 
 

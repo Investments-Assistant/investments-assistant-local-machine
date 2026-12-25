@@ -20,6 +20,7 @@ from src.execution.policy import PolicyDenied
 from src.operations.models import JobLease
 from src.security.sessions import assert_active
 from src.news.source_models import SourceBudget, SourceConsent
+from src.operations.lifecycle import disk_status
 
 SERVICE = "dcf68c9e-ad64-482b-8ab1-f83e09bcf7e6"
 SERVICE_HASH = "!no-password-public-news-only"
@@ -84,7 +85,10 @@ async def _state(session, owner):
     return now, {row.name: row for row in jobs}, {row.host: row for row in budgets}
 
 
-async def source_status(session, user_id):
+async def source_status(session, user_id, *, symbols=()):
+    from src.news.catalog import FED
+    from src.events.resolve import REGISTRY, resolve
+
     await assert_active(session, user_id)
     enabled = bool(await _subscriber(session, user_id))
     now, jobs, budgets = await _state(session, user_id)
@@ -111,6 +115,8 @@ async def source_status(session, user_id):
                 last_success=last.isoformat() if last else None,
                 next_due=row.next_due.isoformat() if row else None,
                 last_published=checkpoint.get("last_published"),
+                observation_lag_s=checkpoint.get("observation_lag_s"),
+                observed_at=checkpoint.get("observed_at"),
                 requests_today=used,
                 budget=cap,
                 stale=stale,
@@ -119,6 +125,7 @@ async def source_status(session, user_id):
             )
         )
 
+    coverage = {sym: {"issuer": [], "edgar": [], "independent": [], "quote": []} for sym in symbols}
     for feed in catalog():
         key = source_key(feed.identity)
         try:
@@ -127,6 +134,13 @@ async def source_status(session, user_id):
             report(feed.name, key, feed.host, 0, 0, getattr(exc, "code", "SOURCE_POLICY_INVALID"))
         else:
             report(feed.name, key, feed.host, policy.daily_budget, policy.minimum_interval_seconds)
+        if feed.issuer or feed.cik:
+            match = REGISTRY.get(resolve("", issuer=feed.cik or feed.issuer))
+            if match and match.symbol in coverage:
+                coverage[match.symbol]["edgar" if feed.cik else "issuer"].append(sources[-1])
+        elif feed.url != FED:
+            for item in coverage.values():
+                item["independent"].append(sources[-1])
     if not config.settings.sec_issuers:
         report("SEC EDGAR", "unconfigured", "sec.gov", 0, 0, "TRACKED_CIK_REQUIRED")
     reason = None
@@ -135,7 +149,12 @@ async def source_status(session, user_id):
     except PolicyDenied as exc:
         reason = exc.code
     report("Alpaca IEX quotes", IEX_NAME, IEX_HOST, IEX_BUDGET, 15, reason)
-    return {"enabled": enabled, "sources": sources}
+    for symbol, item in coverage.items():
+        if not reason and symbol in config.settings.iex_symbols:
+            item["quote"].append(sources[-1])
+        for role, rows in item.items():
+            item[role] = [row["name"] + " · " + row["status"] for row in rows]
+    return {"enabled": enabled, "sources": sources, "coverage": coverage}
 
 
 def _due(job, budget, now, cap):
@@ -149,12 +168,18 @@ async def _poll_quotes(owner):
         if not await _subscriber(session, owner):
             return
         symbols = quotes.iex_scope(owner)
+        now = await session.scalar(select(func.clock_timestamp()))
+        if await asyncio.to_thread(quotes._market_session, now) != "regular":
+            return
         lease = await acquire(session, user_id=owner, name=IEX_NAME, lease_seconds=45)
         if not lease:
             return
         await reserve(session, IEX_HOST, IEX_BUDGET)
     try:
         async with asyncio.timeout(12):
+            async with async_session() as session:
+                if not await _subscriber(session, owner) or quotes.iex_scope(owner) != symbols:
+                    raise PolicyDenied("IEX_CONSENT_CHANGED")
             values = await quotes.fetch_iex(owner)
         async with async_session.begin() as session:
             if not await _subscriber(session, owner) or quotes.iex_scope(owner) != symbols:
@@ -179,13 +204,13 @@ async def _poll_quotes(owner):
             )
 
 
-async def poll_due():
+async def poll_due(*, requested_by=None, symbols=()):
     """Short scheduler tick. Pick one affordable source per host, oldest due first."""
-    if config.settings.offline:
+    if config.settings.offline or disk_status()["paused"]:
         return
     owner = config.settings.iex_owner_user_id
     async with async_session() as session:
-        if not await _subscriber(session) or not await _service_active(session):
+        if not await _subscriber(session, requested_by) or not await _service_active(session):
             return
         now, jobs, budgets = await _state(session, owner)
 
@@ -195,7 +220,21 @@ async def poll_due():
 
     work = []
     hosts = set()
+    # Reserve room for a due market observation before admitting bulk feed downloads.
+    if owner and requested_by in (None, owner) and _due(jobs.get(IEX_NAME), budgets.get(IEX_HOST), now, IEX_BUDGET):
+        try:
+            quotes.iex_scope(owner)
+        except PolicyDenied:
+            pass
+        else:
+            work.append(_poll_quotes(owner))
     for feed in sorted(catalog(), key=due_time):
+        if requested_by and feed.issuer:
+            from src.events.resolve import REGISTRY, resolve
+
+            match = REGISTRY.get(resolve("", issuer=feed.cik or feed.issuer))
+            if not match or match.symbol not in symbols:
+                continue
         try:
             policy = feed.policy()
         except (PolicyDenied, ValueError):
@@ -209,12 +248,5 @@ async def poll_due():
         work.append(run_source(SERVICE, feed.identity, feed.fetch, interval_seconds=interval, feed=feed))
         if len(work) == 2:
             break
-    if owner and _due(jobs.get(IEX_NAME), budgets.get(IEX_HOST), now, IEX_BUDGET):
-        try:
-            quotes.iex_scope(owner)
-        except PolicyDenied:
-            pass
-        else:
-            work.append(_poll_quotes(owner))
     if work:
         await asyncio.gather(*work)

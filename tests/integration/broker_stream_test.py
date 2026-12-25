@@ -41,7 +41,7 @@ class StreamingSDK(SDK):
         self.client.decoder = Obj()
         self.client.connectAsync = self.connect_async
         self.client.getAccounts = lambda: list(self.managed)
-        for name in ("reqPositions", "reqAllOpenOrders", "reqAccountSummary", "reqExecutions"):
+        for name in ("reqPositions", "reqAllOpenOrders", "reqAccountSummary", "reqExecutions", "reqContractDetails"):
             setattr(self.client, name, lambda *_: pytest.fail("Unrequested SDK startup warmup"))
 
     async def connect_async(self, host, port, client_id, timeout):
@@ -102,7 +102,10 @@ class StreamingSDK(SDK):
         "upstream1300",
     ],
 )
-async def test_stream_preserves_only_authorized_batches_and_cleans_owner(integration_engine, monkeypatch, scenario):
+async def test_stream_preserves_only_authorized_batches_and_cleans_owner(
+    integration_engine, monkeypatch, scenario, force_development_env
+):
+    force_development_env.ibkr_enabled = True
     factory = async_sessionmaker(integration_engine, expire_on_commit=False)
     monkeypatch.setattr(broker_stream, "async_session", factory)
     monkeypatch.setattr(broker_monitor, "async_session", factory)

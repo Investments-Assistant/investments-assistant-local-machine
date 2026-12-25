@@ -1,77 +1,78 @@
+# Preview by default. This helper never changes profile defaults, Docker rules or other services.
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
-    [Parameter(Mandatory = $false)]
-    [ValidatePattern('^[0-9]{1,3}(\.[0-9]{1,3}){3}/([0-9]|[12][0-9]|3[0-2])$')]
-    [string]$LanCidr = '192.168.1.0/24',
-
-    [Parameter(Mandatory = $false)]
-    [int[]]$Ports = @(8080, 8443),
-
-    [Parameter(Mandatory = $false)]
-    [switch]$SkipProfileEnforcement
+    [ValidateSet('Preview', 'Apply', 'Rollback')]
+    [string]$Mode = 'Preview',
+    [string]$LocalAddress,
+    [string]$AllowFile = (Join-Path $PSScriptRoot '..\config\nginx\lan-allow.conf')
 )
 
 $ErrorActionPreference = 'Stop'
-$group = 'Investment Assistant LAN'
+$name = 'InvestmentAssistant-Home-HTTPS'
+$group = 'Investment Assistant Home'
 
-$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
-$principal = [Security.Principal.WindowsPrincipal]::new($identity)
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    throw 'Run this script from an elevated PowerShell window (Run as administrator).'
-}
-
-if (-not $SkipProfileEnforcement) {
-    # Keep inbound traffic closed by default. The two narrow allow rules below
-    # are the only intended exception for this application.
-    if ($PSCmdlet.ShouldProcess('Windows Defender Firewall profiles', 'Enable and set default inbound action to Block')) {
-        Set-NetFirewallProfile -Profile Domain,Private,Public `
-            -Enabled True -DefaultInboundAction Block -DefaultOutboundAction Allow
+function Assert-PrivateIPv4([string]$Address) {
+    $ip = [System.Net.IPAddress]::Parse($Address)
+    if ($ip.AddressFamily -ne 'InterNetwork' -or $ip.ToString() -ne $Address) {
+        throw 'Use an explicit dotted-decimal IPv4 address.'
     }
+    $bytes = $ip.GetAddressBytes()
+    if ($bytes[0] -eq 10 -or
+        ($bytes[0] -eq 172 -and $bytes[1] -ge 16 -and $bytes[1] -le 31) -or
+        ($bytes[0] -eq 192 -and $bytes[1] -eq 168)) { return }
+    throw "Expected a private IPv4 address, received $Address."
 }
 
-if ($PSCmdlet.ShouldProcess("firewall rule group '$group'", 'Replace application rules')) {
-    Get-NetFirewallRule -Group $group -ErrorAction SilentlyContinue |
-        Remove-NetFirewallRule
-
-    foreach ($port in $Ports) {
-        New-NetFirewallRule `
-            -Name "InvestmentAssistant-LAN-$port" `
-            -DisplayName "Investment Assistant LAN TCP $port" `
-            -Group $group `
-            -Description "Allow Investment Assistant TCP $port only from $LanCidr; edge traversal blocked." `
-            -Direction Inbound `
-            -Action Allow `
-            -Protocol TCP `
-            -LocalPort $port `
-            -RemoteAddress $LanCidr `
-            -Profile Any `
-            -EdgeTraversalPolicy Block |
-            Out-Null
+if ($Mode -eq 'Rollback') {
+    $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
+    if (-not $rule) { return }
+    if ($rule.Group -ne $group) { throw 'Refusing to remove a rule outside the helper group.' }
+    if ($PSCmdlet.ShouldProcess($name, 'Remove this application HTTPS rule')) {
+        $rule | Remove-NetFirewallRule
     }
+    return
 }
 
-# Docker Desktop may install a broad Public-profile allow rule for its backend.
-# Scope that existing rule to the same LAN so it cannot bypass the application
-# rules above when Docker forwards a published port before it reaches Nginx.
-$dockerBackendRules = @(Get-NetFirewallRule -DisplayName 'Docker Desktop Backend' -ErrorAction SilentlyContinue)
-foreach ($rule in $dockerBackendRules) {
-    if ($PSCmdlet.ShouldProcess($rule.DisplayName, "Restrict remote addresses to $LanCidr")) {
-        Set-NetFirewallRule -Name $rule.Name -RemoteAddress $LanCidr -EdgeTraversalPolicy Block
+Assert-PrivateIPv4 $LocalAddress
+$lines = @(Get-Content -LiteralPath $AllowFile)
+if ($lines.Count -lt 2 -or $lines[-1] -ne 'deny all;') {
+    throw 'Generate the restricted LAN allowlist before previewing the rule.'
+}
+$clients = foreach ($line in $lines[0..($lines.Count - 2)]) {
+    if ($line -notmatch '^allow ([0-9.]+)/(2[4-9]|3[0-2]);$') { throw 'Unexpected allowlist entry.' }
+    $address = $Matches[1]
+    $prefix = [int]$Matches[2]
+    Assert-PrivateIPv4 $address
+    if (([System.Net.IPAddress]::Parse($address).GetAddressBytes()[3] % (1 -shl (32 - $prefix))) -ne 0) {
+        throw 'Use the canonical network address for a subnet.'
     }
+    "$address/$prefix"
 }
 
-$profiles = Get-NetFirewallProfile -Profile Domain,Private,Public
-$invalidProfiles = $profiles | Where-Object {
-    -not $_.Enabled -or $_.DefaultInboundAction -ne 'Block'
+$rule = @{
+    Name = $name
+    DisplayName = 'Investment Assistant Home HTTPS'
+    Group = $group
+    Direction = 'Inbound'
+    Action = 'Allow'
+    Protocol = 'TCP'
+    Profile = 'Private'
+    LocalAddress = $LocalAddress
+    LocalPort = 8443
+    RemoteAddress = @($clients)
+    EdgeTraversalPolicy = 'Block'
 }
-if ($invalidProfiles) {
-    throw 'Windows Firewall is not enabled with default inbound Block on every profile.'
+if ($Mode -eq 'Preview') {
+    [PSCustomObject]$rule
+    return
 }
-
-$rules = @(Get-NetFirewallRule -Group $group -ErrorAction SilentlyContinue |
-    Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' })
-if ($rules.Count -ne $Ports.Count) {
-    throw "Expected $($Ports.Count) enabled LAN allow rules, found $($rules.Count)."
+if (Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue) {
+    throw 'Existing rule preserved. Review it and use Rollback before replacing it.'
 }
-
-Write-Host "Windows Firewall ready: TCP $($Ports -join ', ') allowed only from $LanCidr; default inbound traffic is blocked."
+$profile = Get-NetFirewallProfile -PolicyStore ActiveStore -Name Private
+if ($profile.Enabled -ne 'True' -or $profile.DefaultInboundAction -ne 'Block') {
+    throw 'Review the effective Private profile. Enabled with default inbound Block is required.'
+}
+if ($PSCmdlet.ShouldProcess($name, "Allow Private inbound TCP 8443 at $LocalAddress from $($clients -join ', ')")) {
+    New-NetFirewallRule @rule
+}

@@ -17,7 +17,7 @@ from playwright.sync_api import Error, expect, sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.offline_bundle import ROOT, MODEL, load, stage, digest, docker  # noqa: E402
-from scripts.monitor_browser import offline_flow  # noqa: E402
+from scripts.monitor_browser import upload, offline_flow  # noqa: E402
 
 AUDIT = """import sys
 
@@ -86,7 +86,7 @@ def setup(work, bundle):
             "-subj",
             "/CN=localhost",
             "-addext",
-            "subjectAltName=IP:127.0.0.1",
+            "subjectAltName=IP:127.0.0.1,DNS:nginx",
         ],
         check=True,
         cwd=certs,
@@ -94,8 +94,7 @@ def setup(work, bundle):
     )
     private = f"172.30.{secrets.randbelow(120)}"
     ingress = f"172.30.{128 + secrets.randbelow(120)}"
-    allowed = f"{ingress}.1/32"
-    (work / "config/nginx/lan-allow.conf").write_text(f"allow {allowed};\ndeny all;\n")
+    controller = secrets.token_hex(32)
     (work / "sitecustomize.py").write_text(AUDIT.replace("INTERNAL_PREFIX", private))
     (work / "sitecustomize.py").chmod(0o444)
     (work / "proof.yml").write_text("""services:
@@ -118,14 +117,17 @@ AUTH_USERNAME=fixture
 AUTH_SESSION_SECRET={secrets.token_hex(32)}
 AUTH_PASSWORD_HASH=unusable
 AUTH_ALLOW_SIGNUP=false
-ALLOWED_IPS={allowed}
+HOME_HEALTH_TOKEN={controller}
 AUTONOMOUS_SCANS_ENABLED=false
 LOCAL_PROXY_IP={private}.20
 LOCAL_DOCKER_SUBNET={private}.0/24
+LOCAL_DOCKER_GATEWAY={private}.1
 OFFLINE_INGRESS_SUBNET={ingress}.0/24
+OFFLINE_INGRESS_GATEWAY={ingress}.1
 OFFLINE_HTTP_PORT=0
 OFFLINE_HTTPS_PORT=0
 """)
+    return controller
 
 
 def cached_chat(page, base, restarted):
@@ -148,7 +150,7 @@ def cached_chat(page, base, restarted):
     ]
     expected = {"NVIDIA raises guidance for Q4"}
     if restarted:
-        expected.add("NVIDIA cuts guidance for Q4")
+        expected.update(("NVIDIA cuts guidance for Q4", "NVIDIA cuts guidance for Q1"))
     require(
         len(observations) == 1 and {item["title"] for item in observations[0]["articles"]} == expected,
         "Missing cached headline in saved chat evidence",
@@ -179,7 +181,32 @@ def replay_check(output, work, restarted):
     return {"comparisons": len(rows), "plan_sha256": data["plan_sha256"], "report_sha256": digest(saved)}
 
 
-def browser_check(work, base, password, restarted):
+def degraded_flow(page, base, controller):
+    """Re-enter through the public login even when the real GGUF is absent."""
+    api = page.context.request
+    ready = api.get(base + "/api/ready")
+    require(ready.ok and ready.json()["status"] == "degraded", "Degraded readiness failed")
+    signal = base + "/api/home/health"
+    require(api.get(signal).status == 403, "Browser credentials granted controller access")
+    health = api.get(signal, headers={"Authorization": f"Bearer {controller}"})
+    require(health.ok and health.json()["degraded"] and not health.json()["model_available"], "Missing health signal")
+    page.locator("#monitor-tab").click()
+    expect(page.locator("#monitor-health")).to_contain_text("Local model unavailable")
+    before = api.get(base + "/api/authority").json()["orders"]
+    card = upload(page, "NVIDIA raises guidance for Q2")
+    expect(card).to_contain_text("Fictional practice release")
+    expect(card).to_contain_text("abstain")
+    expect(card).to_contain_text("MODEL_UNAVAILABLE_OR_INVALID")
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response("**/api/safety/kill-switch") as response:
+        page.locator(".kill-switch").click()
+    require(response.value.ok and response.value.json()["halted"], "Halt failed")
+    require(api.get(base + "/api/safety").json()["daily_halted"], "Halt not persisted")
+    require(api.get(base + "/api/authority").json()["orders"] == before, "Unexpected order without model")
+    return dict(model=False, controller="degraded", login=True, factual_alert=True, abstained=True, halted=True)
+
+
+def browser_check(work, base, password, restarted, *, missing_model_token=None):
     # A bound non-listening loopback proxy makes external browser requests fail locally.
     with sync_playwright() as driver, socket.socket() as proxy:
         proxy.bind(("127.0.0.1", 0))
@@ -204,6 +231,8 @@ def browser_check(work, base, password, restarted):
                 attempts.append("external")
 
         context.on("request", lambda request: check(request.url))
+        forged = {"X-Real-IP": "203.0.113.7", "X-Forwarded-For": "203.0.113.7"}
+        require(context.request.get(base + "/login", headers=forged).ok, "Proxy trusted a spoofed IP")
         page = context.new_page()
         page.on("websocket", lambda ws: check(ws.url))
         page.goto(base + "/login")
@@ -211,18 +240,48 @@ def browser_check(work, base, password, restarted):
         page.locator("#password").fill(password)
         page.get_by_role("button", name="Sign in", exact=True).click()
         page.wait_for_url(base + "/")
+        # Exercise household connection capacity behind one translated address.
+        # Owner separation and concurrent processing are checked by measure_household.
+        shared = page.evaluate("""async () => {
+          const sockets = Array.from({length:5}, (_,i) =>
+            new WebSocket('wss://' + location.host + '/ws/chat/shared-' + i));
+          try {
+            await Promise.all(sockets.map(socket => new Promise((resolve,reject) => {
+              const timer = setTimeout(() => reject(new Error('WS timeout')), 8000);
+              socket.onopen = () => { clearTimeout(timer); resolve(); };
+              socket.onerror = () => { clearTimeout(timer); reject(new Error('WS denied')); };
+            })));
+            return sockets.filter(socket => socket.readyState === WebSocket.OPEN).length;
+          } finally {
+            sockets.forEach(socket => socket.close());
+          }
+        }""")
+        require(shared == 5, "Household WSS connection limit too low")
         status = context.request.get(base + "/api/monitor").json()
         require(
-            status["offline"] and status["model"]["loaded"] and not status["live"] and not status["broker_writes"],
+            status["offline"]
+            and status["model"]["loaded"] == (missing_model_token is None)
+            and not status["live"]
+            and not status["broker_writes"],
             "Incorrect effective state",
         )
-        record = offline_flow(page, base, restarted)
-        page.screenshot(path=str(work / ("restart.png" if restarted else "first.png")))
-        record["cached_chat_articles"] = cached_chat(page, base, restarted)
+        if missing_model_token:
+            record = degraded_flow(page, base, missing_model_token)
+            page.screenshot(path=str(work / "degraded.png"))
+        else:
+            record = offline_flow(page, base, restarted)
+            page.screenshot(path=str(work / ("restart.png" if restarted else "first.png")))
+            record["cached_chat_articles"] = cached_chat(page, base, restarted)
         context.close()
         browser.close()
         require(not attempts, "Browser attempted external traffic")
-        return {"chromium": browser.version, "wan_probe": "denied", "external_attempts": len(attempts), "flow": record}
+        return {
+            "chromium": browser.version,
+            "shared_wss": shared,
+            "wan_probe": "denied",
+            "external_attempts": len(attempts),
+            "flow": record,
+        }
 
 
 def run(bundle):
@@ -234,7 +293,7 @@ def run(bundle):
     (ROOT / ".qa").mkdir(exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="iaoffline", dir=ROOT / ".qa"))
     print("Working directory", work, flush=True)
-    setup(work, bundle)
+    controller = setup(work, bundle)
     cmd = [
         "docker",
         "compose",
@@ -308,6 +367,13 @@ def run(bundle):
     require(not compose("ps", "-aq"), "Refusing existing project")
     require(not docker("volume", "ls", "-q", "--filter", f"name=^{work.name}_"), "Refusing existing volumes")
     try:
+        rendered = compose("config", "--no-env-resolution", "--format", "json")
+        subprocess.run(
+            [sys.executable, bundle / "src/web/network.py", work / "config/nginx/lan-allow.conf"],
+            text=True,
+            input=rendered,
+            check=True,
+        )
         compose("up", "--no-build", "--wait", "postgres")
         require(sql("SELECT current_database(),current_user;") == "test_offline|fixture", "Wrong fixture")
         sql(
@@ -318,7 +384,7 @@ def run(bundle):
         compose("run", "--rm", "--no-deps", "-T", "app", "alembic", "upgrade", "head")
         identity()
         revision = sql("SELECT version_num FROM alembic_version;")
-        require(revision == "0021_event_monitor", "Wrong migration")
+        require(revision == "0022_quote_expiry", "Wrong migration")
         result["migration"] = revision
         result["postgres"] = sql("SHOW server_version;")
         compose(
@@ -344,6 +410,31 @@ def run(bundle):
         ).splitlines()[-1]
         base = "https://" + compose("port", "nginx", "443")
         require(base.startswith("https://127.0.0.1:"), "Loopback required")
+        # The private app container is not an allowed client of the proxy.
+        ingress_ip = json.loads(rendered)["networks"]["ingress"]["ipam"]["config"][0]["gateway"]
+        denial = compose(
+            "exec",
+            "-T",
+            "app",
+            "python",
+            "-c",
+            """import ssl,sys,urllib.request,urllib.error
+ctx = ssl.create_default_context(cadata=sys.stdin.read())
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ctx))
+for headers in ({}, {"X-Real-IP":sys.argv[1],"X-Forwarded-For":sys.argv[1]}):
+    try:
+        opener.open(urllib.request.Request('https://nginx/login', headers=headers), timeout=5)
+        raise RuntimeError("Unexpected client acceptance")
+    except urllib.error.HTTPError as error:
+        if error.code != 403:
+            raise
+print("DENIED")
+""",
+            ingress_ip,
+            stdin=(work / "config/nginx/certs/selfsigned.crt").read_text(),
+        )
+        require(denial.endswith("DENIED"), "Proxy accepted unauthorized client")
+        result["unapproved_client"] = "denied with and without forged headers"
         for restarted in (False, True):
             if restarted:
                 started = time.monotonic()
@@ -407,6 +498,19 @@ def run(bundle):
                 external_dns="denied",
             )
             result["runs"].append(check)
+        compose("stop", "nginx", "app")
+        identity()
+        # Only the disposable project copy is touched. Restart both services to
+        # prove Nginx can satisfy its readiness dependency without a model.
+        missing = (work / MODEL).rename(work / "unused.gguf")
+        try:
+            compose("up", "--wait", "--no-build")
+            base = "https://" + compose("port", "nginx", "443")
+            require(base.startswith("https://127.0.0.1:"), "Loopback required")
+            result["missing_model"] = browser_check(work, base, password, True, missing_model_token=controller)
+            require(kernel_counters()[1] == 0, "WAN attempt in degraded mode")
+        finally:
+            missing.rename(work / MODEL)
         compose("stop", "app")
         identity()
         compose("exec", "-T", "postgres", "pg_dump", "-U", "fixture", "-Fc", "-f", "/tmp/owned.dump", "test_offline")

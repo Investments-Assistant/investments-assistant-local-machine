@@ -75,9 +75,10 @@ def test_ambiguous_contract_is_rejected():
         ibkr.qualify_stock(sdk, symbol="SPYL", exchange="IBIS2", currency="EUR")
 
 
-def test_failed_connection_disconnects_and_releases_worker_resources():
+def test_failed_connection_disconnects_and_releases_worker_resources(force_development_env):
     from ib_async import IB
 
+    force_development_env.ibkr_enabled = True
     created = []
 
     def sdk_factory():
@@ -155,9 +156,10 @@ def test_sdk_reads_require_explicit_owned_matching_account(module, invalid, monk
 
 
 @pytest.mark.parametrize("port", [4001, 4002])
-def test_ibkr_account_match_does_not_turn_environment_configuration_into_proof(port):
+def test_ibkr_account_match_does_not_turn_environment_configuration_into_proof(port, force_development_env):
     from contextlib import contextmanager
 
+    force_development_env.ibkr_enabled = True
     fixture = BrokerAccountConfig(
         "fixture",
         "fixture-user",

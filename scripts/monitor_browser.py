@@ -31,7 +31,7 @@ def configure(page):
     page.locator("#authority-approve").click()
     expect(page.locator("#monitor-feedback")).to_have_text("Mandate approved.")
     expect(page.locator("#authority-effective")).to_contain_text("simulator")
-    expect(page.locator("#authority-terms")).to_contain_text("guidance-v1")
+    expect(page.locator("#authority-terms")).to_contain_text("guidance-v2")
     expect(page.locator("#authority-terms")).to_contain_text("Fee ceiling ($) 0")
 
 
@@ -70,7 +70,13 @@ def offline_flow(page, base, restarted):
         configure(page)
         page.locator("#btn-auto").click()
     expect(page.locator("#authority-effective")).to_contain_text("Auto · simulator")
-    headline = "NVIDIA cuts guidance for Q4" if restarted else "NVIDIA raises guidance for Q4"
+    if restarted:
+        # Keep the original contradictory release as a negative control before testing an independent exit.
+        contrary = upload(page, "NVIDIA cuts guidance for Q4")
+        expect(contrary).to_contain_text("INSUFFICIENT_OR_CONFLICTING_EVIDENCE")
+        expect(contrary).to_contain_text("NO_QUALIFYING_GUIDANCE")
+        assert page.context.request.get(base + "/api/authority").json()["positions"] == {"NVDA": "2"}
+    headline = "NVIDIA cuts guidance for Q1" if restarted else "NVIDIA raises guidance for Q4"
     card = upload(page, headline)
     expect(card).to_contain_text("Fictional practice release")
     expect(card).to_contain_text("filled", timeout=30000)
@@ -90,7 +96,7 @@ def verify_forward_review(browser):
     static = Path(__file__).resolve().parents[1] / "src/web/static"
     forward = dict(
         status="observed",
-        version="guidance-v1",
+        version="guidance-v2",
         sessions=61,
         net_return="-0.4",
         costs="1",
@@ -187,6 +193,7 @@ def verify_monitor(page, context, other, base, screenshots):
     verify_forward_review(context.browser)
     page.locator("#chat-retention-controls").evaluate("e => e.open = false")
     configure(page)
+    expect(page.locator("#authority-effective")).to_contain_text("Manual confirmation")
     card = upload(page, "NVIDIA raises guidance for Q1")
     expect(card).to_contain_text("RECOMMEND", timeout=10000)
     expect(card).to_contain_text("ms after receipt")
@@ -194,6 +201,18 @@ def verify_monitor(page, context, other, base, screenshots):
     expect(page.locator("#authority-confirm")).to_contain_text("Confirm buy 2 NVDA")
     assert other.request.get(base + "/api/monitor/feed").json() == []
     assert context.request.post(base + "/api/monitor/settings", data={}).status == 403
+    expect(page.locator("#authority-proposal")).to_contain_text("Evidence")
+    expect(page.locator("#monitor-coverage")).to_contain_text("NVDA")
+    assert not page.locator("#monitor-reports").is_checked()
+    assert not page.locator("#monitor-scans").is_checked()
+    page.locator("#shadow-preview summary").click()
+    page.locator("#shadow-symbol").fill("NVDA")
+    page.locator("#shadow-run").click()
+    expect(page.locator("#shadow-result")).to_contain_text("Hypothetical")
+    page.locator("#shadow-preview summary").click()
+    card.get_by_role("button", name="Explain", exact=True).click()
+    expect(page.locator(".msg.assistant").last).to_contain_text("Fictional practice release")
+    page.locator("#monitor-tab").click()
     card.get_by_role("button", name="Acknowledge").click()
     expect(card).to_contain_text("acknowledged")
     page.set_viewport_size({"width": 1440, "height": 1000})
@@ -216,6 +235,7 @@ def verify_monitor(page, context, other, base, screenshots):
     page.screenshot(path=str(screenshots / "monitor-desktop.png"))
     page.locator("#authority-revoke").click()
     expect(page.locator("#authority-effective")).to_contain_text("APPROVED_MANDATE_REQUIRED")
+    expect(page.locator("#authority-effective")).to_contain_text("Alerts only")
     expect(upload(page, "NVIDIA raises guidance for Q4")).to_contain_text("APPROVED_MANDATE_REQUIRED", timeout=10000)
     assert len(context.request.get(base + "/api/authority").json()["orders"]) == 2
     # A new allocation must never revive the earlier denied order.

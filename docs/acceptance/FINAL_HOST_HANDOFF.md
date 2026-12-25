@@ -1,31 +1,29 @@
-# Final-host deployment and acceptance handoff
+# Household deployment and acceptance handoff
 
-## Owner decision — 22 October 2026
+## Target on 25 December 2026
 
-The application will run on a different computer. Stop this laptop's 24-hour
-observation, CPU-temperature tooling and clock-repair work. Carry those checks to
-the actual final host as **DEFERRED — pending final-host validation**, not PASS.
-The pending laptop Portable ZIP download/setup request is cancelled. Preserve all
-historical interrupted, failed and completed observations with their source scope.
+Use this Windows computer with WSL2. The [home Goal](../../Home_Investment_Assistant_Goal.md)
+supersedes the October decision to move to another computer. Keep previous failed,
+interrupted and successful runs with their original scope. Check the
+[home verification record](HOME_VERIFICATION.md) and [operating guide](HOME_RUNBOOK.md)
+before deployment. The candidate uses migration `0022_quote_expiry`. No personal
+database migration, firewall change, broker action or connected trial is authorized.
 
-The owner explicitly keeps research and external Paper gates open. L04/L15 still
-need their outstanding lifecycle, provenance, reconciliation and authority evidence;
-L14 still needs time-aware news/model, representativeness and agreed forward
-evidence beyond the completed private price-only pilot.
-Portable offline Paper implementation can continue within checkout authority, but
-offline tests cannot establish actual connectivity, execution authority or economic
-results. External SDK writes remain closed and live trading stays OFF. This handoff
-does not complete the Goal or make all remaining work final-host-only.
+After the owner confirms the window, use `scripts/local_check.sh home-soak` on
+the verified frozen copy. It creates its own marked database and output directory.
+Confirm the WSL boot ID, Docker availability, model and source hashes, disk headroom,
+sleep and clock behavior first. Record host CPU, memory, thermal sensor mapping,
+throttling and the actual ingress and certificate configuration separately.
+Run the terminal review below before accepting any result. A short
+`scripts/local_check.sh home-smoke` rehearsal cannot qualify.
 
-## Establish the target before selecting commands
+## Historical evidence from October 2026
 
-Record the final computer's OS, architecture, CPU/core count, physical and available
-RAM, disk capacity, Docker/Compose availability, local clock behaviour and mapped
-CPU temperature/throttling sources. GPU capability needs its own runtime/build
-evidence. The final host is unknown; do not assume Windows, WSL, Linux, a Pi, an
-existing sensor tool, a network address or certificate trust.
+Earlier L04/L15 lifecycle, provenance, reconciliation and authority requirements
+remain open. L14 needs representative time-aware news and forward observations.
+Private price-only results provide no external execution authority.
 
-Current portable source is published as08cdba5, migration0020; [image146d8bac](evidence/ibkr-read-scope-image-20261026.json)
+The October portable build used `08cdba5`, migration `0020`. [image146d8bac](evidence/ibkr-read-scope-image-20261026.json)
 reconciles all187context/184copied files to that commit. It is an amd64 build and
 isolated smoke result, with prior actualGGUF/startup/restart proof reused only for
 unchanged surfaces. [Exact currentCI/Sonar40259671081](evidence/account-scope-ci-20261026.json)
@@ -73,7 +71,7 @@ hostname/SANs, certificate trust and effective proxy identity on the target. LAN
 or remote exposure, DNS and firewall setup remain separate decisions. Existing
 laptop loopback/Windows-forwarding results cannot establish final-host ingress.
 
-The following is conditional on an **explicitly approved new empty database**, a
+The following example is conditional on an **explicitly approved new empty database**, a
 reviewed configuration/model and available compatible Docker/Compose. Run from
 the checkout root only after target preparation; these examples grant no deployment
 permission:
@@ -153,8 +151,7 @@ and exactly one runner/verifier. Capture launch receipt, log and tool/process ex
 result durably so interruption cannot be mistaken for success. Preserve existing
 fixtures; there is no blanket cleanup permission.
 
-Only after those prerequisites and applicable execution authority, the command
-shape is:
+The launcher handles the following low-level runner arguments. Do not start a second runner.
 
 ```sh
 TEST_DATABASE_URL="$FINAL_HOST_DISPOSABLE_URL" \
@@ -170,22 +167,33 @@ Keep source/dependencies unchanged for the full window. A suspend, reboot, sourc
 change, observation gap or clock discontinuity invalidates continuity; preserve
 the failed/partial evidence and require a new window rather than lowering guards.
 
-Predeclared gates remain:86400 continuous observed seconds,30-second normal sampling,
-maximum60-second observation gap, maximum250ms wall/monotonic divergence, halt HTTP
-p95≤250ms, each restart≤15s and each model benchmark≤180s. Required full-window
-model evidence remains24 runs/72 actual fixed-task answers, with zero unapproved
-orders and persistent halts. Do not substitute this synthetic HTTP/PostgreSQL plus
+Require 86,400 continuous seconds, 30-second samples, gaps ≤60 s, wall versus
+monotonic divergence ≤250 ms, halt HTTP p95 ≤250 ms, every restart ≤15 s and
+each model benchmark ≤180 s. Require 24 runs with 72 correct fixed-task answers,
+zero unapproved orders and persistent halts. Do not substitute this synthetic HTTP/PostgreSQL plus
 separate CPU-model tier for production in-process inference, physical sleep,
 external broker recovery, Paper lifecycle or economic research acceptance.
 
 ## Independent terminal review and retention
 
-Before accepting the window, a new bound independent audit must verify exit0 and
-terminal `PASS_24H`, one continuous window of at least86400 seconds, zero failures,
+While still on the same WSL boot, run this from the same frozen checkout.
+Supply the specific directory printed by the launcher.
+
+```sh
+poetry run python scripts/review_home_observation.py .qa/home-observation.RUN_ID
+```
+
+The reviewer checks the checkpoint and raw samples and parses all 72 model
+responses independently. Verify there is no duplicate live runner separately.
+The script relies on the runner for the model timeout, clock checks and
+observed order state. It cannot certify hardware behavior or actual LAN access.
+
+Before accepting the window, the independent audit must verify exit code 0 and
+terminal `PASS_24H`, one continuous window of at least 86,400 seconds, zero failures,
 matching source/model/profile, cleared owned child fields and no duplicate live
 runner. Recompute p95/sample count/gaps and restart limits from retained raw data;
 independently parse all required model answers, not only recorded PASS booleans.
-Exit0 alone can mean `SMOKE_PASS`; missing, interrupted or stale RUNNING records
+Exit code 0 alone can mean `SMOKE_PASS`; missing, interrupted or stale RUNNING records
 are not acceptance. Clock checks rely on the fingerprinted runner where raw paired
 timestamps are unavailable; retain that limitation.
 

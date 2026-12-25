@@ -47,10 +47,10 @@ repos:
         name: Check VCS Permalinks
         description: Prevents VCS permalinks in code
       - id: check-yaml
-        files: ^docker-compose[.]offline[.]yml$
+        files: ^docker-compose[.](offline|lan)[.]yml$
         args: [--unsafe]  # Parse Compose-specific !override and !reset tags as syntax only.
       - id: check-yaml
-        exclude: ^docker-compose[.]offline[.]yml$
+        exclude: ^docker-compose[.](offline|lan)[.]yml$
         args:
           - --allow-multiple-documents
         name: Check YAML

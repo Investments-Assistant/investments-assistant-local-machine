@@ -10,7 +10,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from src.config import settings
-from src.tools.news import search_market_news
+from src.tools.news import cached_market_news as search_market_news
 from src.news.ingestion import run_ingestion
 from src.news.email_reader import read_and_ingest_newsletters
 from src.tools.market_data import get_market_overview
@@ -36,13 +36,12 @@ async def _refresh_market_data() -> None:
     global _latest_snapshot
     logger.info("Scheduled: refreshing market data")
     try:
-        # yfinance and the RSS reader are synchronous adapters.  Run them in
-        # worker threads so a slow provider cannot stall WebSocket responses.
-        overview, btc_news, stock_news = await asyncio.gather(
-            market_read_work.arun(get_market_overview, timeout=30),
-            market_read_work.arun(search_market_news, "Bitcoin crypto market", max_articles=5, timeout=30),
-            market_read_work.arun(search_market_news, "stock market S&P 500", max_articles=5, timeout=30),
-        )
+        overview = await market_read_work.arun(get_market_overview, timeout=30)
+        async with asyncio.timeout(30):
+            btc_news, stock_news = await asyncio.gather(
+                search_market_news("Bitcoin", max_articles=5),
+                search_market_news("stock market", max_articles=5),
+            )
         _latest_snapshot = {
             "timestamp": datetime.now(UTC).isoformat(),
             "market_overview": overview,
@@ -241,10 +240,13 @@ def shutdown_scheduler() -> None:
 
 
 def setup_event_jobs(target):
+    from src.news.quotes import EXPIRY_INTERVAL
     from src.events.discord import deliver_due
     from src.events.pipeline import prune, assess_due, publish_due
     from src.news.collection import poll_due
     from src.execution.event_ibkr import reconcile_pending
+    from src.operations.lifecycle import sweep
+    from src.execution.event_monitor import monitor_event_positions
     from src.execution.event_dispatch import time_exits, dispatch_pending
 
     for callback, seconds in (
@@ -256,6 +258,8 @@ def setup_event_jobs(target):
         (reconcile_pending, 15),
         (poll_due, 5),
         (prune, 3600),
+        (sweep, EXPIRY_INTERVAL),
+        (monitor_event_positions, 60),
     ):
         target.add_job(
             callback,

@@ -72,4 +72,6 @@ if __name__ == "__main__":
         port=settings.app_port,
         reload=settings.is_development,
         log_level=settings.log_level.lower(),
+        ws_max_size=131072,
+        ws_max_queue=4,
     )

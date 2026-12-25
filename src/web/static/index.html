@@ -180,15 +180,32 @@
           <form id="monitor-settings" class="monitor-block">
             <h2>Monitoring</h2>
             <label><input type="checkbox" id="monitor-enabled"> Monitor news in the background</label>
+            <label><input type="checkbox" id="monitor-macro"> Include central bank announcements</label>
+            <label><input type="checkbox" id="monitor-scans"> Scheduled research scans</label>
+            <label><input type="checkbox" id="monitor-reports"> Weekly report</label>
+            <p id="monitor-schedule"></p>
             <label>Watchlist and holdings
               <input id="monitor-symbols" placeholder="NVDA, MSFT" maxlength="240" autocomplete="off">
             </label>
             <p id="monitor-registry"></p>
+            <div id="monitor-coverage"></div>
             <label><input type="checkbox" id="monitor-discovery"> Include other tracked companies</label>
             <label><input type="checkbox" id="monitor-sources"> Enable reviewed free sources</label>
             <p>Poll Federal Reserve and Techdirt headlines every ten minutes. Issuer, SEC and IEX access requires separate setup.</p>
             <button class="dashboard-btn primary" id="monitor-save">Save monitoring</button>
           </form>
+          <details class="monitor-block">
+            <summary>Household resources</summary>
+            <p id="monitor-storage"></p>
+            <p id="monitor-traffic"></p>
+          </details>
+          <details class="monitor-block" id="shadow-preview">
+            <summary>Hypothetical replay</summary>
+            <p>Compare the last 24 hours of local observations. No orders are sent.</p>
+            <label>Symbol <input id="shadow-symbol" maxlength="10" placeholder="NVDA" autocomplete="off"></label>
+            <button type="button" class="dashboard-btn" id="shadow-run">Compare outcomes</button>
+            <div id="shadow-result" aria-live="polite"></div>
+          </details>
           <details class="monitor-block" id="monitor-import">
             <summary>Import a private scenario</summary>
             <p>Choose a JSON headline or quote file. Imports stay local and can only drive the simulator.</p>
@@ -205,13 +222,15 @@
               <p id="authority-terms"></p>
             </details>
             <p id="authority-latest"></p>
+            <div id="authority-risk"></div>
+            <p id="authority-proposal" hidden></p>
             <div id="authority-orders"></div>
             <button class="dashboard-btn" id="authority-confirm" hidden>Confirm proposed order</button>
             <button class="dashboard-btn" id="authority-revoke" hidden>Revoke mandate</button>
             <details id="authority-setup">
               <summary>Review a standing mandate</summary>
               <form id="authority-form">
-                <p>guidance-v1 · USD cash · regular session · whole shares. Buy on verified raised guidance within 2% of reference. Exit on a cut or after five days. Review expires in seven days.</p>
+                <p>guidance-v2 · USD cash · regular session · whole shares. Buy on verified raised guidance within 2% of reference. Exit on a cut or after five days. Review expires in seven days.</p>
                 <label>Environment<select id="authority-environment">
                   <option value="simulator">Local simulator</option>
                   <option value="paper">IBKR paper</option>

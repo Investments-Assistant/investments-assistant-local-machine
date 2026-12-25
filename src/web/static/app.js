@@ -81,6 +81,30 @@ function connect() {
 
 function handleEvent(event) {
   switch (event.type) {
+    case 'queued':
+      document.getElementById('queue-status').textContent = 'Queued locally · ' + event.position + ' active or waiting';
+      break;
+    case 'local_action': {
+      discardAssistantMessage();
+      const entry = document.createElement('div');
+      entry.className = 'msg assistant';
+      const bubble = document.createElement('div');
+      bubble.className = 'msg-bubble';
+      bubble.textContent = event.text;
+      bubble.style.whiteSpace = 'pre-wrap';
+      entry.append(bubble);
+      if (event.control === 'halt' || event.control === 'monitor') {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'dashboard-btn';
+        button.textContent = event.control === 'halt' ? 'Halt auto-trading today' : 'Review alerts and authority';
+        button.onclick = event.control === 'halt' ? activateKillSwitch : () => switchView('monitor');
+        bubble.append(document.createElement('br'), button);
+      }
+      messagesEl().append(entry);
+      scrollBottom();
+      break;
+    }
     case 'final_answer':
       // The server emits this only after the agent has completed its tool
       // work and validated the response as a final answer.

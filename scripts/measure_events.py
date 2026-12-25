@@ -67,7 +67,7 @@ async def run():
     def accept(request):
         item = json.loads(request.content)["content"]
         key = item.split("https://example.org/")[1].split(">")[0]
-        sent[key] = datetime.now(UTC)
+        sent.setdefault(key, datetime.now(UTC))
         return httpx.Response(200, json={"id": "123456789012345678"})
 
     deliver = discord.deliver_due
@@ -92,6 +92,7 @@ async def run():
         allow_notification=True,
         retention_days=1,
     )
+    config.settings.news_source_policies = {"rss:https://example.org/feed": policy.model_dump(mode="json")}
     headlines = [
         "NVIDIA raises guidance",
         "NVIDIA cuts guidance",
@@ -206,7 +207,8 @@ async def run():
                         def seconds(at, received=first):
                             return round((at - received).total_seconds(), 4)
 
-                        assert f.assessment["evidence_ids"] == [f.revision_id] and not decision.order
+                        assert f.assessment["evidence_ids"][0] == f.revision_id
+                        assert not decision.order
                         assert f.assessment["changed"] == e["title"]
                         samples.append(
                             dict(
@@ -253,6 +255,10 @@ async def run():
             timeouts=sum(s["reason"] in ("QUEUE_DEADLINE_OR_CLOCK", "MODEL_TIMEOUT") for s in warmed),
             invalid=sum(s["reason"] == "MODEL_UNAVAILABLE_OR_INVALID" for s in warmed),
             missing=100 - len(warmed),
+            missed_deadlines={
+                field: sum(s[field] > limit for s in warmed)
+                for field, limit in (("visible", 2), ("attempt", 5), ("local", 60))
+            },
             unavailable=samples[-1],
             errors=errors,
         )
