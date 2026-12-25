@@ -82,7 +82,7 @@ weasyprint = ">=70.0"
 pillow = ">=13.0.0"
 brotli = {version = ">=1.2.1", markers = "platform_python_implementation == 'CPython'"}
 brotlicffi = {version = ">=1.2.1.0", markers = "platform_python_implementation != 'CPython'"}
-exchange-calendars = "4.13.2"
+exchange-calendars = "4.13.4"
 
 [tool.poetry.extras]
 mcp = ["mcp"]
