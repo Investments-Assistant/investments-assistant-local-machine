@@ -161,7 +161,7 @@ jobs:
 
   browser-tests:
     name: Chromium + PostgreSQL (synthetic model)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     # Browser validation has its own marked database. An external scanner
     # failure in the integration job must not suppress this independent tier.
