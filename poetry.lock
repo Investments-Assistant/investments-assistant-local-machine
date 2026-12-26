@@ -2082,20 +2082,20 @@ files = [
 
 [[package]]
 name = "ib-async"
-version = "2.1.0"
+version = "2.2.0"
 description = "Python sync/async framework for Interactive Brokers API"
 optional = false
-python-versions = ">=3.10"
+python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "ib_async-2.1.0-py3-none-any.whl", hash = "sha256:f6d8b991bdbd6dd38e700c61b3dced06ebe0f14be4e5263e2ef10ba10b88d434"},
-    {file = "ib_async-2.1.0.tar.gz", hash = "sha256:6a03a87d6c06acacb0217a5bea60a8a168ecd5b5a7e86e1c73678d5b48cbc796"},
+    {file = "ib_async-2.2.0-py3-none-any.whl", hash = "sha256:2373f6cfee7249874f1d95f7b0ecbffe9846a2c65bf0f127ee788d948d362a42"},
+    {file = "ib_async-2.2.0.tar.gz", hash = "sha256:d5d172dffeadf1cae987360872ae43cd0a976f08843051b2d2a533111fb61515"},
 ]
 
 [package.dependencies]
 aeventkit = ">=2.1.0,<3.0.0"
 nest_asyncio = "*"
-tzdata = ">=2025.2,<2026.0"
+tzdata = ">=2025.2"
 
 [[package]]
 name = "identify"
@@ -4404,7 +4404,7 @@ description = "Python for Window Extensions"
 optional = true
 python-versions = "*"
 groups = ["main"]
-markers = "sys_platform == \"win32\" and extra == \"mcp\""
+markers = "extra == \"mcp\" and sys_platform == \"win32\""
 files = [
     {file = "pywin32-311-cp310-cp310-win32.whl", hash = "sha256:d03ff496d2a0cd4a5893504789d4a15399133fe82517455e78bad62efbb7f0a3"},
     {file = "pywin32-311-cp310-cp310-win_amd64.whl", hash = "sha256:797c2772017851984b97180b0bebe4b620bb86328e8a884bb626156295a63b3b"},
@@ -5354,7 +5354,7 @@ description = "Fast implementation of asyncio event loop on top of libuv"
 optional = false
 python-versions = ">=3.8.1"
 groups = ["main"]
-markers = "sys_platform != \"win32\" and sys_platform != \"cygwin\" and platform_python_implementation != \"PyPy\""
+markers = "platform_python_implementation != \"PyPy\" and sys_platform != \"win32\" and sys_platform != \"cygwin\""
 files = [
     {file = "uvloop-0.22.1-cp310-cp310-macosx_10_9_universal2.whl", hash = "sha256:ef6f0d4cc8a9fa1f6a910230cd53545d9a14479311e87e3cb225495952eb672c"},
     {file = "uvloop-0.22.1-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:7cd375a12b71d33d46af85a3343b35d98e8116134ba404bd657b3b1d15988792"},
@@ -5980,4 +5980,4 @@ mcp = ["mcp"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.15,!=3.14.1"
-content-hash = "254efc02c884eac7d9b52a65ffa5f144495e6cb56e61d7ac4d1dad8a147f3459"
+content-hash = "688ecddcd76c37f1b4b9c2aa9024d0b165286af838cdb2f999897769b7e7606d"
