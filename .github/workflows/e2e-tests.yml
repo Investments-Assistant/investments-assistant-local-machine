@@ -110,7 +110,7 @@ jobs:
             -v
 
       - name: Download measured browser-server coverage
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: coverage-browser
           path: .qa/browser-coverage
@@ -122,14 +122,14 @@ jobs:
           poetry run coverage report
 
       - name: Upload combined coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage-combined
           path: coverage-combined.xml
 
       - name: Upload JUnit results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: junit-e2e
@@ -209,7 +209,7 @@ jobs:
           mkdir -p .qa/browser-coverage
           poetry run coverage run --rcfile=config/coverage-browser.ini scripts/verify_browser.py > .qa/browser-ci.txt 2>&1
       - name: Upload measured browser-server coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-browser
           include-hidden-files: true
@@ -233,7 +233,7 @@ jobs:
           > .qa/nginx-ci.txt 2>&1
       - name: Upload browser evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browser-synthetic-evidence
           include-hidden-files: true
