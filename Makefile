@@ -47,9 +47,9 @@ help:
 	@echo "  make local-tls        Create/repair the local TLS certificate"
 	@echo "  make local-lan-config Generate the Nginx LAN allow-list"
 	@echo "  make local-build      Build the app image"
-	@echo "  make local-up         Start the Compose stack"
-	@echo "  make local-wait       Wait for the app readiness probe"
-	@echo "  make local-ready      Probe the HTTPS readiness endpoint"
+	@echo "  make local-up         Start services and verify HTTPS"
+	@echo "  make local-wait       Alias for local-ready"
+	@echo "  make local-ready      Check Nginx and wait for HTTPS readiness"
 	@echo "  make local-status     Show service status"
 	@echo "  make local-logs       Follow logs (SERVICE=app|nginx|postgres)"
 	@echo "  make local-restart    Restart the app container"
@@ -114,7 +114,7 @@ local-env-check: local-docker-check
 	test -f .env || { echo "ERROR: .env not found. Run: cp .env.example .env" >&2; exit 1; }; \
 	read_env() { \
 		value="$$(grep -E "^$${1}=" .env | tail -n1 | cut -d= -f2- || true)"; \
-		value="$$(printf '%s' "$$value" | sed 's/[[:space:]]*#.*$$//' | sed 's/^[[:space:]]*//;s/[[:space:]]*$$//')"; \
+		value="$$(printf '%s' "$$value" | sed 's/[[:space:]]\+#.*$$//' | sed 's/^[[:space:]]*//;s/[[:space:]]*$$//')"; \
 		case "$$value" in \
 			\'*) value="$${value#\'}"; value="$${value%\'}" ;; \
 			\"*) value="$${value#\"}"; value="$${value%\"}" ;; \
@@ -133,17 +133,21 @@ local-env-check: local-docker-check
 	broker_key="$$(read_env BROKER_CREDENTIALS_KEY)"; \
 	printf '%s' "$$broker_key" | grep -Eq '^[A-Za-z0-9_-]{43}=$$' || { echo "ERROR: BROKER_CREDENTIALS_KEY is not a valid Fernet key" >&2; exit 1; }; \
 	compose_environment="$$($(COMPOSE) config --environment)"; \
-	compose_auth_hash="$$(printf '%s\n' "$$compose_environment" | awk -F= '$$1 == "AUTH_PASSWORD_HASH" { sub(/^[^=]*=/, ""); print; exit }')"; \
-	[ "$$compose_auth_hash" = "$$auth_hash" ] || { echo "ERROR: Compose altered AUTH_PASSWORD_HASH; preserve its single quotes" >&2; exit 1; }; \
+	for key in POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD AUTH_PASSWORD_HASH; do \
+		value="$$(read_env "$$key")"; \
+		[ -n "$$value" ] || continue; \
+		resolved="$$(awk -F= -v key="$$key" '$$1 == key { sub(/^[^=]*=/, ""); print }' <<< "$$compose_environment")"; \
+		[ "$$resolved" = "$$value" ] || { echo "ERROR: Compose and .env disagree on $$key. Run unset $$key and check for duplicate lines or missing single quotes around a hash." >&2; exit 1; }; \
+	done; \
 	echo "Environment and Compose configuration valid."
 
 local-model-check:
 	@set -euo pipefail; \
 	test -f .env || { echo "ERROR: .env not found. Run: cp .env.example .env" >&2; exit 1; }; \
-	model_path="$$(grep -E '^LLM_MODEL_PATH=' .env | tail -n1 | cut -d= -f2- | sed 's/^[[:space:]]*//;s/[[:space:]]*$$//')"; \
+	model_path="$$(sed -n 's/^LLM_MODEL_PATH=//p' .env | tail -n1 | sed 's/^[[:space:]]*//;s/[[:space:]]*$$//')"; \
 	case "$$model_path" in /app/models/*) ;; *) echo "ERROR: LLM_MODEL_PATH must start with /app/models/" >&2; exit 1 ;; esac; \
 	host_model="models/$${model_path#/app/models/}"; \
-	test -f "$$host_model" || { echo "ERROR: model file not found: $$host_model" >&2; exit 1; }; \
+	test -f "$$host_model" && test -s "$$host_model" || { echo "ERROR: model file missing or empty: $$host_model" >&2; exit 1; }; \
 	echo "Model available: $$host_model"
 
 local-lan-config:
@@ -174,34 +178,22 @@ local-tls:
 local-build: local-env-check local-model-check local-lan-config local-tls
 	$(COMPOSE) build app
 
-local-up: local-docker-check local-lan-config
-	$(COMPOSE) up -d
-	@echo "Services started; UI: $(LOCAL_URL)"
+local-up: local-env-check local-lan-config local-tls
+	$(COMPOSE) up -d --wait --wait-timeout 180
+	@$(MAKE) --no-print-directory local-wait
+	@echo "Login: $(LOCAL_URL)/login"
 
-local-wait: local-docker-check
-	@set -euo pipefail; \
-	healthy=0; \
-	for attempt in $$(seq 1 60); do \
-		if $(COMPOSE) exec -T app python -c \
-			"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/ready', timeout=3)" \
-			>/dev/null 2>&1; then \
-			healthy=1; break; \
-		fi; \
-		sleep 2; \
-	done; \
-	$(COMPOSE) ps; \
-	if [ "$$healthy" -ne 1 ]; then \
-		$(COMPOSE) logs --tail=80 app; \
-		echo "ERROR: app did not become ready" >&2; exit 1; \
-	fi; \
-	echo "App readiness probe passed."
-
-local-ready: local-docker-check
-	@curl --fail --silent --show-error --cacert "$(LOCAL_CERT)" "$(LOCAL_URL)/api/ready"
+local-wait local-ready: local-docker-check
+	@$(COMPOSE) ps --status running --services nginx | grep -qx nginx || { \
+		echo "ERROR: Nginx is not running. Run make local-status and see QUICKSTART.md for recovery." >&2; exit 1; \
+	}
+	@curl --fail --silent --show-error --noproxy '*' --cacert "$(LOCAL_CERT)" \
+		--connect-timeout 3 --max-time 10 --retry 5 --retry-connrefused --retry-max-time 30 \
+		"$(LOCAL_URL)/api/ready" || { echo "ERROR: HTTPS failed. Run make local-status and check the Nginx logs." >&2; exit 1; }
 	@echo
 
 local-status: local-docker-check
-	$(COMPOSE) ps
+	$(COMPOSE) ps -a
 
 local-logs: local-docker-check
 	$(COMPOSE) logs -f $(SERVICE)
@@ -217,8 +209,6 @@ local-restart: local-docker-check
 local-deploy:
 	@$(MAKE) --no-print-directory local-build
 	@$(MAKE) --no-print-directory local-up
-	@$(MAKE) --no-print-directory local-wait
-	@$(MAKE) --no-print-directory local-ready
 	@$(MAKE) --no-print-directory local-status
 	@echo "Deployment complete: $(LOCAL_URL)"
 

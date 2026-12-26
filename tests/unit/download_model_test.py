@@ -26,6 +26,14 @@ def downloader() -> ModuleType:
     return module
 
 
+def test_project_model_directory_prints_compose_path(downloader, monkeypatch, capsys):
+    monkeypatch.chdir(SCRIPT.parents[1])
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "qwen2.5-1.5b", "--output-dir", "./models"])
+    monkeypatch.setattr(downloader, "download", lambda key, directory: directory / "fixture.gguf")
+    downloader.main()
+    assert "LLM_MODEL_PATH=/app/models/fixture.gguf" in capsys.readouterr().out
+
+
 def test_qwen_7b_resolves_current_official_shards(downloader: ModuleType, monkeypatch) -> None:
     official = downloader.PRESETS["qwen2.5-7b"].sources[0]
     monkeypatch.setattr(downloader, "_repo_files", lambda repo: set(official.files))

@@ -22,7 +22,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ia_user}"]
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -89,4 +89,6 @@ networks:
     ipam:
       config:
         - subnet: ${LOCAL_DOCKER_SUBNET:-172.30.80.0/24}
+          # Keep dynamic addresses (app, PostgreSQL, one-off commands) away from Nginx.
+          ip_range: ${LOCAL_DOCKER_IP_RANGE:-172.30.80.128/25}
           gateway: ${LOCAL_DOCKER_GATEWAY:-172.30.80.1}

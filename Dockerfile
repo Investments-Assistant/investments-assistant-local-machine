@@ -1,7 +1,7 @@
 # Multi-architecture build for a local Docker host (x86_64 or ARM64).
 # Pin the multi-platform base manifest; update it through reviewed validation.
 # Apt snapshots are fixed too; see docs/acceptance/BUILD.md for validation limits.
-FROM python:3.12.16-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2 AS base
+FROM python:3.12.16-slim-bookworm@sha256:62ed8e07e544e8555c5d93748d5275015136b7f5c52b5e8679b4de339c3779d3 AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

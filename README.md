@@ -30,7 +30,7 @@ simulation tools without any broker credentials.
 
 - Docker Engine with the Compose plugin
 - A host with enough RAM for the selected GGUF model (the default 1.5B model is about 1 GB)
-- OpenSSL for the local certificate
+- Make, Python 3.11 or newer, OpenSSL and curl in your terminal
 - A GGUF model downloaded into `models/`
 
 This computer is the intended home server. Existing runtime evidence covers the
@@ -41,59 +41,24 @@ uninterrupted 24-hour run require separate owner coordination.
 
 ## Setup
 
-For a new checkout only, prepare a private configuration using the reviewed Python
-toolchain. Preserve any existing configuration and keys:
+Follow [First login on your computer](QUICKSTART.md) for a new installation.
+It covers local secrets, model setup, database creation and the first browser
+account. The setup helpers run with plain Python 3, without Poetry or a virtual
+environment. For a failed Nginx start, see [Recover Nginx](QUICKSTART.md#recover-nginx).
 
-```bash
-# Only when .env does not already exist:
-cp .env.example .env
-python3 scripts/create_auth_hash.py       # copy the generated values into .env
-python3 scripts/create_broker_key.py      # append/copy BROKER_CREDENTIALS_KEY into .env
-```
+For an existing installation, keep the original `.env` and database volume.
+Use the [backup and migration procedure](docs/acceptance/RUNBOOK.md) before
+upgrading a database. `make local-deploy` rebuilds and starts a stack whose
+database already matches the code. It does not run migrations.
 
-Place an existing, permitted GGUF in `models/` and record its hash. Model acquisition
-and platform installation need their own reviewed source/licence and applicable
-permission; these instructions do not authorize a download or OS change.
+Both `make local-up` and `make local-deploy` check HTTPS through Nginx.
+Run `make local-ready` to repeat the check, or `make help` for individual
+stages. To specify a Docker executable, use `make DOCKER=/path/to/docker local-deploy`.
 
-Set at least `POSTGRES_PASSWORD`, `AUTH_PASSWORD_HASH`, `AUTH_SESSION_SECRET`,
-`BROKER_CREDENTIALS_KEY`, and `LLM_MODEL_PATH` in `.env`. Keep `AUTH_REQUIRE_LOGIN=true`,
-`ENVIRONMENT=production`, and `LIVE_TRADING_ENABLED=false` while validating. Broker API keys
-are optional and must be associated with the authenticated owner's selected account.
-The retained broker adapters deny a global environment-credential fallback; setting
-legacy broker variables does not authorize an ownerless or scheduled broker read.
-Keep both Yahoo historical-data and market-data permissions disabled until their
-respective rights reviews; neither permission grants the other.
-
-For an **explicitly approved new, empty database only**, after reviewing secrets,
-loopback bindings, subnet/port conflicts and the model path:
-
-```bash
-make local-build
-docker compose up -d postgres
-# Wait until this new PostgreSQL service is healthy before continuing.
-docker compose run --rm --no-deps app alembic upgrade head
-docker compose run --rm --no-deps app python scripts/create_user.py
-make local-up
-make local-wait
-make local-ready
-```
-
-User creation prompts for the login ID and password; `--username` is optional.
-Resolve the checked-out Alembic head before migration and verify that exact revision
-afterward. `make local-deploy` never migrates a fresh database: use it only once the
-intended database is already at the reviewed revision. Existing data requires the
-[backup, restore and migration procedure](docs/acceptance/RUNBOOK.md), including
-separate applicable migration/deployment approval. Do not apply the new-database
-example to an existing volume or copy this laptop's private database or `.env`.
-
-For WSL2, Docker Desktop must be running. The deployment is split into
-independent Make targets; run `make help` to inspect or rerun individual
-stages such as `local-env-check`, `local-model-check`, `local-tls`,
-`local-build`, `local-up`, and `local-ready`. If Docker is not the default
-executable, pass it explicitly with `make DOCKER=/path/to/docker local-deploy`.
-Copy the single-quoted `AUTH_PASSWORD_HASH` line from
-`scripts/create_auth_hash.py`; the scrypt hash contains `$` characters that
-Compose would otherwise interpolate.
+Broker credentials are optional and must belong to the authenticated owner's
+selected account. Global environment credentials cannot authorize scheduled
+broker reads. Leave both Yahoo historical-data and market-data permissions
+disabled until reviewed separately.
 
 Signup is disabled by default and always disabled in the LAN profile.
 Provision household members one at a time from the local CLI.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the password material used by the Pi browser login.
+"""Generate the login settings for .env. Provision the account with create_user.py.
 
 Usage:
     python3 scripts/create_auth_hash.py
@@ -22,7 +22,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.web.auth import hash_password  # noqa: E402
+from src.web.credentials import hash_password  # noqa: E402
 
 
 def username_environment_line(username: str) -> str:

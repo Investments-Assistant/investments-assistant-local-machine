@@ -234,9 +234,11 @@ and Docker/WSL source addresses before starting or redeploying. No firewall chan
 or existing production deployment are authorized by this acceptance task.
 
 Compose allocates Nginx `LOCAL_PROXY_IP=172.30.80.3` in
-`LOCAL_DOCKER_SUBNET=172.30.80.0/24`; the application trusts only that exact peer.
-Choose a nonconflicting private subnet/address pair if the host already uses this
-range. Uvicorn header rewriting is disabled so application validation sees the
+`LOCAL_DOCKER_SUBNET=172.30.80.0/24`. The app trusts only that exact peer.
+Docker assigns dynamic addresses from `LOCAL_DOCKER_IP_RANGE=172.30.80.128/25`.
+When changing the subnet, keep this pool inside it and exclude the gateway and
+proxy. [Recreate the network](../../QUICKSTART.md#recover-nginx) once when
+upgrading from a network without the pool. Uvicorn header rewriting is disabled so application validation sees the
 actual peer. Nginx overwrites origin-related proxy headers and retains the public
 Host port. The current unit fixtures verify HTTPS WS origin checks from the exact
 peer and rejection from other peers. Isolated Docker/Nginx TLS/WSS ingress and

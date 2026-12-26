@@ -1,16 +1,39 @@
 """Literal credentials survive local provisioning without hidden policy caps."""
 
 from io import StringIO
+import sys
 import base64
+from pathlib import Path
+import subprocess
 from unittest.mock import AsyncMock
 
 from dotenv import dotenv_values
 import pytest
+from cryptography.fernet import Fernet
 
 from scripts import create_user, create_auth_hash
 from src.config import Settings
+from src.web.auth import verify_password
 
 pytestmark = pytest.mark.unit
+
+
+def test_setup_helpers_work_without_installed_packages(tmp_path):
+    scripts = Path(__file__).resolve().parents[2] / "scripts"
+    login = subprocess.run(
+        [sys.executable, "-S", str(scripts / "create_auth_hash.py")],
+        input="fixture\npassword\npassword\n",
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=True,
+        start_new_session=True,
+    )
+    values = dotenv_values(stream=StringIO(login.stdout.split("Add these lines to .env:")[1]))
+    assert verify_password("password", values["AUTH_PASSWORD_HASH"])
+    output = subprocess.check_output([sys.executable, "-S", str(scripts / "create_broker_key.py")], text=True)
+    key = dotenv_values(stream=StringIO(output))["BROKER_CREDENTIALS_KEY"]
+    Fernet(key)
 
 
 @pytest.fixture(autouse=True)

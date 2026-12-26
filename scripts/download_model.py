@@ -2,7 +2,7 @@
 """Download a GGUF model from Hugging Face for the llama_cpp backend.
 
 Models are saved to /app/models/ by default (override with --output-dir).
-After downloading, set LLM_MODEL_PATH in your .env to the printed path.
+Downloads to the project models/ directory print the path inside Docker for .env.
 
 The Hugging Face repositories occasionally change filenames or split a GGUF
 into multiple shards.  Presets therefore contain ordered source candidates and
@@ -301,19 +301,18 @@ def main() -> None:
         list_presets()
         return
 
-    if args.model:
-        dest = download(args.model, args.output_dir)
-        print(f"\nAdd to your .env:\n  LLM_MODEL_PATH={dest}\n")
-        return
-
-    # Interactive mode
-    list_presets()
-    key = input("Enter model key to download (or press Enter to cancel): ").strip()
+    key = args.model
     if not key:
-        print("Cancelled.")
-        return
+        list_presets()
+        key = input("Enter model key to download (or press Enter to cancel): ").strip()
+        if not key:
+            print("Cancelled.")
+            return
     dest = download(key, args.output_dir)
-    print(f"\nAdd to your .env:\n  LLM_MODEL_PATH={dest}\n")
+    print(f"\nHost path: {dest}")
+    if dest.parent.resolve() == (Path(__file__).resolve().parents[1] / "models").resolve():
+        dest = Path("/app/models") / dest.name
+    print(f"Add to your .env:\n  LLM_MODEL_PATH={dest}\n")
 
 
 if __name__ == "__main__":

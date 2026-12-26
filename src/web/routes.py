@@ -196,7 +196,11 @@ async def login_page(request: Request) -> HTMLResponse | RedirectResponse:
                 return RedirectResponse("/", status_code=303)
             except HTTPException:
                 pass
-    return HTMLResponse(content=(STATIC_DIR / "login.html").read_text(), status_code=200)
+    page = (STATIC_DIR / "login.html").read_text()
+    if settings.auth_allow_signup:
+        link = '<p class="auth-switch">New here? <a href="/signup">Create an account</a></p>'
+        page = page.replace("<!-- account-creation -->", link)
+    return HTMLResponse(content=page)
 
 
 @router.get(

@@ -38,9 +38,16 @@ def production(monkeypatch):
         yield lambda peer: TestClient(app, client=(peer, 12345), follow_redirects=False)
 
 
+def test_login_offers_signup_when_enabled(production, monkeypatch):
+    monkeypatch.setattr(routes.settings, "auth_allow_signup", True)
+    assert 'href="/signup"' in production(CLIENT).get("/login").text
+
+
 def test_approved_device_and_signup_closed(production):
     client = production(CLIENT)
-    assert client.get("/login").status_code == 200
+    login = client.get("/login")
+    assert login.status_code == 200
+    assert 'href="/signup"' not in login.text
     assert client.get("/signup").status_code == 303
     assert client.post("/api/auth/register", json={}).status_code == 403
     assert client.get("/api/health").json() == {"status": "ok"}

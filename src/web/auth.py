@@ -1,7 +1,6 @@
 """Small, dependency-free authentication layer for the private local UI.
 
-User accounts live in PostgreSQL. The environment credentials bootstrap the
-first account; additional accounts are provisioned with the local CLI. A
+User accounts live in PostgreSQL. The local CLI provisions accounts. A
 salted scrypt password hash and an HMAC-signed, short-lived cookie avoid adding
 an identity service to the application. The cookie contains no portfolio data and is
 invalidated by changing ``AUTH_SESSION_SECRET``.
@@ -12,7 +11,6 @@ from __future__ import annotations
 import hmac
 import json
 import time
-import base64
 import hashlib
 import secrets
 from datetime import UTC, datetime
@@ -23,12 +21,16 @@ from fastapi import Request, WebSocket, HTTPException
 
 from src import config
 from src.web.network import trusted_proxy
+from src.web.credentials import (
+    hash_password as hash_password,
+    verify_password as verify_password,
+    decode_base64url as _unb64,
+    encode_base64url as _b64,
+)
 from src.operations.workloads import WorkPool
 
 SESSION_COOKIE = "ia_session"
 CSRF_COOKIE = "ia_csrf"
-_SALT_BYTES = 16
-_KEY_BYTES = 32
 _LOGIN_WINDOW_SECONDS = 15 * 60
 _MAX_LOGIN_FAILURES = 5
 _failed_logins: dict[str, deque[float]] = defaultdict(deque)
@@ -47,56 +49,6 @@ class Principal:
     user_id: str | None = None
     issued_at: datetime | None = None
     expires_at: datetime | None = None
-
-
-def _b64(value: bytes) -> str:
-    return base64.urlsafe_b64encode(value).decode("ascii").rstrip("=")
-
-
-def _unb64(value: str) -> bytes:
-    decoded = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
-    # Revocation fingerprints the exact cookie. Reject alternate spellings
-    # that decode to the same signed bytes but have a different fingerprint.
-    if _b64(decoded) != value:
-        raise ValueError("Noncanonical base64url")
-    return decoded
-
-
-def hash_password(password: str) -> str:
-    """Create a portable scrypt password hash for ``.env``."""
-    if not isinstance(password, str) or not password:
-        raise ValueError("Password is required")
-    salt = secrets.token_bytes(_SALT_BYTES)
-    derived = hashlib.scrypt(
-        password.encode("utf-8"),
-        salt=salt,
-        n=2**14,
-        r=8,
-        p=1,
-        dklen=_KEY_BYTES,
-        maxmem=64 * 1024 * 1024,
-    )
-    return f"scrypt$v1$16384$8$1${_b64(salt)}${_b64(derived)}"
-
-
-def verify_password(password: str, encoded: str) -> bool:
-    """Verify a password hash without leaking timing information."""
-    try:
-        algorithm, version, n, r, p, salt_b64, digest_b64 = encoded.split("$")
-        if algorithm != "scrypt" or version != "v1":
-            return False
-        digest = hashlib.scrypt(
-            password.encode("utf-8"),
-            salt=_unb64(salt_b64),
-            n=int(n),
-            r=int(r),
-            p=int(p),
-            dklen=len(_unb64(digest_b64)),
-            maxmem=64 * 1024 * 1024,
-        )
-        return hmac.compare_digest(digest, _unb64(digest_b64))
-    except (TypeError, ValueError, UnicodeError):
-        return False
 
 
 def _secret() -> bytes:

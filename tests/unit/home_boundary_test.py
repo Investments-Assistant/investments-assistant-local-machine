@@ -18,8 +18,19 @@ def model():
     proxy = "172.30.80.3"
     env = dict(TRUSTED_PROXY_IPS=proxy + "/32", TRUST_PROXY_HEADERS="true", ALLOWED_IPS=f"127.0.0.1/32,{gateway}/32")
     nginx = dict(networks=dict(internal=dict(ipv4_address=proxy)), ports=[dict(host_ip="127.0.0.1")])
-    bridge = dict(ipam=dict(config=[dict(subnet="172.30.80.0/24", gateway=gateway)]))
+    bridge = dict(ipam=dict(config=[dict(subnet="172.30.80.0/24", gateway=gateway, ip_range="172.30.80.128/25")]))
     return dict(services=dict(app=dict(environment=env), nginx=nginx), networks=dict(internal=bridge))
+
+
+@pytest.mark.parametrize("pool", [None, "172.30.80.2/31", "172.30.81.128/25"])
+def test_dynamic_pool_cannot_claim_nginx_or_leave_bridge(model, pool):
+    ipam = model["networks"]["internal"]["ipam"]["config"][0]
+    if pool is None:
+        del ipam["ip_range"]
+    else:
+        ipam["ip_range"] = pool
+    with pytest.raises(ValueError, match="LOCAL_DOCKER_IP_RANGE"):
+        nginx_allowlist(model)
 
 
 def test_loopback_rejects_an_extra_client_or_broader_proxy(model):

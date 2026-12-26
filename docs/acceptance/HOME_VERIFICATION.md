@@ -49,7 +49,7 @@ The account ledger had one repeated block at baseline and none in the candidate 
 
 ## Reproduction and owner acceptance
 
-Use the [checkpoint](../../HOME_GOAL_CHECKPOINT.md) for the frozen path and [sanitized evidence](evidence/home-local-20261225.json) for the hashes, counts and test commands. Keep logs, credentials, dumps and the model outside Git. Run from the local project with the cached dependencies, digest-pinned images and model already prepared. Run the household check separately from competing heavy jobs.
+Use the [checkpoint](../../HOME_GOAL_CHECKPOINT.md) for the frozen path and [sanitized evidence](home-local-20261225.json) for the hashes, counts and test commands. Keep logs, credentials, dumps and the model outside Git. Run from the local project with the cached dependencies, digest-pinned images and model already prepared. Run the household check separately from competing heavy jobs.
 
 | Gate | State on 25 December | Outstanding |
 |---|---|---|

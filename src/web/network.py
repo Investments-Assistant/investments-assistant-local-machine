@@ -29,6 +29,15 @@ def nginx_allowlist(model: dict) -> str:
     host = app.get("HOME_LAN_ADDRESS")
     ports = proxy["ports"]
     peer = proxy["networks"]["internal"]["ipv4_address"]
+    ipam = model["networks"]["internal"]["ipam"]["config"][0]
+    subnet = ipaddress.IPv4Network(ipam["subnet"])
+    pool = ipaddress.IPv4Network(ipam.get("ip_range", ipam["subnet"]))
+    if not pool.subnet_of(subnet):
+        raise ValueError("LOCAL_DOCKER_IP_RANGE must be inside LOCAL_DOCKER_SUBNET")
+    for address in (ipam["gateway"], peer):
+        ip = ipaddress.IPv4Address(address)
+        if ip not in subnet or ip in pool:
+            raise ValueError("Keep the gateway and Nginx inside LOCAL_DOCKER_SUBNET and outside LOCAL_DOCKER_IP_RANGE")
     if app["TRUSTED_PROXY_IPS"] != f"{peer}/32" or app["TRUST_PROXY_HEADERS"] != "true":
         raise ValueError("Only the Nginx peer may supply the client IP")
     if any(port["host_ip"] != (host or "127.0.0.1") for port in ports):
